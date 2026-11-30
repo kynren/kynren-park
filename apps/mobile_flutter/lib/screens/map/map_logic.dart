@@ -158,6 +158,14 @@ class Cluster {
   Cluster(this.x, this.y, this.pins, {this.zone, this.r});
 }
 
+/// The picture a map pin shows: the one an admin set on the pin itself, otherwise the featured picture of the attraction,
+/// restaurant or shop it stands for, otherwise none (the pin draws its number or emoji).
+String? markerImage(String? pinOwn, String? featured) {
+  if ((pinOwn ?? '').trim().isNotEmpty) return pinOwn;
+  if ((featured ?? '').trim().isNotEmpty) return featured;
+  return null;
+}
+
 String fmtDist(double m) => m < 1000 ? '${(m / 10).round() * 10} m' : '${(m / 1000).toStringAsFixed(1)} km';
 int walkMins(double m) => math.max(1, (m / 80).round()); // ~80 m/min stroll
 

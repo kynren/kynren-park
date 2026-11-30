@@ -339,16 +339,17 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           final poi = r.poiId == null ? null : poiById[r.poiId];
           if (poi == null) continue;
           final p = toXY(poi.lat, poi.lng);
-          pins.add(Pin(id: r.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: r.slug, image: poi.image, kind: PinKind.restaurant, emoji: '🍴', title: r.name, subtitle: r.cuisine, zone: poi.mapZone));
+          pins.add(Pin(id: r.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: r.slug, image: markerImage(poi.image, r.heroImage), kind: PinKind.restaurant, emoji: '🍴', title: r.name, subtitle: r.cuisine, zone: poi.mapZone));
         }
       }
       if (_cats.contains(Cat.facilities)) {
+        final shopByPoi = {for (final s in bundle?.shops ?? const []) if (s.poiId != null) s.poiId!: s};
         for (final poi in pois) {
           final def = facilityTypes[poi.type];
           if (def == null) continue; // attractions and restaurants have their own filters
           if (_facilityPicked.isNotEmpty && !_facilityPicked.contains(poi.type)) continue;
           final p = toXY(poi.lat, poi.lng);
-          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: poi.image, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: poi.type.replaceAll('_', ' ').toLowerCase(), zone: poi.mapZone));
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: poi.type.replaceAll('_', ' ').toLowerCase(), zone: poi.mapZone));
         }
       }
       final showAll = _cats.contains(Cat.shows), showFavs = _cats.contains(Cat.favorites), showSoon = _cats.contains(Cat.soon);
@@ -362,15 +363,15 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           final poi = poiById[a.poiId];
           if (poi == null) continue;
           final p = toXY(poi.lat, poi.lng);
-          // Prefer the attraction's featured image so the admin's hero image drives the map pin.
-          pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: (a.heroImage ?? '').isNotEmpty ? a.heroImage : poi.image, kind: PinKind.show, number: i + 1, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
+          // The attraction's featured picture, unless an admin gave the pin a picture of its own.
+          pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: markerImage(poi.image, a.heroImage), kind: PinKind.show, number: i + 1, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
         }
         final evening = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category == 'EVENING_SHOW').firstOrNull;
         if (evening != null && evening.poiId != null && keepShow(evening.id)) {
           final poi = poiById[evening.poiId];
           if (poi != null) {
             final p = toXY(poi.lat, poi.lng);
-            pins.add(Pin(id: evening.id, attractionId: evening.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: evening.slug, image: (evening.heroImage ?? '').isNotEmpty ? evening.heroImage : poi.image, kind: PinKind.evening, emoji: '🌙', title: evening.name, subtitle: evening.tagline, nextTime: nextBy[evening.id], zone: poi.mapZone));
+            pins.add(Pin(id: evening.id, attractionId: evening.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: evening.slug, image: markerImage(poi.image, evening.heroImage), kind: PinKind.evening, emoji: '🌙', title: evening.name, subtitle: evening.tagline, nextTime: nextBy[evening.id], zone: poi.mapZone));
           }
         }
       }

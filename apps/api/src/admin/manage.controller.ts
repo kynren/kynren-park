@@ -90,11 +90,14 @@ export class ManageController {
   }
 
   @Patch('restaurants/:id')
-  updateRestaurant(@Param('id') id: string, @Body() b: any) {
+  async updateRestaurant(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['name', 'cuisine', 'description', 'priceRange', 'openingHours', 'heroImage', 'clickCollect', 'active']);
     if (Array.isArray(b.images)) data.images = b.images;
     if (b.poiId !== undefined) data.poiId = b.poiId || null;
-    return this.prisma.restaurant.update({ where: { id }, data });
+    const before = 'heroImage' in data ? await this.prisma.restaurant.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
+    const saved = await this.prisma.restaurant.update({ where: { id }, data });
+    await this.releaseCopiedMarker(before, saved.heroImage);
+    return saved;
   }
 
   @Get('restaurants/:id')
@@ -213,11 +216,14 @@ export class ManageController {
   }
 
   @Patch('shops/:id')
-  updateShop(@Param('id') id: string, @Body() b: any) {
+  async updateShop(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['name', 'category', 'description', 'openingHours', 'heroImage', 'active']);
     if (Array.isArray(b.images)) data.images = b.images;
     if (b.poiId !== undefined) data.poiId = b.poiId || null;
-    return this.prisma.shop.update({ where: { id }, data });
+    const before = 'heroImage' in data ? await this.prisma.shop.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
+    const saved = await this.prisma.shop.update({ where: { id }, data });
+    await this.releaseCopiedMarker(before, saved.heroImage);
+    return saved;
   }
 
   @Delete('shops/:id')
@@ -330,7 +336,7 @@ export class ManageController {
   }
 
   @Patch('attractions/:id')
-  updateAttraction(@Param('id') id: string, @Body() b: any) {
+  async updateAttraction(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, [
       'name', 'category', 'tagline', 'synopsis', 'heroImage', 'wheelchairAccessible',
       'hasAudioDescription', 'hasCaptioning', 'hasBSL', 'sensoryNotes', 'active',
@@ -339,7 +345,21 @@ export class ManageController {
     if (b.sortOrder !== undefined) data.sortOrder = Number(b.sortOrder);
     if (b.poiId !== undefined) data.poiId = b.poiId || null;
     if (Array.isArray(b.images)) data.images = b.images;
-    return this.prisma.attraction.update({ where: { id }, data });
+    const before = 'heroImage' in data ? await this.prisma.attraction.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
+    const saved = await this.prisma.attraction.update({ where: { id }, data });
+    await this.releaseCopiedMarker(before, saved.heroImage);
+    return saved;
+  }
+
+  /**
+   * A map pin shows its attraction's (restaurant's, shop's) featured picture unless an admin gave the pin a picture of
+   * its own. Pins placed before that rule carry a copy of the featured picture in `image`; when the featured picture
+   * changes, such a copy is dropped so the pin follows the new picture. A pin picture that differs from the old featured
+   * picture was chosen on purpose and is kept.
+   */
+  private async releaseCopiedMarker(before: { heroImage: string | null; poiId: string | null } | null, heroNow: string | null) {
+    if (!before?.poiId || !before.heroImage || before.heroImage === heroNow) return;
+    await this.prisma.pointOfInterest.updateMany({ where: { id: before.poiId, image: before.heroImage }, data: { image: null } });
   }
 
   @Delete('attractions/:id')

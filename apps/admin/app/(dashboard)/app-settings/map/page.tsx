@@ -98,7 +98,7 @@ export default function MapEditor() {
       }
       const type = data.kind === 'restaurant' ? 'RESTAURANT' : data.kind === 'shop' ? 'SHOP' : 'ATTRACTION';
       const endpoint = data.kind === 'restaurant' ? 'restaurants' : data.kind === 'shop' ? 'shops' : 'attractions';
-      const created = await api<Poi>('/admin/pois', { method: 'POST', body: JSON.stringify({ name: data.name, type, lat, lng, image: data.heroImage ?? null }) });
+      const created = await api<Poi>('/admin/pois', { method: 'POST', body: JSON.stringify({ name: data.name, type, lat, lng }) }); // no pin picture: it shows the place's own picture
       await api(`/admin/${endpoint}/${data.id}`, { method: 'PATCH', body: JSON.stringify({ poiId: created.id }) });
       setPois((p) => [...p, created]); setSelId(created.id); setErr('');
       loadEntities();
@@ -322,6 +322,15 @@ export default function MapEditor() {
   }
 
   const selected = pois.find((p) => p.id === selId) ?? null;
+  // The attraction, restaurant or shop a pin stands for: the app shows its featured picture on the pin unless the pin has its own.
+  const placeByPoi = useMemo(() => {
+    const m = new Map<string, { kind: string; name: string; heroImage: string | null }>();
+    for (const a of attractions) if (a.poiId) m.set(a.poiId, { kind: 'attraction', name: a.name, heroImage: a.heroImage ?? null });
+    for (const r of restaurants) if (r.poiId) m.set(r.poiId, { kind: 'restaurant', name: r.name, heroImage: r.heroImage ?? null });
+    for (const sh of shops) if (sh.poiId) m.set(sh.poiId, { kind: 'shop', name: sh.name, heroImage: sh.heroImage ?? null });
+    return m;
+  }, [attractions, restaurants, shops]);
+  const markerOf = (p: Poi) => (p.image || placeByPoi.get(p.id)?.heroImage || null);
   // A phone-shaped picture opens filling the editor's width, so there are no bars at its sides to drag around in.
   useEffect(() => { if (mapAspect && imgRect.w < 0.9) fitToWidth(); }, [mapAspect]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -482,7 +491,7 @@ export default function MapEditor() {
                     }}
                     onClick={(e) => e.stopPropagation()}
                     title={p.name}
-                  >{p.image ? <img src={p.image} alt="" /> : p.type[0]}</div>
+                  >{markerOf(p) ? <img src={markerOf(p)!} alt="" /> : p.type[0]}</div>
                   {showLabels && <div className="hotlabel" style={{ left: `${left}%`, top: `${top}%` }}>{p.name}</div>}
                 </div>
               );
@@ -711,13 +720,31 @@ export default function MapEditor() {
                 </div>
               </div>
               <div className="form-row"><label>Marker image (fits inside the pin)</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {selected.image
-                    ? <img src={selected.image} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff', boxShadow: '0 0 0 1px var(--border)' }} />
-                    : <div style={{ width: 44, height: 44, borderRadius: '50%', background: colorOf(selected), display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800 }}>{selected.type[0]}</div>}
-                  <button className="tbtn" onClick={triggerSpotUpload}>Upload</button>
-                  {selected.image && <button className="tbtn" onClick={() => patchSel({ image: null })}>Remove</button>}
-                </div>
+                {(() => {
+                  const place = placeByPoi.get(selected.id);
+                  const shown = markerOf(selected);
+                  const own = !!selected.image;
+                  return (
+                    <>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        {shown
+                          ? <img src={shown} alt="" style={{ width: 44, height: 44, borderRadius: '50%', objectFit: 'cover', border: '2px solid #fff', boxShadow: '0 0 0 1px var(--border)' }} />
+                          : <div style={{ width: 44, height: 44, borderRadius: '50%', background: colorOf(selected), display: 'grid', placeItems: 'center', color: '#fff', fontWeight: 800 }}>{selected.type[0]}</div>}
+                        <button className="tbtn" onClick={triggerSpotUpload}>{place ? 'Use a different picture' : 'Upload'}</button>
+                        {own && <button className="tbtn" onClick={() => patchSel({ image: null })}>{place?.heroImage ? `Use the ${place.kind}’s picture` : 'Remove'}</button>}
+                      </div>
+                      <span className="hint">
+                        {own
+                          ? (place ? `This pin has its own picture, so it ignores ${place.name}’s picture.` : 'This pin has its own picture.')
+                          : place?.heroImage
+                            ? `Showing ${place.name}’s picture. It changes when that picture changes, unless you give the pin its own.`
+                            : place
+                              ? `${place.name} has no picture yet; when one is uploaded the pin shows it.`
+                              : 'No picture: the pin shows its letter.'}
+                      </span>
+                    </>
+                  );
+                })()}
               </div>
               {/* Detail page (facility / help / first aid / shop) */}
               <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12, marginTop: 2 }}>
