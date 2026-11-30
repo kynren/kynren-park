@@ -396,7 +396,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       final zones = <String, List<Pin>>{};
       final loose = <Pin>[];
       for (final p in pins) {
-        if (p.zone != null && p.zone!.isNotEmpty && p.id != dp?.id) {
+        if (groupPins && p.zone != null && p.zone!.isNotEmpty && p.id != dp?.id) {
           (zones[p.zone!] ??= []).add(p);
         } else {
           loose.add(p);
@@ -420,7 +420,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       final thr = 44 / math.max(_zoom, 0.001);
       for (final p in loose) {
         var placed = false;
-        if (p.id != dp?.id) {
+        if (groupPins && p.id != dp?.id) {
           for (final cl in clusters) {
             if (cl.zone != null || (cl.pins.length == 1 && cl.pins.first.id == dp?.id)) continue;
             final dx = cl.x - p.x, dy = cl.y - p.y;

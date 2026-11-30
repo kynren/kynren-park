@@ -307,7 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 scaleTo: 1.04,
                 label: title,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Cover(image: image, color: color, icon: icon, height: 112, radius: 18),
+                  // the picture fills the tile edge to edge (cropped to fit), not letterboxed
+                  Cover(image: image, color: color, icon: icon, height: 112, radius: 18, fit: BoxFit.cover),
                   const SizedBox(height: 8),
                   Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 15, fontWeight: FontWeight.w700, color: c.text)),
                   const SizedBox(height: 1),

@@ -88,6 +88,7 @@ class PinMarker extends StatelessWidget {
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
       PinKind.show => Text('${pin.number}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
     };
+    final photo = (pin.image ?? '').trim();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -98,10 +99,18 @@ class PinMarker extends StatelessWidget {
           child: SizedBox(
             width: 38,
             height: 46,
-            child: Stack(alignment: Alignment.topCenter, children: [
-              Positioned.fill(child: CustomPaint(painter: _ShieldPainter(pinTint(pin)))),
-              Positioned(top: 6, left: 0, right: 0, height: 26, child: Center(child: glyph)),
-            ]),
+            child: photo.isNotEmpty
+                ? PhotoPin(
+                    url: photo,
+                    tint: pinTint(pin),
+                    // while the picture loads (or if it cannot), a show pin shows a show symbol: its number is already on the badge
+                    fallback: pin.kind == PinKind.show ? const Icon(Icons.theater_comedy_rounded, color: Colors.white, size: 18) : glyph,
+                    number: pin.kind == PinKind.show ? pin.number : null,
+                  )
+                : Stack(alignment: Alignment.topCenter, children: [
+                    Positioned.fill(child: CustomPaint(painter: _ShieldPainter(pinTint(pin)))),
+                    Positioned(top: 6, left: 0, right: 0, height: 26, child: Center(child: glyph)),
+                  ]),
           ),
         ),
         if (pin.nextTime != null && (pin.kind == PinKind.show || pin.kind == PinKind.evening))
@@ -114,6 +123,66 @@ class PinMarker extends StatelessWidget {
       ]),
     );
   }
+}
+
+/// A pin showing the place's picture: a round photo in a white ring, with a point in the pin's colour touching the
+/// spot (the bottom middle, like the shield), and the show's number on a small badge. Until the picture has loaded, or if
+/// it cannot, the ring shows the pin's colour and symbol instead.
+class PhotoPin extends StatelessWidget {
+  final String url;
+  final Color tint;
+  final Widget fallback;
+  final int? number;
+  const PhotoPin({super.key, required this.url, required this.tint, required this.fallback, this.number});
+
+  @override
+  Widget build(BuildContext context) {
+    final plain = ColoredBox(color: tint, child: Center(child: fallback));
+    return Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
+      Positioned(bottom: 0, child: CustomPaint(size: const Size(14, 10), painter: _PointPainter(tint))),
+      Positioned(
+        top: 0,
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 1.5))]),
+          padding: const EdgeInsets.all(2.5),
+          child: ClipOval(child: KImage(url, fit: BoxFit.cover, cacheWidth: 160, placeholder: (_) => plain, error: (_) => plain)),
+        ),
+      ),
+      if (number != null)
+        Positioned(
+          top: -5,
+          right: -7,
+          child: Container(
+            constraints: const BoxConstraints(minWidth: 19),
+            height: 19,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 1.6)),
+            child: Text('$number', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11, height: 1.1)),
+          ),
+        ),
+    ]);
+  }
+}
+
+/// The small downward point under a photo pin.
+class _PointPainter extends CustomPainter {
+  final Color color;
+  const _PointPainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width / 2, size.height)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_PointPainter old) => old.color != color;
 }
 
 /// The marker's shield at a small size, for headings: the same colour and number or symbol the map shows.

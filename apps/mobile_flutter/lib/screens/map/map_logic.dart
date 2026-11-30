@@ -9,6 +9,9 @@ import '../../core/park_geo.dart';
 // The box the admin map editor places hotspots in, and the ground the picture covers (see core/park_geo.dart).
 export '../../core/park_geo.dart' show parkBounds, parkMetresAcross, parkMetresDown;
 
+/// Whether nearby pins merge into count and area bubbles as the map zooms out. Off: every pin always stays on its own
+/// spot at the same size, so nothing moves, appears or disappears when the guest zooms.
+const groupPins = false;
 const areaOpenPx = 90.0; // an area stays grouped until its pins span more than this on screen
 const halfMileM = 804.672; // only show the location beacon within this distance of the park
 const minScale = 1.0;
