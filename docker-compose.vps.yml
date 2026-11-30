@@ -82,6 +82,11 @@ services:
       # email with no live call. Off unless SMEETZ_ORDER_SYNC=on; SMEETZ_ENVIRONMENT is live or test (default: read off SMEETZ_API_URL).
       SMEETZ_ORDER_SYNC: ${SMEETZ_ORDER_SYNC:-off}
       SMEETZ_ENVIRONMENT: ${SMEETZ_ENVIRONMENT:-}
+      # The nightly full-database backup's status (file names, sizes and times only), shown in System -> Backups.
+      BACKUP_STATUS_FILE: /backup-status/status.json
+    volumes:
+      # Written by deploy/backup-park-db.sh; read-only here. The backups themselves are not mounted.
+      - /home/kynren/park-backup-status:/backup-status:ro
     depends_on:
       redis:
         condition: service_started

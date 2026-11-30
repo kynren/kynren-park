@@ -876,3 +876,21 @@ model MediaFile {
   size      Int
   createdAt DateTime @default(now())
 }
+
+// A saved copy of the park's content (attractions, programme, map, pins, food, shops, home screen, branding, app images,
+// pages...), taken by staff or automatically, that an admin can put back. Guest data is never in it. `data` is the gzipped
+// JSON of every content table (see apps/api/src/backups/content-tables.ts); pictures are referenced by their hosted URL.
+model ContentSnapshot {
+  id        String   @id @default(cuid())
+  kind      String // manual | auto | nightly | before-restore
+  label     String?
+  createdBy String? // staff name; null when the system took it
+  hash      String // SHA-256 of the content, to skip taking the same state twice
+  size      Int // bytes stored (compressed)
+  counts    Json // rows per table, e.g. { "Attraction": 6 }
+  schema    String? // the newest database migration when it was taken
+  data      Bytes
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

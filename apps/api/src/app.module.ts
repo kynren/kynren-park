@@ -24,6 +24,7 @@ import { SmeetzModule } from './smeetz/smeetz.module.js';
 import { ShuttleModule } from './shuttle/shuttle.module.js';
 import { WeatherModule } from './weather/weather.module.js';
 import { MediaModule } from './media/media.module.js';
+import { BackupsModule } from './backups/backups.module.js';
 import { HealthController } from './health/health.controller.js';
 import { JwtAuthGuard } from './common/guards.js';
 import { accountKeyOf } from './common/account-throttle.js';
@@ -69,6 +70,7 @@ import { accountKeyOf } from './common/account-throttle.js';
     ShuttleModule,
     WeatherModule,
     MediaModule,
+    BackupsModule,
   ],
   controllers: [HealthController],
   providers: [

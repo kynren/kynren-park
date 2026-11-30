@@ -45,7 +45,7 @@ export function ConfirmHost() {
   if (!req) return null;
 
   const shell = (children: React.ReactNode, onBackdrop: () => void) => (
-    <div className="modal-back" style={{ background: 'transparent' }} onClick={(e) => e.target === e.currentTarget && onBackdrop()}>
+    <div className="modal-back confirm-back" style={{ background: 'transparent' }} onClick={(e) => e.target === e.currentTarget && onBackdrop()}>
       <div className="modal" style={{ width: 400, boxShadow: '0 12px 40px rgba(20,25,40,0.28)' }}>{children}</div>
     </div>
   );

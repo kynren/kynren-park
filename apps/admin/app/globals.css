@@ -624,6 +624,8 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 
 /* ---- Side panel for every create / edit / preview form ---- */
 .drawer-root { position: fixed; inset: 0; z-index: 100; }
+/* a confirmation asked from inside a side panel must sit above it */
+.modal-back.confirm-back { z-index: 150; }
 .drawer-scrim { position: absolute; inset: 0; background: rgba(8, 14, 28, 0.42); animation: fadein .18s ease; }
 .drawer {
   position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--drawer-w, 520px), 100vw);
@@ -751,3 +753,12 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
   .stat .cap { padding-right: 38px; }
 }
 @media (max-width: 340px) { .stat-row { grid-template-columns: 1fr; } }
+
+/* System → Backups: what a restore would change, and what a snapshot holds */
+.snapdiff { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.snapdiff li { font-size: 13px; line-height: 1.45; }
+.snapdiff li > b { display: block; margin-bottom: 2px; }
+.snapdiff li span { margin-right: 6px; }
+.snapcounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 18px; font-size: 13px; }
+.snapcounts div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 3px 0; }
+.snapcounts span { color: var(--muted); }
