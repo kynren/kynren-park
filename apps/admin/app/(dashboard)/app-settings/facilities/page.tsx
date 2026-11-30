@@ -10,6 +10,7 @@ import { ImageField } from '../../../../components/ImageField';
 import { ImportCsvModal } from '../../../../components/ImportCsvModal';
 import { QrButton } from '../../../../components/QrButton';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Poi {
   id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null;
@@ -124,7 +125,7 @@ export default function Facilities() {
         <tbody>
           {facilities.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No facilities yet.</td></tr>}
           {facilities.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} {...rowLink(() => openEdit(p))}>
               <td><b>{p.name}</b></td>
               <td>{LABEL[p.type] ?? p.type}</td>
               <td>{p.mapZone ?? '—'}</td>

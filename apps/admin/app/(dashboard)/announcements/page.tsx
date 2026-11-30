@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, friendlyError } from '../../../lib/api';
 import { confirmDelete } from '../../../lib/confirm';
 import { Drawer } from '../../../components/Drawer';
+import { rowLink } from '../../../lib/rowlink';
 
 interface Announcement {
   id: string; title: string; body: string; audience: string; deepLink: string | null;
@@ -103,7 +104,7 @@ export default function AnnouncementsPage() {
           {list.map((a) => {
             const st = statusOf(a, nextUpId);
             return (
-              <tr key={a.id} style={{ cursor: 'pointer' }} onClick={() => openEdit(a)}>
+              <tr key={a.id} {...rowLink(() => openEdit(a))}>
                 <td><b>{a.title}</b><div style={{ color: 'var(--muted)', fontSize: 12, maxWidth: 360, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.body}</div></td>
                 <td><span className="pillbadge" style={{ ...badgeStyle[st.cls] }}>{st.label}</span>{a.scheduledAt && !a.sentAt && <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 3 }}>{fmt(a.scheduledAt)}</div>}</td>
                 <td style={{ fontSize: 13, color: 'var(--muted)' }}>{a.startAt || a.endAt ? `${fmt(a.startAt)} → ${fmt(a.endAt)}` : '—'}</td>

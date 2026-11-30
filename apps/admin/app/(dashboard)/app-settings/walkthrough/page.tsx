@@ -5,6 +5,7 @@ import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Step {
   id: string; order: number; screen: string; position: string;
@@ -115,7 +116,7 @@ export default function WalkthroughPage() {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No walkthrough steps yet — new guests won’t see an onboarding tour until you add one.</td></tr>}
           {pageRows.map((s) => (
-            <tr key={s.id} style={{ cursor: 'pointer' }} onClick={() => openEdit(s)}>
+            <tr key={s.id} {...rowLink(() => openEdit(s))}>
               <td>{screenLabel(s.screen)}</td>
               <td style={{ textTransform: 'capitalize' }}>{s.position}</td>
               <td>{s.order}</td>

@@ -454,6 +454,11 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 .dtable tbody tr:hover { background: var(--surface-2); }
 .dtable tr:last-child td { border-bottom: 0; }
 .dtable .rowdim { opacity: 0.5; }
+/* rows that open their record when clicked */
+.dtable tr.rowlink { cursor: pointer; }
+.dtable tbody tr.rowlink:hover { background: var(--primary-soft); }
+.dtable tr.rowlink:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.dtable tr.rowlink:active { background: color-mix(in srgb, var(--primary-solid) 14%, transparent); }
 .tag-on { color: var(--ok); font-weight: 700; font-size: 12px; }
 .tag-off { color: var(--muted); font-weight: 700; font-size: 12px; }
 .tbtn { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; color: var(--ink); transition: border-color .12s, color .12s; }

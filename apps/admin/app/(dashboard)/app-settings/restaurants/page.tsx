@@ -8,6 +8,7 @@ import { confirmDelete } from '../../../../lib/confirm';
 import { QrButton } from '../../../../components/QrButton';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null;
@@ -61,7 +62,7 @@ export default function RestaurantsAdmin() {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No restaurants yet.</td></tr>}
           {pageRows.map((r) => (
-            <tr key={r.id} className={r.active ? '' : 'rowdim'} style={{ cursor: 'pointer' }} onClick={() => router.push(`/app-settings/restaurants/${r.id}`)}>
+            <tr key={r.id} {...rowLink(() => router.push(`/app-settings/restaurants/${r.id}`), r.active ? '' : 'rowdim')}>
               <td style={{ width: 52 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 8, background: 'var(--panel,#f0ece6)', overflow: 'hidden' }}>
                   {r.heroImage && <img src={r.heroImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}

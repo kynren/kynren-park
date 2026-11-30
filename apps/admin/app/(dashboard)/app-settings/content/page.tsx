@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface ContentPage {
   id: string;
@@ -68,7 +69,7 @@ export default function ContentPages() {
         <tbody>
           {pages.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>No content pages yet.</td></tr>}
           {pages.map((p) => (
-            <tr key={p.id}>
+            <tr key={p.id} {...rowLink(() => openEdit(p))}>
               <td><b>{p.title}</b></td>
               <td style={{ color: 'var(--muted)' }}>{p.slug}</td>
               <td>{p.category ?? '—'}</td>

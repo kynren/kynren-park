@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Attraction { id: string; name: string; category: string; sortOrder?: number }
 interface Weekly {
@@ -85,7 +86,7 @@ export default function ScheduleAdmin() {
         <tbody>
           {dayRows.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>No sessions on {dayName(dow)} yet.</td></tr>}
           {dayRows.map((w) => (
-            <tr key={w.id}>
+            <tr key={w.id} {...rowLink(() => openEdit(w))}>
               <td><b>{w.attraction.name}</b></td>
               <td>{w.start}</td>
               <td>{w.end}</td>

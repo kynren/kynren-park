@@ -5,6 +5,7 @@ import { api } from '../../../../lib/api';
 import { ROLES } from '../../../../lib/perms';
 import { confirmDelete, promptText } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface StaffMember {
   id: string; name: string; email: string; role: string; active: boolean; pending?: boolean; createdAt: string;
@@ -120,7 +121,7 @@ export default function StaffPage() {
         <tbody>
           {list.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No staff yet.</td></tr>}
           {list.map((s) => (
-            <tr key={s.id} style={{ cursor: 'pointer' }} onClick={() => openEdit(s)}>
+            <tr key={s.id} {...rowLink(() => openEdit(s))}>
               <td onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} /></td>
               <td><b>{s.name}</b></td>
               <td>{s.email}</td>

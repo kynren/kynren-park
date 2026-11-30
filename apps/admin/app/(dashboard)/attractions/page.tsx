@@ -9,6 +9,7 @@ import { QrButton } from '../../../components/QrButton';
 import { GalleryEditor } from '../../../components/GalleryEditor';
 import { ImageField } from '../../../components/ImageField';
 import { Drawer } from '../../../components/Drawer';
+import { rowLink } from '../../../lib/rowlink';
 
 interface Poi { id: string; name: string; type: string }
 interface Attraction {
@@ -90,7 +91,7 @@ export default function AttractionsAdmin() {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No attractions yet.</td></tr>}
           {pageRows.map((a) => (
-            <tr key={a.id} className={a.active ? '' : 'rowdim'}>
+            <tr key={a.id} {...rowLink(() => openEdit(a), a.active ? '' : 'rowdim')}>
               <td>
                 <div className="mediabox" style={{ width: 52, height: 40, borderRadius: 8 }}>
                   {a.heroImage ? <img src={a.heroImage} alt="" /> : <span style={{ fontSize: 16 }}>🎭</span>}

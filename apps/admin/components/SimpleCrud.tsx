@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { confirmDelete } from '../lib/confirm';
 import { usePaged, Pager } from './Pager';
 import { Drawer } from './Drawer';
+import { rowLink } from '../lib/rowlink';
 
 export interface Field {
   key: string;
@@ -67,7 +68,7 @@ export function SimpleCrud({
         <tbody>
           {rows.length === 0 && <tr><td colSpan={columns.length + 1} style={{ color: 'var(--muted)' }}>{emptyText}</td></tr>}
           {pageRows.map((r) => (
-            <tr key={r.id}>
+            <tr key={r.id} {...rowLink(() => setForm(r))}>
               {columns.map((c) => (
                 <td key={c.key}>{renderCell ? renderCell(r, c.key) : String(r[c.key] ?? '—') || '—'}</td>
               ))}

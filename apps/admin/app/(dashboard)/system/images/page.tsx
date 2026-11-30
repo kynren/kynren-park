@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, apiUpload, friendlyError } from '../../../../lib/api';
 import { uploadToast } from '../../../../lib/toast';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Slot {
   key: string; label: string; location: string; aspect: number; group?: string;
@@ -89,7 +90,7 @@ export default function AppImages() {
         <thead><tr><th></th><th>Image</th><th>Where it appears</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {slots.filter((s) => (s.group ?? 'Other') === group).map((s) => (
-            <tr key={s.key} style={{ cursor: 'pointer' }} onClick={() => setEdit({ ...s })}>
+            <tr key={s.key} {...rowLink(() => setEdit({ ...s }))}>
               <td>
                 <div style={{ width: 64, height: 44, borderRadius: 8, overflow: 'hidden', background: 'var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   {s.imageUrl ? <img src={s.imageUrl} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ fontSize: 16 }}>🖼️</span>}

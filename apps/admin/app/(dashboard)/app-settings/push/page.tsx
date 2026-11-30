@@ -5,6 +5,7 @@ import { api } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Template {
   id: string; name: string; action: string; title: string; body: string;
@@ -59,7 +60,7 @@ export default function PushTemplates() {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No templates yet.</td></tr>}
           {pageRows.map((t) => (
-            <tr key={t.id} className={t.active ? '' : 'rowdim'}>
+            <tr key={t.id} {...rowLink(() => openEdit(t), t.active ? '' : 'rowdim')}>
               <td><b>{t.name}</b></td>
               <td><span className="pillbadge park">{ACTION_LABEL[t.action] ?? t.action}</span></td>
               <td>{t.title}</td>

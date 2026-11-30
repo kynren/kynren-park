@@ -5,6 +5,7 @@ import { api, friendlyError } from '../../../lib/api';
 import { confirmDelete } from '../../../lib/confirm';
 import { todayUk } from '../../../lib/dates';
 import { Drawer } from '../../../components/Drawer';
+import { rowLink } from '../../../lib/rowlink';
 
 interface Attraction { id: string; name: string; category: string }
 interface Session {
@@ -129,7 +130,7 @@ export default function ShowsAdmin() {
         <thead><tr><th>Show</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {sessions.slice().sort((x, y) => minsUTC(x.startTime) - minsUTC(y.startTime)).map((s) => (
-            <tr key={s.id}>
+            <tr key={s.id} {...rowLink(() => openEdit(s))}>
               <td><b>{s.attraction.name}</b></td>
               <td>{fmt(s.revisedStart ?? s.startTime)}</td>
               <td>{fmt(s.endTime)}</td>

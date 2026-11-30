@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Stop { id: string; name: string; order: number; times: string[]; poiId: string | null }
 interface Route { id: string; name: string; description: string | null; active: boolean; sortOrder: number; stops: Stop[] }
@@ -109,7 +110,7 @@ export default function Shuttle() {
             <tbody>
               {r.stops.length === 0 && <tr><td colSpan={4} style={{ color: 'var(--muted)' }}>No stops yet.</td></tr>}
               {r.stops.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} {...rowLink(() => openEditStop(r.id, s))}>
                   <td>{s.order}</td>
                   <td>{s.name}</td>
                   <td>{s.times.length ? s.times.join(', ') : '—'}</td>

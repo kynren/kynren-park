@@ -6,6 +6,7 @@ import { confirmDelete } from '../../../../lib/confirm';
 import { ImageField } from '../../../../components/ImageField';
 import { resizeToJpeg } from '../../../../lib/images';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 type Section = { key: string; visible: boolean };
 interface HomeScreen {
@@ -149,7 +150,7 @@ export default function HomeDesigner() {
           {list.map((h) => {
             const sb = statusBadge[h.status] ?? statusBadge.draft;
             return (
-              <tr key={h.id} style={{ cursor: 'pointer' }} onClick={() => openEdit(h)}>
+              <tr key={h.id} {...rowLink(() => openEdit(h))}>
                 <td><b>{h.name}</b></td>
                 <td><span className="pillbadge" style={{ background: sb.bg, color: sb.fg }}>{sb.label}</span></td>
                 <td>{h.isDefault ? <span className="tag-on">Default</span> : '—'}</td>

@@ -8,6 +8,7 @@ import { confirmDelete } from '../../../../lib/confirm';
 import { QrButton } from '../../../../components/QrButton';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
+import { rowLink } from '../../../../lib/rowlink';
 
 interface Shop {
   id: string; name: string; slug: string; category: string | null;
@@ -60,7 +61,7 @@ export default function ShopsAdmin() {
         <tbody>
           {rows.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No shops yet.</td></tr>}
           {pageRows.map((s) => (
-            <tr key={s.id} className={s.active ? '' : 'rowdim'} style={{ cursor: 'pointer' }} onClick={() => router.push(`/app-settings/shops/${s.id}`)}>
+            <tr key={s.id} {...rowLink(() => router.push(`/app-settings/shops/${s.id}`), s.active ? '' : 'rowdim')}>
               <td style={{ width: 52 }}>
                 <div style={{ width: 44, height: 44, borderRadius: 8, background: 'var(--panel,#f0ece6)', overflow: 'hidden' }}>
                   {s.heroImage && <img src={s.heroImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}
