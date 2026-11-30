@@ -277,19 +277,34 @@ Offset viewToContent(Matrix4 m, Offset screen) {
   return Offset((k[5] * x - k[4] * y) / det, (k[0] * y - k[1] * x) / det);
 }
 
-/// Keep the map in view. Unrotated, the picture's edges stop at the screen's edges (see [clampAxis]); once rotated
-/// a rectangle no longer lines up with the screen, so the point at the middle of the screen is kept on the picture.
+/// Keep the screen filled with the map picture, so the background behind it never shows. Unrotated, the picture's edges
+/// stop at the screen's edges (see [clampAxis]). Turned, the whole screen (seen from the picture it is a turned
+/// rectangle) must stay on the picture: the view zooms in just far enough for it to fit at that angle, then the middle
+/// of the screen is kept far enough from the picture's edges.
+///
+/// [slackBottom] is room under a card: that strip at the bottom of the screen may run off the picture.
 Matrix4 clampView(Matrix4 m, Size canvas, Size vp, {double slackBottom = 0}) {
-  final s = m.getMaxScaleOnAxis(), a = viewAngle(m);
+  final s0 = m.getMaxScaleOnAxis(), a = viewAngle(m);
   if (a.abs() < 1e-3) {
     return Matrix4.identity()
-      ..translateByDouble(clampAxis(m.storage[12], s, canvas.width, vp.width), clampAxis(m.storage[13], s, canvas.height, vp.height, slackEnd: slackBottom), 0, 1)
-      ..scaleByDouble(s, s, 1, 1);
+      ..translateByDouble(clampAxis(m.storage[12], s0, canvas.width, vp.width), clampAxis(m.storage[13], s0, canvas.height, vp.height, slackEnd: slackBottom), 0, 1)
+      ..scaleByDouble(s0, s0, 1, 1);
   }
-  final mid = Offset(vp.width / 2, vp.height / 2);
+  if (canvas.width <= 0 || canvas.height <= 0) return m;
+  // the part of the screen that must show the picture, and its middle
+  final w = vp.width, h = math.max(1.0, vp.height - slackBottom);
+  final mid = Offset(w / 2, h / 2);
+  final ca = math.cos(a).abs(), sa = math.sin(a).abs();
+  // a turned rectangle fits inside the upright picture exactly when its upright bounding box does
+  final boxW = w * ca + h * sa, boxH = w * sa + h * ca; // in screen pixels
+  final s = math.max(s0, math.max(boxW / canvas.width, boxH / canvas.height));
+  final hx = boxW / (2 * s), hy = boxH / (2 * s); // half the box, in picture units
   final p = viewToContent(m, mid);
-  final q = Offset(p.dx.clamp(0.0, canvas.width), p.dy.clamp(0.0, canvas.height));
-  if (q == p) return m;
+  final q = Offset(
+    hx * 2 >= canvas.width ? canvas.width / 2 : p.dx.clamp(hx, canvas.width - hx),
+    hy * 2 >= canvas.height ? canvas.height / 2 : p.dy.clamp(hy, canvas.height - hy),
+  );
+  if (q == p && s == s0) return m;
   return composeView(scale: s, angle: a, content: q, screen: mid);
 }
 
