@@ -104,7 +104,8 @@ class PinMarker extends StatelessWidget {
                     url: photo,
                     tint: pinTint(pin),
                     // while the picture loads (or if it cannot), a show pin shows a show symbol: its number is already on the badge
-                    fallback: pin.kind == PinKind.show ? const Icon(Icons.theater_comedy_rounded, color: Colors.white, size: 18) : glyph,
+                    // (an emoji, not an icon: a patch cannot add icons to the font already on phones)
+                    fallback: pin.kind == PinKind.show ? const Text('🎭', style: TextStyle(fontSize: 16)) : glyph,
                     number: pin.kind == PinKind.show ? pin.number : null,
                   )
                 : Stack(alignment: Alignment.topCenter, children: [
