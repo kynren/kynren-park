@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 import 'package:flutter/widgets.dart' show Matrix4;
 import '../../core/location.dart';
-import '../../core/models.dart' show Poi;
+import '../../core/models.dart' show Poi, FacilityCategory;
 import '../../core/park_geo.dart';
 
 // The box the admin map editor places hotspots in, and the ground the picture covers (see core/park_geo.dart).
@@ -110,6 +110,42 @@ const facilityLabels = {
   'ENTRANCE': 'Entrance',
   'INFO': 'Info',
 };
+
+/// A kind of facility as the map shows it: its pin symbol and colour, its filter name, and whether it is shown.
+class FacilityKind {
+  final String key, label, emoji;
+  final int color;
+  final bool visible;
+  const FacilityKind({required this.key, required this.label, required this.emoji, required this.color, this.visible = true});
+}
+
+/// The facility kinds in filter order: as set in the admin (App Settings > Facility categories), or the standard ones
+/// when the data has none (an older server, or data saved before categories could be edited).
+List<FacilityKind> facilityKinds(List<FacilityCategory> fromServer) {
+  if (fromServer.isEmpty) {
+    return [
+      for (final e in facilityTypes.entries) FacilityKind(key: e.key, label: facilityLabels[e.key] ?? e.key, emoji: e.value.emoji, color: e.value.color),
+    ];
+  }
+  final sorted = [...fromServer]..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+  return [
+    for (final c in sorted)
+      FacilityKind(
+        key: c.key,
+        label: c.label,
+        emoji: c.emoji,
+        color: parseHexColor(c.color) ?? facilityTypes[c.key]?.color ?? 0xFF6B6460,
+        visible: c.visible,
+      ),
+  ];
+}
+
+/// "#3a86c8" as an opaque ARGB colour, or null when it is not a colour.
+int? parseHexColor(String? hex) {
+  final h = (hex ?? '').replaceFirst('#', '');
+  if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(h)) return null;
+  return 0xFF000000 | int.parse(h, radix: 16);
+}
 
 /// The marker for the car the guest saved. Its id is reserved; it is never a park place.
 const parkedCarId = 'parked-car';

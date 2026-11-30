@@ -227,7 +227,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final b = sync.bundle;
     if (widget.focus != null) {
       final isRestaurant = b?.restaurants.any((r) => r.id == widget.focus) ?? false;
-      final isFacility = b?.pois.any((p) => p.id == widget.focus && facilityTypes.containsKey(p.type)) ?? false;
+      final kinds = {for (final k in facilityKinds(b?.facilityCategories ?? const [])) k.key: k};
+      final isFacility = b?.pois.any((p) => p.id == widget.focus && kinds.containsKey(p.type)) ?? false;
       _cats.add(isRestaurant ? Cat.restaurants : isFacility ? Cat.facilities : Cat.shows);
       _appliedFocus = null;
     }
@@ -294,6 +295,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final cfg = bundle?.mapConfig;
     final mapImageUrl = (bundle?.defaultMap?.imageUrl?.isNotEmpty ?? false) ? bundle!.defaultMap!.imageUrl : (cfg?.mapImageUrl?.isNotEmpty ?? false) ? cfg!.mapImageUrl : null;
     final mapBg = parseHex(bundle?.defaultMap?.bgColor, _grass);
+    // the kinds of facility, in filter order, as set in the admin
+    final kinds = facilityKinds(bundle?.facilityCategories ?? const []);
+    final kindBy = {for (final k in kinds) k.key: k};
     final maxScale = math.min(maxScaleCeiling, cfg?.maxZoom ?? 8);
     final markerColor = parseHex(cfg?.markerColor, const Color(0xFF1A73E8));
 
@@ -345,11 +349,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       if (_cats.contains(Cat.facilities)) {
         final shopByPoi = {for (final s in bundle?.shops ?? const []) if (s.poiId != null) s.poiId!: s};
         for (final poi in pois) {
-          final def = facilityTypes[poi.type];
-          if (def == null) continue; // attractions and restaurants have their own filters
+          final def = kindBy[poi.type];
+          if (def == null || !def.visible) continue; // attractions and restaurants have their own filters; hidden kinds stay off the map
           if (_facilityPicked.isNotEmpty && !_facilityPicked.contains(poi.type)) continue;
           final p = toXY(poi.lat, poi.lng);
-          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: poi.type.replaceAll('_', ' ').toLowerCase(), zone: poi.mapZone));
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: def.label, zone: poi.mapZone));
         }
       }
       final showAll = _cats.contains(Cat.shows), showFavs = _cats.contains(Cat.favorites), showSoon = _cats.contains(Cat.soon);
@@ -493,7 +497,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       final searchIndex = [
         for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? 'Evening show' : 'Show'),
         for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: r.cuisine ?? 'Restaurant'),
-        for (final p in pois) if (facilityTypes.containsKey(p.type)) (id: p.id, name: p.name, kind: Cat.facilities, sub: p.type.replaceAll('_', ' ').toLowerCase()),
+        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, kind: Cat.facilities, sub: kindBy[p.type]!.label),
       ];
       final q = _searchCtl.text.trim().toLowerCase();
       final searchResults = q.isEmpty ? [] : searchIndex.where((s) => s.name.toLowerCase().contains(q)).take(6).toList();
@@ -966,21 +970,21 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
-                    for (final t in facilityLabels.keys)
-                      if (pois.any((p) => p.type == t))
+                    for (final k in kinds)
+                      if (k.visible && pois.any((p) => p.type == k.key))
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
                           child: Tap(
                             onTap: () {
-                              setState(() => _facilityPicked.contains(t) ? _facilityPicked.remove(t) : _facilityPicked.add(t));
+                              setState(() => _facilityPicked.contains(k.key) ? _facilityPicked.remove(k.key) : _facilityPicked.add(k.key));
                               _dismissPopup();
                             },
-                            label: facilityLabels[t],
+                            label: k.label,
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 13),
                               alignment: Alignment.center,
-                              decoration: BoxDecoration(color: _facilityPicked.contains(t) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
-                              child: Text('${facilityTypes[t]!.emoji} ${facilityLabels[t]}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: _facilityPicked.contains(t) ? Colors.white : c.text)),
+                              decoration: BoxDecoration(color: _facilityPicked.contains(k.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
+                              child: Text('${k.emoji} ${k.label}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: _facilityPicked.contains(k.key) ? Colors.white : c.text)),
                             ),
                           ),
                         ),

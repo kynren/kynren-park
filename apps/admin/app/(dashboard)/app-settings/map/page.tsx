@@ -9,6 +9,7 @@ import { fitGeoCalibration, type GeoCalibration, type GeoPoint, type WalkGrid } 
 import { QrButton } from '../../../../components/QrButton';
 import { GalleryEditor } from '../../../../components/GalleryEditor';
 import { Drawer } from '../../../../components/Drawer';
+import { useFacilityCategories, PLACE_PIN_TYPES } from '../../../../lib/facilityCategories';
 
 interface Poi { id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null; image: string | null; description?: string | null; heroImage?: string | null; images?: string[]; openingHours?: string | null }
 interface MapConfig { markerColor: string; markerStyle: string; mapImageUrl: string | null; initialZoom?: number; maxZoom?: number; centerLat?: number | null; centerLng?: number | null; popupAnimation?: string }
@@ -25,25 +26,17 @@ function readCoords(text: string): { lat: number; lng: number } | null {
 interface EntityLite { id: string; name: string; poiId: string | null; heroImage?: string | null; category?: string }
 type DragEntity = { kind: 'attraction' | 'restaurant' | 'shop' | 'facility'; id?: string; type?: string; name: string; heroImage?: string | null };
 
-// Facility types offered in the drag palette (attractions/restaurants come from data).
-const FACILITY_PALETTE: [string, string][] = [
-  ['RESTROOM', 'Restroom'], ['FIRST_AID', 'First aid'], ['SHOP', 'Shop'], ['PARKING', 'Parking'],
-  ['ACCESSIBILITY', 'Accessibility'], ['BABY_CHANGING', 'Baby changing'], ['PICNIC', 'Picnic'], ['ENTRANCE', 'Entrance'], ['INFO', 'Info'],
-];
+// The facility kinds offered in the drag palette come from App Settings → Facility categories.
 const dragChipStyle: CSSProperties = { display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px', borderRadius: 999, background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--ink)', fontSize: 12, fontWeight: 600, cursor: 'grab' };
 // Fixed projection bounds for the park, so pins never reproject when one is added/moved.
 const PARK_BOUNDS = { minLat: 54.668, maxLat: 54.675, minLng: -1.684, maxLng: -1.674 };
 const CANVAS_ASPECT = 7 / 5; // the .mapcanvas aspect-ratio; the base map is contain-fitted inside it
 
-const TYPES = ['ATTRACTION', 'RESTAURANT', 'RESTROOM', 'SHOP', 'FIRST_AID', 'ENTRANCE', 'PARKING', 'ACCESSIBILITY', 'BABY_CHANGING', 'PICNIC', 'INFO'];
-const TYPE_COLOR: Record<string, string> = {
-  ATTRACTION: '#e5544b', RESTAURANT: '#f5601e', RESTROOM: '#3a86c8', SHOP: '#8b6ff0', FIRST_AID: '#e5544b',
-  ENTRANCE: '#22b365', PARKING: '#6b6460', ACCESSIBILITY: '#3a86c8', BABY_CHANGING: '#e2a53b', PICNIC: '#2e8b57', INFO: '#6d5df6',
-};
 const PALETTE = ['#e5544b', '#f5601e', '#e2a53b', '#22b365', '#2e8b57', '#3a86c8', '#1a73e8', '#6d5df6', '#8b6ff0', '#6b6460'];
-const colorOf = (p: Poi) => p.color || TYPE_COLOR[p.type] || '#6b6460';
 
 export default function MapEditor() {
+  const cats = useFacilityCategories();
+  const colorOf = (p: Poi) => p.color || cats.colorOf(p.type);
   const [pois, setPois] = useState<Poi[]>([]);
   const [config, setConfig] = useState<MapConfig>({ markerColor: '#1a73e8', markerStyle: 'pulse', mapImageUrl: null, initialZoom: 2, maxZoom: 8, centerLat: null, centerLng: null, popupAnimation: 'scale' });
   const [maps, setMaps] = useState<ParkMap[]>([]);
@@ -536,9 +529,9 @@ export default function MapEditor() {
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'shop', id: s.id, name: s.name, heroImage: s.heroImage } as DragEntity))}>🛍️ {s.name}</span>
             ))}
             <span style={{ flexBasis: '100%', height: 1, background: 'var(--line)', margin: '4px 0' }} />
-            {FACILITY_PALETTE.map(([type, label]) => (
+            {cats.categories.map(({ key: type, label, emoji }) => (
               <span key={type} draggable style={dragChipStyle}
-                onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'facility', type, name: label } as DragEntity))}>{label}</span>
+                onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'facility', type, name: label } as DragEntity))}>{emoji} {label}</span>
             ))}
           </div>
         </div>
@@ -710,7 +703,9 @@ export default function MapEditor() {
               <div className="form-row"><label>Name</label><input value={selected.name} onChange={(e) => patchSel({ name: e.target.value })} /></div>
               <div className="form-row"><label>Category</label>
                 <select value={selected.type} onChange={(e) => patchSel({ type: e.target.value })}>
-                  {TYPES.map((t) => <option key={t} value={t}>{t.replace('_', ' ')}</option>)}
+                  {PLACE_PIN_TYPES.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+                  {cats.categories.map((c) => <option key={c.key} value={c.key}>{c.emoji} {c.label}</option>)}
+                  {!cats.isFacility(selected.type) && !PLACE_PIN_TYPES.some((t) => t.key === selected.type) && <option value={selected.type}>{cats.labelOf(selected.type)}</option>}
                 </select>
               </div>
               <div className="form-row"><label>Zone label</label><input value={selected.mapZone ?? ''} onChange={(e) => patchSel({ mapZone: e.target.value })} /></div>

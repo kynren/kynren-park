@@ -22,15 +22,30 @@ const _emoji = {
   'BABY_CHANGING': '🍼', 'PICNIC': '🧺', 'ENTRANCE': '🚪', 'INFO': 'ℹ️', 'HELP': '❓',
 };
 
-/// A type as a guest reads it: "Toilets", or a tidied version of a type the app does not know ("WATER_POINT" → "Water point").
+/// The facility categories as set in the admin (App Settings > Facility categories), by key. Filled when the park data
+/// loads; while it is empty the names and symbols built into the app are used.
+Map<String, FacilityCategory> _categories = const {};
+
+/// Use these facility categories from now on (called when the park data loads).
+void useFacilityCategories(List<FacilityCategory> categories) {
+  _categories = {for (final c in categories) c.key: c};
+}
+
+/// Whether the park has hidden this kind of facility from the app.
+bool facilityHidden(String type) => _categories[type]?.visible == false;
+
+/// A type as a guest reads it: the name set in the admin, "Toilets", or a tidied version of a type the app does not
+/// know ("WATER_POINT" → "Water point").
 String facilityLabel(String type) {
+  final set = _categories[type]?.label;
+  if (set != null && set.isNotEmpty) return set;
   final known = _label[type];
   if (known != null) return known;
   final words = type.replaceAll('_', ' ').trim().toLowerCase();
   return words.isEmpty ? type : '${words[0].toUpperCase()}${words.substring(1)}';
 }
 
-String facilityEmoji(String type) => _emoji[type] ?? '📍';
+String facilityEmoji(String type) => _categories[type]?.emoji ?? _emoji[type] ?? '📍';
 
 /// A place a guest might need, with how far it is from them when they are in the park.
 class Spot {
@@ -69,13 +84,15 @@ class SpotGroup {
 List<SpotGroup> essentialGroups(Iterable<Poi> pois, Geo? from) {
   final byType = <String, List<Spot>>{};
   for (final p in pois) {
-    if (_ownScreens.contains(p.type) || (p.lat == 0 && p.lng == 0)) continue;
+    if (_ownScreens.contains(p.type) || (p.lat == 0 && p.lng == 0) || facilityHidden(p.type)) continue;
     byType.putIfAbsent(p.type, () => []).add(Spot(p, from == null ? null : metresToPlace(from, p.lat, p.lng)));
   }
   for (final spots in byType.values) {
     if (from != null) spots.sort((a, b) => a.meters!.compareTo(b.meters!));
   }
   final known = [for (final t in essentialTypes) if (byType.containsKey(t)) t];
-  final other = byType.keys.where((t) => !essentialTypes.contains(t)).toList()..sort();
+  // other kinds follow in the admin's order (then by name when the admin has not ordered them)
+  int rank(String t) => _categories[t]?.sortOrder ?? 1 << 20;
+  final other = byType.keys.where((t) => !essentialTypes.contains(t)).toList()..sort((a, b) => rank(a) != rank(b) ? rank(a).compareTo(rank(b)) : a.compareTo(b));
   return [for (final t in [...known, ...other]) SpotGroup(t, byType[t]!)];
 }

@@ -34,6 +34,21 @@ class Poi {
         images = _strs(j['images']);
 }
 
+/// A kind of facility on the map (toilets, first aid ... or one the park added), as set in the admin.
+class FacilityCategory {
+  final String key, label, emoji;
+  final String? color;
+  final bool visible;
+  final int sortOrder;
+  FacilityCategory.fromJson(Json j)
+      : key = j['key'] as String,
+        label = _s(j['label']) ?? (j['key'] as String),
+        emoji = _s(j['emoji']) ?? '📍',
+        color = _s(j['color']),
+        visible = j['visible'] as bool? ?? true,
+        sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0;
+}
+
 class MapConfig {
   final String markerColor, markerStyle;
   final String? mapImageUrl, popupAnimation;
@@ -340,6 +355,7 @@ class Bundle {
   final String date;
   final List<Attraction> attractions;
   final List<Poi> pois;
+  final List<FacilityCategory> facilityCategories;
   final List<Restaurant> restaurants;
   final List<Shop> shops;
   final List<TicketType> ticketTypes;
@@ -358,6 +374,7 @@ class Bundle {
     required this.date,
     required this.attractions,
     required this.pois,
+    this.facilityCategories = const [],
     required this.restaurants,
     required this.shops,
     required this.ticketTypes,
@@ -377,6 +394,7 @@ class Bundle {
         date: _s(j['date']) ?? '',
         attractions: _list(j['attractions'], Attraction.fromJson),
         pois: _list(j['pois'], Poi.fromJson),
+        facilityCategories: _list(j['facilityCategories'], FacilityCategory.fromJson),
         restaurants: _list(j['restaurants'], Restaurant.fromJson),
         shops: _list(j['shops'], Shop.fromJson),
         ticketTypes: _list(j['ticketTypes'], TicketType.fromJson),
@@ -396,6 +414,7 @@ class Bundle {
         date: date,
         attractions: attractions,
         pois: pois,
+        facilityCategories: facilityCategories,
         restaurants: restaurants,
         shops: shops,
         ticketTypes: ticketTypes,

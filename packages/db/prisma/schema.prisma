@@ -33,20 +33,6 @@ enum SessionStatus {
   FINISHED
 }
 
-enum PoiType {
-  ATTRACTION
-  RESTAURANT
-  RESTROOM
-  SHOP
-  FIRST_AID
-  ENTRANCE
-  PARKING
-  ACCESSIBILITY
-  BABY_CHANGING
-  PICNIC
-  INFO
-}
-
 enum StaffRole {
   ADMIN
   OPS
@@ -259,7 +245,8 @@ model WeeklySession {
 
 model PointOfInterest {
   id           String        @id @default(cuid())
-  type         PoiType
+  /// ATTRACTION or RESTAURANT for those places' pins, otherwise a FacilityCategory key (RESTROOM, SHOP, ... or one an admin added).
+  type         String
   name         String
   description  String?
   lat          Float
@@ -279,6 +266,20 @@ model PointOfInterest {
   updatedAt    DateTime      @updatedAt
 
   @@index([type])
+}
+
+// Facility categories (toilets, first aid, ... and any an admin adds). A facility pin's `type` is one of these keys.
+// Built-in ones are used by name in the app (the nearest toilets, the entrance on a ticket...), so they cannot be deleted.
+model FacilityCategory {
+  key       String   @id // e.g. RESTROOM, or CHARGING_POINT for one an admin added; never changes
+  label     String
+  emoji     String   @default("📍")
+  color     String   @default("#6b7690")
+  sortOrder Int      @default(0)
+  visible   Boolean  @default(true) // shown in the app (map filters and pins)
+  builtIn   Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 // Park base maps. Admin can add several; exactly one is the default that the

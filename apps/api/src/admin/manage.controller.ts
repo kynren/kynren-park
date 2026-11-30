@@ -9,6 +9,7 @@ import { DEFAULT_HOME_SECTIONS, resolveHomeScreen } from './home-screen.util.js'
 import { IMAGE_SLOTS, DEFAULT_IMAGE } from './image-slots.js';
 import { ukTodayStr } from '../common/uk-date.js';
 import { ScheduleService } from '../schedule/schedule.service.js';
+import { PLACE_TYPES, resolvePinType } from './facility-category.util.js';
 
 function slugify(s: string): string {
   return (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
@@ -496,14 +497,24 @@ export class ManageController {
     return this.prisma.pointOfInterest.findMany({ orderBy: { name: 'asc' } });
   }
 
+  /** A pin type must be ATTRACTION, RESTAURANT or a facility category that exists. */
+  private async checkedPinType(type: unknown): Promise<string> {
+    const t = String(type ?? '').trim().toUpperCase();
+    if ((PLACE_TYPES as readonly string[]).includes(t)) return t;
+    const cat = t ? await this.prisma.facilityCategory.findUnique({ where: { key: t }, select: { key: true } }) : null;
+    if (!cat) throw new BadRequestException(`"${String(type ?? '')}" is not a facility category. Add it under App Settings → Facility categories first.`);
+    return cat.key;
+  }
+
   @Post('pois')
-  createPoi(@Body() b: any) {
+  async createPoi(@Body() b: any) {
     if (!b?.name || b?.lat == null || b?.lng == null) {
       throw new BadRequestException('name, lat and lng are required');
     }
+    const type = await this.checkedPinType(b.type ?? 'INFO');
     return this.prisma.pointOfInterest.create({
       data: {
-        type: b.type ?? 'INFO',
+        type,
         name: b.name,
         description: b.description ?? null,
         lat: Number(b.lat),
@@ -520,8 +531,9 @@ export class ManageController {
   }
 
   @Patch('pois/:id')
-  updatePoi(@Param('id') id: string, @Body() b: any) {
+  async updatePoi(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['type', 'name', 'description', 'mapZone', 'icon', 'color', 'image', 'heroImage', 'openingHours']);
+    if (b.type !== undefined) data.type = await this.checkedPinType(b.type);
     if (b.lat !== undefined) data.lat = Number(b.lat);
     if (b.lng !== undefined) data.lng = Number(b.lng);
     if (Array.isArray(b.images)) data.images = b.images;
@@ -543,9 +555,11 @@ export class ManageController {
   @Post('pois/bulk')
   async bulkCreatePois(@Body() b: { items?: any[] }) {
     const rows = Array.isArray(b?.items) ? b.items : [];
+    // a spreadsheet may give the category's key (RESTROOM) or its name (Toilets); anything unknown becomes Information
+    const categories = await this.prisma.facilityCategory.findMany({ select: { key: true, label: true } });
     const valid = rows
       .map((r) => ({
-        type: r?.type || 'INFO',
+        type: resolvePinType(r?.type, categories, 'INFO'),
         name: String(r?.name ?? '').trim(),
         description: r?.description ? String(r.description).trim() : null,
         lat: Number(r?.lat),

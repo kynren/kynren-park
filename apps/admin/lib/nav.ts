@@ -36,6 +36,7 @@ export const DESTINATIONS: Dest[] = [
   { href: '/app-settings/shops', label: 'Shops', group: 'App settings', perm: 'content', keywords: 'retail' },
   { href: '/app-settings/facilities', label: 'Facilities', group: 'App settings', perm: 'content', keywords: 'toilets first aid' },
   { href: '/app-settings/map', label: 'Map & Hotspots', group: 'App settings', perm: 'content', keywords: 'pins places walkways' },
+  { href: '/app-settings/facility-categories', label: 'Facility categories', group: 'App settings', perm: 'content', keywords: 'facility types kinds toilets icons emoji' },
   { href: '/app-settings/push', label: 'Push Templates', group: 'App settings', perm: 'content', keywords: 'notifications' },
   { href: '/app-settings/schedule', label: 'Program Schedule', group: 'App settings', perm: 'content', keywords: 'timetable' },
   { href: '/app-settings/shuttle', label: 'Shuttle', group: 'App settings', perm: 'content', keywords: 'bus' },

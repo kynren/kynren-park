@@ -13,22 +13,14 @@ import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
 import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
 import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
+import { useFacilityCategories, PLACE_PIN_TYPES } from '../../../../lib/facilityCategories';
 
 interface Poi {
   id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null;
   description: string | null; image: string | null; heroImage: string | null; images: string[]; openingHours: string | null;
 }
 
-// Facility categories that appear on the mobile map alongside shows & restaurants.
-const CATS = ['RESTROOM', 'FIRST_AID', 'SHOP', 'PARKING', 'ACCESSIBILITY', 'BABY_CHANGING', 'PICNIC', 'ENTRANCE', 'INFO'];
-const LABEL: Record<string, string> = {
-  RESTROOM: 'Toilets', FIRST_AID: 'First aid', SHOP: 'Shop', PARKING: 'Parking', ACCESSIBILITY: 'Accessibility',
-  BABY_CHANGING: 'Baby changing', PICNIC: 'Picnic area', ENTRANCE: 'Entrance', INFO: 'Information',
-};
-const DEF_COLOR: Record<string, string> = {
-  RESTROOM: '#3a86c8', FIRST_AID: '#e5544b', SHOP: '#8b6ff0', PARKING: '#6b6460', ACCESSIBILITY: '#3a86c8',
-  BABY_CHANGING: '#e2a53b', PICNIC: '#2e8b57', ENTRANCE: '#22b365', INFO: '#6d5df6',
-};
+// Facility categories come from App Settings → Facility categories (useFacilityCategories).
 const PALETTE = ['#e5544b', '#f5601e', '#e2a53b', '#22b365', '#2e8b57', '#3a86c8', '#1a73e8', '#6d5df6', '#8b6ff0', '#6b6460'];
 const EMPTY = {
   type: 'RESTROOM', name: '', mapZone: '', color: '', lat: '54.6715', lng: '-1.6785',
@@ -59,11 +51,13 @@ export default function Facilities() {
   const load = useCallback(() => { api<Poi[]>('/admin/pois').then(setPois).catch(() => setError('Could not load facilities.')); }, []);
   useEffect(load, [load]);
 
-  const facilities = pois.filter((p) => CATS.includes(p.type));
+  const cats = useFacilityCategories();
+  // every pin that is not an attraction's or a restaurant's is a facility, whatever its category
+  const facilities = pois.filter((p) => !PLACE_PIN_TYPES.some((t) => t.key === p.type));
   const tf = useTableFilter('facilities', facilities, {
-    search: (p) => [p.name, LABEL[p.type], p.mapZone, p.description],
+    search: (p) => [p.name, cats.labelOf(p.type), p.mapZone, p.description],
     filters: [
-      { key: 'type', label: 'All categories', options: CATS.map((c) => ({ value: c, label: LABEL[c] ?? c })), get: (p) => p.type },
+      { key: 'type', label: 'All categories', options: cats.categories.map((c) => ({ value: c.key, label: c.label })), get: (p) => p.type },
       { key: 'zone', label: 'All zones', options: optionsFrom(facilities, (p) => p.mapZone), get: (p) => p.mapZone },
     ],
   });
@@ -105,7 +99,7 @@ export default function Facilities() {
   async function importFacilities(rows: Record<string, string>[]) {
     const items = rows.map((row) => ({
       name: row.name,
-      type: CATS.includes((row.type || '').toUpperCase()) ? row.type.toUpperCase() : 'INFO',
+      type: row.type || 'INFO', // the server files it under the category it names (key or name), else Information
       lat: row.lat, lng: row.lng,
       mapZone: row.mapZone || null,
       description: row.description || null,
@@ -138,9 +132,9 @@ export default function Facilities() {
           {tf.rows.map((p) => (
             <tr key={p.id} {...rowLink(() => openEdit(p))}>
               <td><b>{p.name}</b></td>
-              <td>{LABEL[p.type] ?? p.type}</td>
+              <td>{cats.emojiOf(p.type)} {cats.labelOf(p.type)}</td>
               <td>{p.mapZone ?? '—'}</td>
-              <td><span style={{ display: 'inline-block', width: 16, height: 16, borderRadius: 4, background: p.color ?? DEF_COLOR[p.type], verticalAlign: 'middle' }} /></td>
+              <td><span style={{ display: 'inline-block', width: 16, height: 16, borderRadius: 4, background: p.color ?? cats.colorOf(p.type), verticalAlign: 'middle' }} /></td>
               <td style={{ fontVariantNumeric: 'tabular-nums', color: 'var(--muted)' }}>{p.lat.toFixed(4)}, {p.lng.toFixed(4)}</td>
               <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                 <button className="tbtn" onClick={() => openEdit(p)}>Edit</button>{' '}
@@ -162,14 +156,15 @@ export default function Facilities() {
               <div className="form-row"><label>Name *</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
               <div className="form-row"><label>Category</label>
                 <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-                  {CATS.map((c) => <option key={c} value={c}>{LABEL[c]}</option>)}
+                  {cats.categories.map((c) => <option key={c.key} value={c.key}>{c.emoji} {c.label}{c.visible ? '' : ' (hidden)'}</option>)}
+                  {!cats.isFacility(form.type) && <option value={form.type}>{cats.labelOf(form.type)}</option>}
                 </select>
               </div>
               <div className="form-row"><label>Zone label</label><input value={form.mapZone} onChange={(e) => setForm({ ...form, mapZone: e.target.value })} /></div>
               <div className="form-row"><label>Opening hours</label><input placeholder="10:00–18:00" value={form.openingHours} onChange={(e) => setForm({ ...form, openingHours: e.target.value })} /></div>
               <div className="form-row"><label>Marker colour</label>
                 <div className="swatches">
-                  <button className={`swatch-btn ${!form.color ? 'on' : ''}`} style={{ background: DEF_COLOR[form.type] }} onClick={() => setForm({ ...form, color: '' })} title="Default" />
+                  <button className={`swatch-btn ${!form.color ? 'on' : ''}`} style={{ background: cats.colorOf(form.type) }} onClick={() => setForm({ ...form, color: '' })} title="The category's colour" />
                   {PALETTE.map((c) => <button key={c} className={`swatch-btn ${form.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => setForm({ ...form, color: c })} />)}
                 </div>
               </div>
@@ -196,7 +191,7 @@ export default function Facilities() {
         <ImportCsvModal
           title="Import facilities"
           columns={IMPORT_COLUMNS}
-          note={`type must be one of: ${CATS.join(', ')} (defaults to INFO if missing/unrecognised).`}
+          note={`type is a category's name or key, e.g. ${cats.categories.slice(0, 3).map((c) => `${c.label} or ${c.key}`).join(', ')} (anything not recognised is filed under Information). Manage categories under App Settings → Facility categories.`}
           onImport={importFacilities}
           onClose={() => setImportOpen(false)}
         />

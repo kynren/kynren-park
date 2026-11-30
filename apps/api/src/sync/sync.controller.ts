@@ -31,7 +31,7 @@ export class SyncController {
     const start = new Date(`${day}T00:00:00.000Z`);
     const end = new Date(`${day}T23:59:59.999Z`);
 
-    const [attractions, pois, walkEdges, restaurants, shops, ticketTypes, content, announcements, sessions, mapConfig, defaultMap, branding, walkthroughConfig, walkthroughSteps] =
+    const [attractions, pois, walkEdges, restaurants, shops, ticketTypes, content, announcements, sessions, mapConfig, defaultMap, branding, walkthroughConfig, walkthroughSteps, facilityCategories] =
       await Promise.all([
         this.prisma.attraction.findMany({ where: { active: true }, orderBy: { sortOrder: 'asc' } }),
         this.prisma.pointOfInterest.findMany(),
@@ -62,6 +62,8 @@ export class SyncController {
         this.prisma.branding.findFirst(),
         this.prisma.walkthroughConfig.findFirst(),
         this.prisma.walkthroughStep.findMany({ where: { active: true }, orderBy: [{ screen: 'asc' }, { order: 'asc' }] }),
+        // the kinds of facility pin: the app draws, names and filters facility pins by these
+        this.prisma.facilityCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }], select: { key: true, label: true, emoji: true, color: true, visible: true, sortOrder: true } }),
       ]);
     // The global on/off switch overrides every step's own `active` flag —
     // disabled means the app sees no steps at all, no mobile-side change needed.
@@ -102,6 +104,7 @@ export class SyncController {
       generatedAt: new Date().toISOString(),
       attractions,
       pois,
+      facilityCategories,
       walkEdges,
       restaurants,
       shops,

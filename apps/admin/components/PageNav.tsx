@@ -26,6 +26,7 @@ const LABELS: Record<string, string> = {
   '/app-settings/restaurants': 'Restaurants',
   '/app-settings/shops': 'Shops',
   '/app-settings/facilities': 'Facilities',
+  '/app-settings/facility-categories': 'Facility categories',
   '/app-settings/map': 'Map & Hotspots',
   '/app-settings/push': 'Push Templates',
   '/app-settings/schedule': 'Program Schedule',

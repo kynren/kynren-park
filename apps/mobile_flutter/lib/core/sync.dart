@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:socket_io_client/socket_io_client.dart' as io;
 import 'api.dart';
+import 'essentials.dart' show useFacilityCategories;
 import 'format.dart';
 import 'models.dart';
 import 'park_geo.dart';
@@ -80,6 +81,7 @@ class SyncState extends ChangeNotifier with SafeNotify {
         final patched = p.getString(_sessionsKey(date));
         if (patched != null) _raw!['sessions'] = jsonDecode(patched);
         bundle = Bundle.fromJson(_raw!);
+        useFacilityCategories(bundle!.facilityCategories);
         parkGeo = bundle?.defaultMap?.geo;
         final at = p.getString('${_bundleKey(date)}_at');
         if (at != null) lastSynced = DateTime.tryParse(at);
@@ -124,6 +126,7 @@ class SyncState extends ChangeNotifier with SafeNotify {
       }
       _raw = await compute(_decodeJson, res.body);
       bundle = Bundle.fromJson(_raw!);
+      useFacilityCategories(bundle!.facilityCategories);
       parkGeo = bundle?.defaultMap?.geo;
       lastSynced = DateTime.now();
       await _writeBundle(date, res.body);
