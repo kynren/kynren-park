@@ -6,6 +6,8 @@ import { ROLES } from '../../../../lib/perms';
 import { confirmDelete, promptText } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface StaffMember {
   id: string; name: string; email: string; role: string; active: boolean; pending?: boolean; createdAt: string;
@@ -39,8 +41,10 @@ export default function StaffPage() {
   function toggle(id: string) {
     setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
+  // Select-all covers only the people the search and filters show, so a bulk delete never reaches hidden rows.
   function toggleAll() {
-    setSelected((s) => (s.size === list.length ? new Set() : new Set(list.map((x) => x.id))));
+    const shown = tf.rows.map((x) => x.id);
+    setSelected((s) => (shown.length > 0 && shown.every((id) => s.has(id)) ? new Set() : new Set(shown)));
   }
   async function bulkRemove() {
     if (selected.size === 0) return;
@@ -100,6 +104,18 @@ export default function StaffPage() {
     } catch (e) { setError((e as Error).message || 'Resend failed.'); }
   }
 
+  const tf = useTableFilter('staff', list, {
+    search: (s) => [s.name, s.email, s.role],
+    filters: [
+      { key: 'role', label: 'All roles', options: ROLES.map((r) => ({ value: r, label: r })), get: (s) => s.role },
+      { key: 'status', label: 'Any status', options: [{ value: 'active', label: 'Active' }, { value: 'invited', label: 'Invited' }, { value: 'disabled', label: 'Disabled' }], get: (s) => (s.pending ? 'invited' : s.active ? 'active' : 'disabled') },
+    ],
+  });
+  // Changing the search or filters drops any ticked rows that are now hidden, so a bulk action only touches what is on screen.
+  useEffect(() => {
+    const shown = new Set(tf.rows.map((r) => r.id));
+    setSelected((sel) => (Array.from(sel).every((id) => shown.has(id)) ? sel : new Set(Array.from(sel).filter((id) => shown.has(id)))));
+  }, [tf.key]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div>
       <div className="page-actions" style={{ marginTop: 0 }}>
@@ -113,14 +129,16 @@ export default function StaffPage() {
       {error && !form && <div className="error">{error}</div>}
       {inviteMsg && <div className="ok-banner" style={{ background: 'var(--green-soft)', color: 'var(--green)', padding: '10px 14px', borderRadius: 10, marginBottom: 12, fontSize: 14 }}>{inviteMsg}</div>}
 
+      <TableToolbar f={tf} placeholder="Search by name or email…" noun="staff" />
       <table className="dtable">
         <thead><tr>
-          <th style={{ width: 32 }}><input type="checkbox" checked={list.length > 0 && selected.size === list.length} onChange={toggleAll} aria-label="Select all" /></th>
+          <th style={{ width: 32 }}><input type="checkbox" checked={tf.rows.length > 0 && tf.rows.every((x) => selected.has(x.id))} onChange={toggleAll} aria-label="Select all" /></th>
           <th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th>
         </tr></thead>
         <tbody>
           {list.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No staff yet.</td></tr>}
-          {list.map((s) => (
+          {list.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={6} onClear={tf.clear} />}
+          {tf.rows.map((s) => (
             <tr key={s.id} {...rowLink(() => openEdit(s))}>
               <td onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={selected.has(s.id)} onChange={() => toggle(s.id)} aria-label={`Select ${s.name}`} /></td>
               <td><b>{s.name}</b></td>

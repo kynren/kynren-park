@@ -5,6 +5,8 @@ import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface ContentPage {
   id: string;
@@ -56,6 +58,13 @@ export default function ContentPages() {
     load();
   }
 
+  const tf = useTableFilter('content', pages, {
+    search: (p) => [p.title, p.slug, p.category, p.body],
+    filters: [
+      { key: 'category', label: 'All categories', options: optionsFrom(pages, (p) => p.category), get: (p) => p.category },
+      { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Published' }, { value: 'off', label: 'Draft' }], get: (p) => (p.published ? 'on' : 'off') },
+    ],
+  });
   return (
     <div>
       <div className="page-actions">
@@ -64,11 +73,13 @@ export default function ContentPages() {
       </div>
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search pages…" noun="pages" />
       <table className="dtable">
         <thead><tr><th>Title</th><th>Slug</th><th>Category</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {pages.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>No content pages yet.</td></tr>}
-          {pages.map((p) => (
+          {pages.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={5} onClear={tf.clear} />}
+          {tf.rows.map((p) => (
             <tr key={p.id} {...rowLink(() => openEdit(p))}>
               <td><b>{p.title}</b></td>
               <td style={{ color: 'var(--muted)' }}>{p.slug}</td>

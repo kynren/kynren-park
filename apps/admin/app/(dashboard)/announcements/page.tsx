@@ -5,6 +5,8 @@ import { api, friendlyError } from '../../../lib/api';
 import { confirmDelete } from '../../../lib/confirm';
 import { Drawer } from '../../../components/Drawer';
 import { rowLink } from '../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../components/TableToolbar';
 
 interface Announcement {
   id: string; title: string; body: string; audience: string; deepLink: string | null;
@@ -89,6 +91,13 @@ export default function AnnouncementsPage() {
     setForm(null); load();
   }
 
+  const tf = useTableFilter('announcements', list, {
+    search: (a) => [a.title, a.body],
+    filters: [
+      { key: 'status', label: 'Any status', options: ['Next up', 'Scheduled', 'Pending', 'Published', 'Expired'].map((v) => ({ value: v, label: v })), get: (a) => statusOf(a, nextUpId).label },
+      { key: 'audience', label: 'All audiences', options: optionsFrom(list, (a) => a.audience), get: (a) => a.audience },
+    ],
+  });
   return (
     <div>
       <div className="page-actions" style={{ marginTop: 0 }}>
@@ -97,11 +106,13 @@ export default function AnnouncementsPage() {
       </div>
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search announcements…" noun="announcements" />
       <table className="dtable">
         <thead><tr><th>Title</th><th>Status</th><th>Active window</th><th>Repeats</th><th></th></tr></thead>
         <tbody>
           {list.length === 0 && <tr><td colSpan={5} style={{ color: 'var(--muted)' }}>No announcements yet.</td></tr>}
-          {list.map((a) => {
+          {list.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={5} onClear={tf.clear} />}
+          {tf.rows.map((a) => {
             const st = statusOf(a, nextUpId);
             return (
               <tr key={a.id} {...rowLink(() => openEdit(a))}>

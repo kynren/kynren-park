@@ -5,6 +5,8 @@ import { api, apiUpload, friendlyError } from '../../../../lib/api';
 import { uploadToast } from '../../../../lib/toast';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar } from '../../../../components/TableToolbar';
 
 interface Slot {
   key: string; label: string; location: string; aspect: number; group?: string;
@@ -47,7 +49,14 @@ export default function AppImages() {
   const lightRef = useRef<HTMLInputElement>(null);
   const darkRef = useRef<HTMLInputElement>(null);
 
-  const groupNames = Array.from(new Set(slots.map((s) => s.group ?? 'Other')));
+  const tf = useTableFilter('images', slots, {
+    search: (s) => [s.label, s.location, s.key, s.group],
+    filters: [
+      { key: 'group', label: 'All pages', options: optionsFrom(slots, (s) => s.group ?? 'Other'), get: (s) => s.group ?? 'Other' },
+      { key: 'set', label: 'Set or not', options: [{ value: 'yes', label: 'Has a picture' }, { value: 'no', label: 'Default (no picture)' }], get: (s) => (s.imageUrl || s.imageUrlDark ? 'yes' : 'no') },
+    ],
+  });
+  const groupNames = Array.from(new Set(tf.rows.map((s) => s.group ?? 'Other')));
 
   const load = useCallback(() => {
     api<Slot[]>('/admin/images').then(setSlots).catch((e) => setError(friendlyError(e, 'Could not load images.')));
@@ -82,6 +91,8 @@ export default function AppImages() {
       <p className="subtitle" style={{ marginTop: 0 }}>Set the pictures shown on each page of the mobile app: a <b>header</b> picture behind the title at the top of the page, and a <b>page background</b> behind the whole page. Each one supports a light and dark version, how it's fitted, an edge fade and an entrance animation. Anything left as Default keeps the app's own look.</p>
       {error && !edit && <div className="error">{error}</div>}
       {slots.length === 0 && <p style={{ color: 'var(--muted)' }}>Loading…</p>}
+      {slots.length > 0 && <TableToolbar f={tf} placeholder="Search pictures…" noun="pictures" />}
+      {slots.length > 0 && tf.rows.length === 0 && <p className="hint">Nothing matches your search. <button type="button" className="linkbtn" onClick={tf.clear}>Clear search and filters</button></p>}
 
       {groupNames.map((group) => (
       <div key={group} style={{ marginTop: 22 }}>
@@ -89,7 +100,7 @@ export default function AppImages() {
       <table className="dtable">
         <thead><tr><th></th><th>Image</th><th>Where it appears</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          {slots.filter((s) => (s.group ?? 'Other') === group).map((s) => (
+          {tf.rows.filter((s) => (s.group ?? 'Other') === group).map((s) => (
             <tr key={s.key} {...rowLink(() => setEdit({ ...s }))}>
               <td>
                 <div style={{ width: 64, height: 44, borderRadius: 8, overflow: 'hidden', background: 'var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>

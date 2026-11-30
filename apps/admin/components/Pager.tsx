@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from 'react';
 
-/** Client-side pagination for a data table. Defaults to 10 rows per page. */
-export function usePaged<T>(rows: T[], pageSize = 10) {
+/** Client-side pagination for a data table. Defaults to 10 rows per page. Changing `resetKey` (a search, a filter) goes back to page 1. */
+export function usePaged<T>(rows: T[], pageSize = 10, resetKey = '') {
   const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [resetKey]);
   const total = rows.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   useEffect(() => { if (page > totalPages) setPage(totalPages); }, [totalPages, page]);

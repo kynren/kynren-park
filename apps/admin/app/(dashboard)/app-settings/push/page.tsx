@@ -6,6 +6,8 @@ import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface Template {
   id: string; name: string; action: string; title: string; body: string;
@@ -23,7 +25,14 @@ export default function PushTemplates() {
   const [rows, setRows] = useState<Template[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState('');
-  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(rows, 10);
+  const tf = useTableFilter('push', rows, {
+    search: (t) => [t.name, t.title, t.body, t.action],
+    filters: [
+      { key: 'action', label: 'All actions', options: optionsFrom(rows, (t) => t.action), get: (t) => t.action },
+      { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Active' }, { value: 'off', label: 'Off' }], get: (t) => (t.active ? 'on' : 'off') },
+    ],
+  });
+  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   const load = useCallback(() => { api<Template[]>('/admin/notification-templates').then(setRows).catch(() => setError('Could not load templates.')); }, []);
   useEffect(load, [load]);
@@ -55,10 +64,12 @@ export default function PushTemplates() {
       </div>
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search templates…" noun="templates" />
       <table className="dtable">
         <thead><tr><th>Name</th><th>Action</th><th>Title</th><th>Sound</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No templates yet.</td></tr>}
+          {rows.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={6} onClear={tf.clear} />}
           {pageRows.map((t) => (
             <tr key={t.id} {...rowLink(() => openEdit(t), t.active ? '' : 'rowdim')}>
               <td><b>{t.name}</b></td>

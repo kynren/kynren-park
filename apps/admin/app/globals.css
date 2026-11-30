@@ -598,6 +598,21 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 /* Pins are picked up by press and hold, so a finger on one must not start scrolling the page. */
 .mapcanvas .hot { touch-action: none; }
 
+/* ---- Search and filters above a table ---- */
+.tabletools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.tablesearch { position: relative; flex: 1 1 260px; max-width: 380px; }
+.tablesearch svg { position: absolute; left: 11px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.tablesearch input { width: 100%; padding-left: 34px; }
+.tablefilter { max-width: 220px; }
+.tablefilter.on { border-color: var(--primary); color: var(--primary); font-weight: 600; background: var(--primary-soft); }
+.tablecount { margin-left: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.linkbtn { border: 0; background: none; padding: 0; color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: underline; font-size: inherit; }
+@media (max-width: 700px) {
+  .tablesearch { max-width: none; flex-basis: 100%; }
+  .tablefilter { flex: 1 1 140px; max-width: none; }
+  .tablecount { margin-left: 0; }
+}
+
 /* ---- Side panel for every create / edit / preview form ---- */
 .drawer-root { position: fixed; inset: 0; z-index: 100; }
 .drawer-scrim { position: absolute; inset: 0; background: rgba(8, 14, 28, 0.42); animation: fadein .18s ease; }

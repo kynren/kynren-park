@@ -6,6 +6,8 @@ import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface Step {
   id: string; order: number; screen: string; position: string;
@@ -31,7 +33,14 @@ export default function WalkthroughPage() {
   const [error, setError] = useState('');
   const [enabled, setEnabled] = useState(true);
   const [togglingEnabled, setTogglingEnabled] = useState(false);
-  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(rows, 10);
+  const tf = useTableFilter('walkthrough', rows, {
+    search: (s) => [s.title, s.body, s.screen],
+    filters: [
+      { key: 'screen', label: 'All screens', options: optionsFrom(rows, (s) => s.screen), get: (s) => s.screen },
+      { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Active' }, { value: 'off', label: 'Off' }], get: (s) => (s.active ? 'on' : 'off') },
+    ],
+  });
+  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   const load = useCallback(() => {
     api<Step[]>('/admin/walkthrough-steps').then(setRows).catch((e) => setError(friendlyError(e, 'Could not load the walkthrough.')));
@@ -111,10 +120,12 @@ export default function WalkthroughPage() {
       )}
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search steps…" noun="steps" />
       <table className="dtable">
         <thead><tr><th>Screen</th><th>Position</th><th>Order</th><th>Title</th><th>Active</th><th></th></tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No walkthrough steps yet — new guests won’t see an onboarding tour until you add one.</td></tr>}
+          {rows.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={6} onClear={tf.clear} />}
           {pageRows.map((s) => (
             <tr key={s.id} {...rowLink(() => openEdit(s))}>
               <td>{screenLabel(s.screen)}</td>

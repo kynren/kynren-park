@@ -10,6 +10,8 @@ import { GalleryEditor } from '../../../components/GalleryEditor';
 import { ImageField } from '../../../components/ImageField';
 import { Drawer } from '../../../components/Drawer';
 import { rowLink } from '../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../components/TableToolbar';
 
 interface Poi { id: string; name: string; type: string }
 interface Attraction {
@@ -37,7 +39,15 @@ export default function AttractionsAdmin() {
   const [pois, setPois] = useState<Poi[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [error, setError] = useState('');
-  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(rows, 10);
+  const tf = useTableFilter('attractions', rows, {
+    search: (a) => [a.name, a.tagline, catLabel(a.category), a.synopsis],
+    filters: [
+      { key: 'category', label: 'All categories', options: CATEGORIES.map(([value, label]) => ({ value, label })), get: (a) => a.category },
+      { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Visible' }, { value: 'off', label: 'Hidden' }], get: (a) => (a.active ? 'on' : 'off') },
+      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (a) => (a.poiId ? 'yes' : 'no') },
+    ],
+  });
+  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   const load = useCallback(() => {
     api<Attraction[]>('/admin/attractions').then(setRows).catch((e) => setError(friendlyError(e, 'Could not load attractions.')));
@@ -86,10 +96,12 @@ export default function AttractionsAdmin() {
       </div>
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search attractions…" noun="attractions" />
       <table className="dtable">
         <thead><tr><th></th><th>Name</th><th>Category</th><th>Duration</th><th>Map pin</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No attractions yet.</td></tr>}
+          {rows.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={7} onClear={tf.clear} />}
           {pageRows.map((a) => (
             <tr key={a.id} {...rowLink(() => openEdit(a), a.active ? '' : 'rowdim')}>
               <td>

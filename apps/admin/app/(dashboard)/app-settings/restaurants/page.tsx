@@ -9,6 +9,8 @@ import { QrButton } from '../../../../components/QrButton';
 import { usePaged, Pager } from '../../../../components/Pager';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null;
@@ -22,7 +24,15 @@ export default function RestaurantsAdmin() {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(rows, 10);
+  const tf = useTableFilter('restaurants', rows, {
+    search: (r) => [r.name, r.cuisine, r.slug],
+    filters: [
+      { key: 'cuisine', label: 'All cuisines', options: optionsFrom(rows, (r) => r.cuisine), get: (r) => r.cuisine },
+      { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Visible' }, { value: 'off', label: 'Hidden' }], get: (r) => (r.active ? 'on' : 'off') },
+      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (r) => (r.poiId ? 'yes' : 'no') },
+    ],
+  });
+  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   const load = useCallback(() => {
     api<Restaurant[]>('/admin/restaurants').then(setRows).catch(() => setError('Could not load restaurants.'));
@@ -55,12 +65,14 @@ export default function RestaurantsAdmin() {
       </div>
       {error && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search restaurants…" noun="restaurants" />
       <table className="dtable">
         <thead>
           <tr><th></th><th>Name</th><th>Cuisine</th><th>Price</th><th>Menu</th><th>Status</th><th></th></tr>
         </thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={7} style={{ color: 'var(--muted)' }}>No restaurants yet.</td></tr>}
+          {rows.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={7} onClear={tf.clear} />}
           {pageRows.map((r) => (
             <tr key={r.id} {...rowLink(() => router.push(`/app-settings/restaurants/${r.id}`), r.active ? '' : 'rowdim')}>
               <td style={{ width: 52 }}>

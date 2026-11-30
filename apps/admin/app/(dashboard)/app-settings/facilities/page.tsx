@@ -11,6 +11,8 @@ import { ImportCsvModal } from '../../../../components/ImportCsvModal';
 import { QrButton } from '../../../../components/QrButton';
 import { Drawer } from '../../../../components/Drawer';
 import { rowLink } from '../../../../lib/rowlink';
+import { useTableFilter, optionsFrom } from '../../../../lib/tableFilter';
+import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface Poi {
   id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null;
@@ -58,6 +60,13 @@ export default function Facilities() {
   useEffect(load, [load]);
 
   const facilities = pois.filter((p) => CATS.includes(p.type));
+  const tf = useTableFilter('facilities', facilities, {
+    search: (p) => [p.name, LABEL[p.type], p.mapZone, p.description],
+    filters: [
+      { key: 'type', label: 'All categories', options: CATS.map((c) => ({ value: c, label: LABEL[c] ?? c })), get: (p) => p.type },
+      { key: 'zone', label: 'All zones', options: optionsFrom(facilities, (p) => p.mapZone), get: (p) => p.mapZone },
+    ],
+  });
 
   function openNew() { setForm({ ...EMPTY }); setError(''); }
   function openEdit(p: Poi) {
@@ -120,11 +129,13 @@ export default function Facilities() {
       </div>
       {error && !form && <div className="error">{error}</div>}
 
+      <TableToolbar f={tf} placeholder="Search facilities…" noun="facilities" />
       <table className="dtable">
         <thead><tr><th>Name</th><th>Category</th><th>Zone</th><th>Colour</th><th>Location</th><th></th></tr></thead>
         <tbody>
           {facilities.length === 0 && <tr><td colSpan={6} style={{ color: 'var(--muted)' }}>No facilities yet.</td></tr>}
-          {facilities.map((p) => (
+          {facilities.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={6} onClear={tf.clear} />}
+          {tf.rows.map((p) => (
             <tr key={p.id} {...rowLink(() => openEdit(p))}>
               <td><b>{p.name}</b></td>
               <td>{LABEL[p.type] ?? p.type}</td>

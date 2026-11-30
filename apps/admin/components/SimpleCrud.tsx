@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { confirmDelete } from '../lib/confirm';
 import { usePaged, Pager } from './Pager';
+import { useTableFilter } from '../lib/tableFilter';
+import { TableToolbar, NoMatches } from './TableToolbar';
 import { Drawer } from './Drawer';
 import { rowLink } from '../lib/rowlink';
 
@@ -34,7 +36,13 @@ export function SimpleCrud({
 }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [form, setForm] = useState<Row | null>(null);
-  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(rows, 10);
+  const tf = useTableFilter(storageKey, rows, {
+    search: (r) => columns.map((c) => (r[c.key] == null ? '' : String(r[c.key]))),
+    filters: fields.filter((f) => f.type === 'select' && f.options?.length).map((f) => ({
+      key: f.key, label: `Any ${f.label.toLowerCase()}`, options: (f.options ?? []).map((o) => ({ value: o, label: o })), get: (r: Row) => String(r[f.key] ?? ''),
+    })),
+  });
+  const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   useEffect(() => {
     const raw = typeof window !== 'undefined' ? localStorage.getItem(storageKey) : null;
@@ -63,10 +71,12 @@ export function SimpleCrud({
         <span />
         <button className="primary" onClick={openNew}>+ {addLabel}</button>
       </div>
+      <TableToolbar f={tf} placeholder="Search…" noun="items" />
       <table className="dtable">
         <thead><tr>{columns.map((c) => <th key={c.key}>{c.label}</th>)}<th></th></tr></thead>
         <tbody>
           {rows.length === 0 && <tr><td colSpan={columns.length + 1} style={{ color: 'var(--muted)' }}>{emptyText}</td></tr>}
+          {rows.length > 0 && tf.rows.length === 0 && <NoMatches colSpan={columns.length + 1} onClear={tf.clear} />}
           {pageRows.map((r) => (
             <tr key={r.id} {...rowLink(() => setForm(r))}>
               {columns.map((c) => (
