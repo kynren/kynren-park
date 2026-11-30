@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, apiUpload, friendlyError } from '../../../../lib/api';
 import { uploadToast } from '../../../../lib/toast';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Slot {
   key: string; label: string; location: string; aspect: number; group?: string;
@@ -106,8 +107,7 @@ export default function AppImages() {
       ))}
 
       {edit && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setEdit(null)}>
-          <div className="modal" style={{ width: 860, maxWidth: '96vw' }}>
+        <Drawer onClose={() => setEdit(null)} width={860}>
             <h2 style={{ marginBottom: 2 }}>{edit.label}</h2>
             <p className="subtitle">{edit.location}</p>
             <div className="split-300" style={{ marginTop: 8 }}>
@@ -154,8 +154,7 @@ export default function AppImages() {
               <button className="btn-ghost" onClick={() => setEdit(null)} disabled={saving}>Cancel</button>
               <button className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

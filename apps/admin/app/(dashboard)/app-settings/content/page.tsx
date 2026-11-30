@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
+import { Drawer } from '../../../../components/Drawer';
 
 interface ContentPage {
   id: string;
@@ -82,8 +83,7 @@ export default function ContentPages() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 640 }}>
+        <Drawer onClose={() => setForm(null)} width={640}>
             <h2>{form.id ? 'Edit page' : 'Add page'}</h2>
             <div className="form-grid">
               <div className="form-row"><label>Title *</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></div>
@@ -103,8 +103,7 @@ export default function ContentPages() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { GalleryEditor } from '../../../../../components/GalleryEditor';
 import { ImportCsvModal } from '../../../../../components/ImportCsvModal';
 import { ImageField } from '../../../../../components/ImageField';
 import { SaveBar } from '../../../../../components/SaveBar';
+import { Drawer } from '../../../../../components/Drawer';
 
 const STOCK_IMPORT_COLUMNS = [
   { key: 'name', label: 'Name', required: true },
@@ -201,8 +202,7 @@ export default function ShopDetail() {
       <SaveBar dirty={editable(s) !== base} saving={saving} saved={saved} onSave={saveShop} onDiscard={load} />
 
       {item && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setItem(null)}>
-          <div className="modal" style={{ width: 540 }}>
+        <Drawer onClose={() => setItem(null)} width={540}>
             <h2>{item.id ? 'Edit product' : 'Add product'}</h2>
             <div className="form-grid">
               <div className="form-row full">
@@ -233,8 +233,7 @@ export default function ShopDetail() {
               <button className="btn-ghost" onClick={() => setItem(null)}>Cancel</button>
               <button className="primary" onClick={saveItem}>{item.id ? 'Save product' : 'Add product'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
 
       {importOpen && (

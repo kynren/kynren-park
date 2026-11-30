@@ -8,6 +8,7 @@ import { findWalkways, walkGridPreview } from '../../../../lib/find-walkways';
 import { fitGeoCalibration, type GeoCalibration, type GeoPoint, type WalkGrid } from '@kynren/shared';
 import { QrButton } from '../../../../components/QrButton';
 import { GalleryEditor } from '../../../../components/GalleryEditor';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Poi { id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null; image: string | null; description?: string | null; heroImage?: string | null; images?: string[]; openingHours?: string | null }
 interface MapConfig { markerColor: string; markerStyle: string; mapImageUrl: string | null; initialZoom?: number; maxZoom?: number; centerLat?: number | null; centerLng?: number | null; popupAnimation?: string }
@@ -694,8 +695,7 @@ export default function MapEditor() {
 
       {/* Hotspot editor popup — opens on tapping a marker */}
       {selected && modalOpen && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setModalOpen(false)}>
-          <div className="modal" style={{ width: 420, maxWidth: '94vw' }}>
+        <Drawer onClose={() => setModalOpen(false)} width={420}>
             <h2 style={{ marginBottom: 8 }}>Edit hotspot</h2>
             <div style={{ display: 'grid', gap: 12 }}>
               <div className="form-row"><label>Name</label><input value={selected.name} onChange={(e) => patchSel({ name: e.target.value })} /></div>
@@ -748,8 +748,7 @@ export default function MapEditor() {
               <button className="tbtn danger" onClick={async () => { await removeSel(); setModalOpen(false); }}>Delete</button>
               <button className="primary" onClick={() => setModalOpen(false)}>Done</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

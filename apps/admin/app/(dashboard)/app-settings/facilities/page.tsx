@@ -9,6 +9,7 @@ import { GalleryEditor } from '../../../../components/GalleryEditor';
 import { ImageField } from '../../../../components/ImageField';
 import { ImportCsvModal } from '../../../../components/ImportCsvModal';
 import { QrButton } from '../../../../components/QrButton';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Poi {
   id: string; type: string; name: string; lat: number; lng: number; color: string | null; mapZone: string | null;
@@ -140,8 +141,7 @@ export default function Facilities() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 560 }}>
+        <Drawer onClose={() => setForm(null)} width={560}>
             <h2>{form.id ? 'Edit facility' : 'Add facility'}</h2>
             <div className="form-grid">
               <div className="form-row full">
@@ -177,8 +177,7 @@ export default function Facilities() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save} disabled={saving}>{saving ? 'Saving…' : form.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
 
       {importOpen && (

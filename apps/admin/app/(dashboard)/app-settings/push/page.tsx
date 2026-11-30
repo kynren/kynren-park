@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Template {
   id: string; name: string; action: string; title: string; body: string;
@@ -75,8 +76,7 @@ export default function PushTemplates() {
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal">
+        <Drawer onClose={() => setForm(null)} width={520}>
             <h2>{form.id ? 'Edit template' : 'New template'}</h2>
             <div className="form-grid">
               <div className="form-row"><label>Name *</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
@@ -113,8 +113,7 @@ export default function PushTemplates() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

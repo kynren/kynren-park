@@ -593,6 +593,27 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 /* Pins are picked up by press and hold, so a finger on one must not start scrolling the page. */
 .mapcanvas .hot { touch-action: none; }
 
+/* ---- Side panel for every create / edit / preview form ---- */
+.drawer-root { position: fixed; inset: 0; z-index: 100; }
+.drawer-scrim { position: absolute; inset: 0; background: rgba(8, 14, 28, 0.42); animation: fadein .18s ease; }
+.drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(var(--drawer-w, 520px), 100vw);
+  background: var(--card); color: var(--ink); border-left: 1px solid var(--border); box-shadow: -18px 0 48px rgba(8, 14, 28, 0.22);
+  padding: 24px; overflow-y: auto; overflow-x: hidden; outline: none;
+  animation: slidein .22s cubic-bezier(.2, .8, .2, 1); transition: width .22s ease;
+}
+.drawer.wide { width: min(1180px, calc(100vw - 64px)); }
+.drawer > h2 { margin: 0 0 16px; font-size: 20px; letter-spacing: -0.2px; padding-right: 84px; }
+.drawer-tools { position: sticky; top: -24px; z-index: 3; display: flex; justify-content: flex-end; gap: 6px; height: 0; margin: -10px -10px 0 0; }
+.drawer-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: border-color .12s, background .12s; }
+.drawer-btn:hover { border-color: var(--primary); background: var(--surface-2); }
+.drawer-btn svg { width: 17px; height: 17px; }
+/* forms laid out for a narrow panel get more columns when widened */
+.drawer.wide .form-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.drawer.wide .form-row.full { grid-column: 1 / -1; }
+@keyframes slidein { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+
 /* ---- Picture slot, save bar, product cards, form sections ---- */
 .imgfield > label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
 .imgfield-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
@@ -686,6 +707,9 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
   .cols-2, .split-300 { grid-template-columns: 1fr; }
   .previewcol { position: static; }
   .modal { padding: 18px; border-radius: 16px; }
+  .drawer, .drawer.wide { width: 100vw; padding: 18px; border-left: 0; }
+  .drawer-tools { top: -18px; }
+  .drawer-expand { display: none; }
   .modal-foot { margin: 18px 0 -18px; padding: 12px 0 18px; bottom: -18px; }
   .toast-wrap { right: 12px; bottom: 12px; }
 }

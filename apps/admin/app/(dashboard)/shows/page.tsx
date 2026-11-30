@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, friendlyError } from '../../../lib/api';
 import { confirmDelete } from '../../../lib/confirm';
 import { todayUk } from '../../../lib/dates';
+import { Drawer } from '../../../components/Drawer';
 
 interface Attraction { id: string; name: string; category: string }
 interface Session {
@@ -143,8 +144,7 @@ export default function ShowsAdmin() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal">
+        <Drawer onClose={() => setForm(null)} width={520}>
             <h2>{form.id ? 'Edit show time' : 'Add show time'}</h2>
             <div className="form-grid">
               <div className="form-row full"><label>Show</label>
@@ -190,8 +190,7 @@ export default function ShowsAdmin() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

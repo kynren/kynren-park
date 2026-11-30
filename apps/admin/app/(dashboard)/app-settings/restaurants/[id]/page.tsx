@@ -10,6 +10,7 @@ import { GalleryEditor } from '../../../../../components/GalleryEditor';
 import { ImportCsvModal } from '../../../../../components/ImportCsvModal';
 import { ImageField } from '../../../../../components/ImageField';
 import { SaveBar } from '../../../../../components/SaveBar';
+import { Drawer } from '../../../../../components/Drawer';
 
 const MENU_IMPORT_COLUMNS = [
   { key: 'name', label: 'Name', required: true },
@@ -181,8 +182,7 @@ export default function RestaurantDetail() {
       <SaveBar dirty={editable(r) !== base} saving={saving} saved={saved} onSave={saveRestaurant} onDiscard={load} />
 
       {item && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setItem(null)}>
-          <div className="modal" style={{ width: 480 }}>
+        <Drawer onClose={() => setItem(null)} width={480}>
             <h2>{item.id ? 'Edit item' : 'Add item'}</h2>
             <div className="form-grid">
               <div className="form-row full">
@@ -198,8 +198,7 @@ export default function RestaurantDetail() {
               <button className="btn-ghost" onClick={() => setItem(null)}>Cancel</button>
               <button className="primary" onClick={saveItem}>{item.id ? 'Save item' : 'Add item'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
 
       {importOpen && (

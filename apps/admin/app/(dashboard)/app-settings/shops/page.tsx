@@ -7,6 +7,7 @@ import { api } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { QrButton } from '../../../../components/QrButton';
 import { usePaged, Pager } from '../../../../components/Pager';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Shop {
   id: string; name: string; slug: string; category: string | null;
@@ -82,8 +83,7 @@ export default function ShopsAdmin() {
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {creating && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setCreating(false)}>
-          <div className="modal" style={{ width: 420 }}>
+        <Drawer onClose={() => setCreating(false)} width={420}>
             <h2>New shop</h2>
             <div className="form-row full"><label>Name *</label>
               <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="e.g. The Storied Gift Shop" />
@@ -93,8 +93,7 @@ export default function ShopsAdmin() {
               <button className="btn-ghost" onClick={() => setCreating(false)}>Cancel</button>
               <button className="primary" onClick={create}>Create &amp; edit</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

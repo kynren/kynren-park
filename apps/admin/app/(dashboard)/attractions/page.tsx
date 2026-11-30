@@ -8,6 +8,7 @@ import { confirmDelete } from '../../../lib/confirm';
 import { QrButton } from '../../../components/QrButton';
 import { GalleryEditor } from '../../../components/GalleryEditor';
 import { ImageField } from '../../../components/ImageField';
+import { Drawer } from '../../../components/Drawer';
 
 interface Poi { id: string; name: string; type: string }
 interface Attraction {
@@ -112,8 +113,7 @@ export default function AttractionsAdmin() {
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 620 }}>
+        <Drawer onClose={() => setForm(null)} width={620}>
             <h2>{form.id ? 'Edit attraction' : 'Add attraction'}</h2>
 
             {/* Featured image */}
@@ -162,8 +162,7 @@ export default function AttractionsAdmin() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Stop { id: string; name: string; order: number; times: string[]; poiId: string | null }
 interface Route { id: string; name: string; description: string | null; active: boolean; sortOrder: number; stops: Stop[] }
@@ -124,8 +125,7 @@ export default function Shuttle() {
       ))}
 
       {routeForm && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setRouteForm(null)}>
-          <div className="modal" style={{ width: 480 }}>
+        <Drawer onClose={() => setRouteForm(null)} width={480}>
             <h2>{routeForm.id ? 'Edit route' : 'Add route'}</h2>
             <div className="form-grid">
               <div className="form-row full"><label>Name *</label><input value={routeForm.name} onChange={(e) => setRouteForm({ ...routeForm, name: e.target.value })} /></div>
@@ -138,13 +138,11 @@ export default function Shuttle() {
               <button className="btn-ghost" onClick={() => setRouteForm(null)}>Cancel</button>
               <button className="primary" onClick={saveRoute} disabled={saving}>{saving ? 'Saving…' : routeForm.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
 
       {stopForm && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setStopForm(null)}>
-          <div className="modal" style={{ width: 440 }}>
+        <Drawer onClose={() => setStopForm(null)} width={440}>
             <h2>{stopForm.id ? 'Edit stop' : 'Add stop'}</h2>
             <div className="form-grid">
               <div className="form-row full"><label>Name *</label><input value={stopForm.name} onChange={(e) => setStopForm({ ...stopForm, name: e.target.value })} /></div>
@@ -156,8 +154,7 @@ export default function Shuttle() {
               <button className="btn-ghost" onClick={() => setStopForm(null)}>Cancel</button>
               <button className="primary" onClick={saveStop} disabled={saving}>{saving ? 'Saving…' : stopForm.id ? 'Save changes' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

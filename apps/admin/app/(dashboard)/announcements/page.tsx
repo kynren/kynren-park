@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, friendlyError } from '../../../lib/api';
 import { confirmDelete } from '../../../lib/confirm';
+import { Drawer } from '../../../components/Drawer';
 
 interface Announcement {
   id: string; title: string; body: string; audience: string; deepLink: string | null;
@@ -119,8 +120,7 @@ export default function AnnouncementsPage() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 560 }}>
+        <Drawer onClose={() => setForm(null)} width={560}>
             <h2>{form.id ? 'Edit announcement' : 'New announcement'}</h2>
             <div className="form-grid">
               <div className="form-row full"><label>Title *</label><input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Legend of the Wear moved to 5pm" /></div>
@@ -157,8 +157,7 @@ export default function AnnouncementsPage() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save' : form.scheduleMode === 'now' ? 'Publish now' : 'Schedule'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

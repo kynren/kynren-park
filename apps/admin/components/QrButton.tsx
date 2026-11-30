@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { Drawer } from './Drawer';
 
 type QrType = 'attraction' | 'restaurant' | 'shop' | 'poi' | 'menu-item' | 'shop-item';
 
@@ -48,8 +49,7 @@ export function QrButton({
     <>
       <button className="tbtn" onClick={(e) => { e.stopPropagation(); setOpen(true); }}>QR</button>
       {open && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
-          <div className="modal" style={{ width: 360, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+        <Drawer onClose={() => setOpen(false)} width={360}>
             <h2 style={{ marginBottom: 2 }}>Scan code</h2>
             <p className="subtitle">{label}</p>
             <div ref={ref} style={{ display: 'flex', justifyContent: 'center', padding: 16, background: '#fff', borderRadius: 12, marginTop: 8 }}>
@@ -60,8 +60,7 @@ export function QrButton({
               <button className="btn-ghost" onClick={() => setOpen(false)}>Close</button>
               <button className="primary" onClick={download}>Download PNG</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </>
   );

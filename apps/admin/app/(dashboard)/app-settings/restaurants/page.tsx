@@ -7,6 +7,7 @@ import { api } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { QrButton } from '../../../../components/QrButton';
 import { usePaged, Pager } from '../../../../components/Pager';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null;
@@ -83,8 +84,7 @@ export default function RestaurantsAdmin() {
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {creating && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setCreating(false)}>
-          <div className="modal" style={{ width: 420 }}>
+        <Drawer onClose={() => setCreating(false)} width={420}>
             <h2>New restaurant</h2>
             <div className="form-row full"><label>Name *</label>
               <input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && create()} placeholder="e.g. The Feast Hall" />
@@ -94,8 +94,7 @@ export default function RestaurantsAdmin() {
               <button className="btn-ghost" onClick={() => setCreating(false)}>Cancel</button>
               <button className="primary" onClick={create}>Create &amp; edit</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

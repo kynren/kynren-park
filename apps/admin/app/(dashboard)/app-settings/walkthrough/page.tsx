@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { usePaged, Pager } from '../../../../components/Pager';
+import { Drawer } from '../../../../components/Drawer';
 
 interface Step {
   id: string; order: number; screen: string; position: string;
@@ -134,8 +135,7 @@ export default function WalkthroughPage() {
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 520 }}>
+        <Drawer onClose={() => setForm(null)} width={520}>
             <h2>{form.id ? 'Edit walkthrough step' : 'New walkthrough step'}</h2>
             <div className="form-grid">
               <div className="form-row"><label>Screen</label>
@@ -161,8 +161,7 @@ export default function WalkthroughPage() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save' : 'Add step'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

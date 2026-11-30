@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../../../../lib/api';
 import { ROLES } from '../../../../lib/perms';
 import { confirmDelete, promptText } from '../../../../lib/confirm';
+import { Drawer } from '../../../../components/Drawer';
 
 interface StaffMember {
   id: string; name: string; email: string; role: string; active: boolean; pending?: boolean; createdAt: string;
@@ -137,8 +138,7 @@ export default function StaffPage() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 480 }}>
+        <Drawer onClose={() => setForm(null)} width={480}>
             <h2>{form.id ? 'Edit staff' : 'New staff'}</h2>
             <div className="form-grid">
               <div className="form-row full"><label>Name *</label><input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
@@ -163,13 +163,11 @@ export default function StaffPage() {
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save' : 'Create staff'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
 
       {invite && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setInvite(null)}>
-          <div className="modal" style={{ width: 440 }}>
+        <Drawer onClose={() => setInvite(null)} width={440}>
             <h2>Invite a staff member</h2>
             <p className="subtitle" style={{ marginTop: 0 }}>They’ll get an email to set their own name and password.</p>
             <div className="form-grid">
@@ -185,8 +183,7 @@ export default function StaffPage() {
               <button className="btn-ghost" onClick={() => setInvite(null)}>Cancel</button>
               <button className="primary" onClick={sendInvite}>Send invite</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

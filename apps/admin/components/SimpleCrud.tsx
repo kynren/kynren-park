@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { confirmDelete } from '../lib/confirm';
 import { usePaged, Pager } from './Pager';
+import { Drawer } from './Drawer';
 
 export interface Field {
   key: string;
@@ -81,8 +82,7 @@ export function SimpleCrud({
       <Pager page={page} setPage={setPage} totalPages={totalPages} total={total} start={start} end={end} />
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal">
+        <Drawer onClose={() => setForm(null)} width={520}>
             <h2>{form.id ? 'Edit' : addLabel}</h2>
             <div className="form-grid">
               {fields.map((f) => (
@@ -111,8 +111,7 @@ export function SimpleCrud({
               <button className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
               <button className="primary" onClick={save}>{form.id ? 'Save' : 'Create'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );

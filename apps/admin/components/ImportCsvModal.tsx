@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { csvToObjects } from '../lib/csv';
 import { toastError, toastSuccess } from '../lib/toast';
 import { friendlyError } from '../lib/api';
+import { Drawer } from './Drawer';
 
 export interface ImportColumn {
   key: string;
@@ -128,8 +129,7 @@ export function ImportCsvModal({
   }
 
   return (
-    <div className="modal-back" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={{ width: 620 }}>
+    <Drawer onClose={() => onClose()} width={620}>
         <h2>{title}</h2>
         <p className="hint" style={{ margin: '0 0 10px' }}>
           A CSV file with a header row. Columns: {columns.map((c) => `${c.key}${c.required ? '*' : ''}`).join(', ')}.
@@ -189,7 +189,6 @@ export function ImportCsvModal({
             {importing ? 'Importing…' : rows ? `Import ${rows.length} row${rows.length === 1 ? '' : 's'}` : 'Import'}
           </button>
         </div>
-      </div>
-    </div>
+      </Drawer>
   );
 }

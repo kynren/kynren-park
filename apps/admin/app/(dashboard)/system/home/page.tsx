@@ -5,6 +5,7 @@ import { api, friendlyError } from '../../../../lib/api';
 import { confirmDelete } from '../../../../lib/confirm';
 import { ImageField } from '../../../../components/ImageField';
 import { resizeToJpeg } from '../../../../lib/images';
+import { Drawer } from '../../../../components/Drawer';
 
 type Section = { key: string; visible: boolean };
 interface HomeScreen {
@@ -165,8 +166,7 @@ export default function HomeDesigner() {
       </table>
 
       {form && (
-        <div className="modal-back" onClick={(e) => e.target === e.currentTarget && setForm(null)}>
-          <div className="modal" style={{ width: 900, maxWidth: '96vw' }}>
+        <Drawer onClose={() => setForm(null)} width={900}>
             <h2>{form.id ? 'Edit layout' : 'New layout'}</h2>
             <div className="split-300">
               {/* Editor */}
@@ -254,8 +254,7 @@ export default function HomeDesigner() {
               <button className="btn-ghost" onClick={save} disabled={busy}>Save draft</button>
               <button className="primary" onClick={publishNow} disabled={busy}>{busy ? 'Working…' : 'Publish now'}</button>
             </div>
-          </div>
-        </div>
+          </Drawer>
       )}
     </div>
   );
