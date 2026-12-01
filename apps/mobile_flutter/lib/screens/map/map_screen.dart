@@ -364,6 +364,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           final a = day[i];
           if (a.poiId == null) continue;
           if (!keepShow(a.id)) continue; // favourites-only and soon-only filters
+          if (_cats.contains(Cat.calm) && a.sensoryLevel != null) continue; // drawn by the Calm layer instead
           final poi = poiById[a.poiId];
           if (poi == null) continue;
           final p = toXY(poi.lat, poi.lng);
@@ -371,12 +372,29 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: markerImage(poi.image, a.heroImage), kind: PinKind.show, number: i + 1, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
         }
         final evening = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category == 'EVENING_SHOW').firstOrNull;
-        if (evening != null && evening.poiId != null && keepShow(evening.id)) {
+        if (evening != null && evening.poiId != null && keepShow(evening.id) && !(_cats.contains(Cat.calm) && evening.sensoryLevel != null)) {
           final poi = poiById[evening.poiId];
           if (poi != null) {
             final p = toXY(poi.lat, poi.lng);
             pins.add(Pin(id: evening.id, attractionId: evening.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: evening.slug, image: markerImage(poi.image, evening.heroImage), kind: PinKind.evening, emoji: '🌙', title: evening.name, subtitle: evening.tagline, nextTime: nextBy[evening.id], zone: poi.mapZone));
           }
+        }
+      }
+
+      // The Calm layer (sensory map): quiet spaces, and each attraction marked calm, lively or loud.
+      if (_cats.contains(Cat.calm)) {
+        if (!_cats.contains(Cat.facilities)) {
+          for (final poi in pois.where((p) => p.type == 'QUIET_SPACE' && kindBy[p.type]?.visible != false)) {
+            final p = toXY(poi.lat, poi.lng);
+            pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : '🤫', color: parseHex(poi.color, const Color(0xFF6D5DF6)), title: poi.name, subtitle: 'Quiet space', zone: poi.mapZone));
+          }
+        }
+        for (final a in bundle?.attractions ?? <Attraction>[]) {
+          final mark = sensoryMarks[a.sensoryLevel];
+          final poi = a.poiId == null ? null : poiById[a.poiId];
+          if (mark == null || poi == null) continue;
+          final p = toXY(poi.lat, poi.lng);
+          pins.add(Pin(id: 'sense:${a.id}', attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, kind: PinKind.facility, emoji: mark.emoji, color: Color(mark.color), title: a.name, subtitle: sensorySubtitle(a.sensoryLevel!, a.loudMoments), nextTime: nextBy[a.id], zone: poi.mapZone));
         }
       }
 
@@ -637,8 +655,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           context.push('/restaurant/${s.slug}');
           return;
         }
-        if ((s.kind == PinKind.show || s.kind == PinKind.evening) && s.slug != null) {
-          context.push('/attraction/${s.slug}');
+        if ((s.kind == PinKind.show || s.kind == PinKind.evening || s.attractionId != null) && s.slug != null) {
+          context.push('/attraction/${s.slug}'); // an attraction, including its Calm-layer marker
           return;
         }
         if (s.kind == PinKind.facility) {
@@ -989,6 +1007,21 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                           ),
                         ),
                   ],
+                ),
+              ),
+            ),
+          // The Calm layer's key, so the marks read without guessing.
+          if (_cats.contains(Cat.calm) && !_cats.contains(Cat.facilities) && _displayPin == null)
+            Positioned(
+              key: const ValueKey('calm-key'),
+              left: 12,
+              right: 12,
+              bottom: barTop + 56,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
+                  child: Text('🌿 Calm   🎶 Lively   🔊 Loud moments   🤫 Quiet space', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.text)),
                 ),
               ),
             ),

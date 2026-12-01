@@ -70,11 +70,11 @@ test('a snapshot holds the content and no guest data; the same content is not ta
   const s = await service.take('manual', { label: 'Before the season', by: 'Sam' });
   assert.equal(s.skipped, false);
   assert.equal(s.counts.Attraction, 2);
-  assert.equal(s.counts.FacilityCategory, 10);
+  assert.equal(s.counts.FacilityCategory, 11); // the 10 built in, and one added
   const { file } = await service.file(s.id);
   assert.ok(!('User' in file.tables) && !('Favorite' in file.tables) && !('Order' in file.tables));
   assert.ok(!JSON.stringify(file).includes('guest@example.test'));
-  assert.equal(file.schema, '20261130150000_content_snapshots');
+  assert.match(file.schema, /^\d{14}_\w+$/); // the newest migration
   const again = await service.take('auto', { dedupe: true });
   assert.deepEqual(again, { skipped: true, id: s.id });
 });

@@ -1,6 +1,10 @@
 import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PushService } from '../notifications/push.service.js';
+import { parseGeoCalibration, walkMinutes } from '@kynren/shared';
+import {
+  freshPosition, headingHomeDue, headingHomeText, nextShuttle, reminderDue, reminderText, showEnd,
+} from './leave-time.js';
 
 // Show/session times (including revisedStart) are stored as the admin's UK
 // wall-clock digits wearing a UTC label, not real UTC — see
@@ -22,14 +26,13 @@ function ukTodayStr(): string {
 }
 
 const TICK_MS = 60_000;
-// If a due reminder was somehow missed (a deploy, a downed pod) don't fire a
-// "starting soon" push for a show that's already well underway — mark it
-// sent and move on rather than paging the guest about something half over.
-const GRACE_MINUTES_PAST_START = 10;
 
 /**
  * Fires the "Vikings starts in 20 minutes" push for each saved itinerary
- * item, per ItineraryItem.reminderMins. Follows the same OnModuleInit
+ * item, per ItineraryItem.reminderMins — or, when the guest's position is
+ * recent, in time to walk there ("about a 12-minute walk: leave by 19:43",
+ * see leave-time.ts). After the evening show, a "heading home" push with the
+ * next shuttle. Follows the same OnModuleInit
  * setInterval pattern as StatusService — deliberately no new cron/queue
  * dependency for a single once-a-minute sweep.
  */
@@ -51,47 +54,90 @@ export class ItineraryRemindersService implements OnModuleInit, OnModuleDestroy 
   }
 
   async tick() {
+    await this.reminders();
+    await this.headingHome();
+  }
+
+  private async calibration() {
+    const map = await this.prisma.parkMap.findFirst({ where: { isDefault: true }, select: { geoCalibration: true } });
+    return parseGeoCalibration(map?.geoCalibration ?? null);
+  }
+
+  async reminders() {
     const today = new Date(`${ukTodayStr()}T00:00:00.000Z`);
     const now = ukNow();
+    const realNow = new Date();
 
     const items = await this.prisma.itineraryItem.findMany({
       where: { reminderSentAt: null, showSession: { date: today } },
       include: {
-        itinerary: { select: { userId: true } },
-        showSession: { include: { attraction: { select: { name: true, slug: true } } } },
+        itinerary: { select: { userId: true, user: { select: { lastLat: true, lastLng: true, lastSeenAt: true } } } },
+        showSession: { include: { attraction: { select: { name: true, slug: true, poi: { select: { lat: true, lng: true } } } } } },
       },
     });
     if (items.length === 0) return;
+    const calibration = await this.calibration();
 
-    const due = items.filter((it) => {
+    const due: { it: (typeof items)[number]; walk: number | null }[] = [];
+    for (const it of items) {
       const start = it.showSession.revisedStart ?? it.showSession.startTime;
       const minsUntil = (start.getTime() - now.getTime()) / 60_000;
-      return minsUntil <= it.reminderMins && minsUntil >= -GRACE_MINUTES_PAST_START;
-    });
+      const u = it.itinerary.user;
+      const here = freshPosition({ lat: u?.lastLat ?? null, lng: u?.lastLng ?? null, at: u?.lastSeenAt ?? null }, realNow);
+      const poi = it.showSession.attraction.poi;
+      const walk = here && poi ? walkMinutes(here, poi, calibration) : null;
+      if (reminderDue(minsUntil, it.reminderMins, walk)) due.push({ it, walk });
+    }
     if (due.length === 0) return;
 
-    for (const it of due) {
+    for (const { it, walk } of due) {
       // Still mark cancelled shows as handled below — just skip sending a
       // "starting soon" push for a show the guest already knows is off.
       if (it.showSession.status === 'CANCELLED') continue;
       const start = it.showSession.revisedStart ?? it.showSession.startTime;
+      const text = reminderText(it.showSession.attraction.name, start, now, it.reminderMins, walk);
       const time = start.toISOString().slice(11, 16);
       await this.push.sendTemplatedToUsers(
         [it.itinerary.userId],
         'SHOW_REMINDER',
-        {
-          title: `${it.showSession.attraction.name} starts soon`,
-          body: `Starting at ${time} — ${it.reminderMins} min to get there.`,
-          deepLink: `/attraction/${it.showSession.attraction.slug}`,
-        },
-        { show: it.showSession.attraction.name, time },
+        { title: text.title, body: text.body, deepLink: `/attraction/${it.showSession.attraction.slug}` },
+        { show: it.showSession.attraction.name, time, walk: text.walk, leaveBy: text.leaveBy },
         { type: 'reminder', showSessionId: it.showSessionId },
       ).catch((e) => this.logger.error(`Reminder push failed for item ${it.id}: ${(e as Error).message}`));
     }
 
     await this.prisma.itineraryItem.updateMany({
-      where: { id: { in: due.map((it) => it.id) } },
+      where: { id: { in: due.map((d) => d.it.id) } },
       data: { reminderSentAt: new Date() },
     });
+  }
+
+  /** After the evening show: the next shuttle, and a pointer to the way back to the car. Once per guest per show. */
+  async headingHome() {
+    const today = new Date(`${ukTodayStr()}T00:00:00.000Z`);
+    const now = ukNow();
+    const items = await this.prisma.itineraryItem.findMany({
+      where: { homeSentAt: null, showSession: { date: today, status: { not: 'CANCELLED' }, attraction: { category: 'EVENING_SHOW' } } },
+      include: {
+        itinerary: { select: { userId: true } },
+        showSession: { include: { attraction: { select: { name: true } } } },
+      },
+    });
+    const due = items.filter((it) => headingHomeDue(showEnd(it.showSession), now));
+    if (due.length === 0) return;
+
+    const routes = await this.prisma.shuttleRoute.findMany({ where: { active: true }, include: { stops: { orderBy: { order: 'asc' } } } });
+    for (const it of due) {
+      const end = showEnd(it.showSession).toISOString().slice(11, 16);
+      const text = headingHomeText(it.showSession.attraction.name, nextShuttle(routes, end));
+      await this.push.sendTemplatedToUsers(
+        [it.itinerary.userId],
+        'HEADING_HOME',
+        { title: text.title, body: text.body, deepLink: '/' },
+        { show: text.show, bus: text.bus },
+        { type: 'reminder', showSessionId: it.showSessionId },
+      ).catch((e) => this.logger.error(`Heading-home push failed for item ${it.id}: ${(e as Error).message}`));
+    }
+    await this.prisma.itineraryItem.updateMany({ where: { id: { in: due.map((d) => d.id) } }, data: { homeSentAt: new Date() } });
   }
 }

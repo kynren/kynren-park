@@ -25,6 +25,8 @@ import { ShuttleModule } from './shuttle/shuttle.module.js';
 import { WeatherModule } from './weather/weather.module.js';
 import { MediaModule } from './media/media.module.js';
 import { BackupsModule } from './backups/backups.module.js';
+import { GuestModule } from './guest/guest.module.js';
+import { WalletModule } from './wallet/wallet.module.js';
 import { HealthController } from './health/health.controller.js';
 import { JwtAuthGuard } from './common/guards.js';
 import { accountKeyOf } from './common/account-throttle.js';
@@ -71,6 +73,8 @@ import { accountKeyOf } from './common/account-throttle.js';
     WeatherModule,
     MediaModule,
     BackupsModule,
+    GuestModule,
+    WalletModule,
   ],
   controllers: [HealthController],
   providers: [

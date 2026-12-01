@@ -13,9 +13,9 @@ interface Template {
   id: string; name: string; action: string; title: string; body: string;
   deepLink: string | null; sound: boolean; active: boolean;
 }
-const ACTIONS = ['SHOW_REMINDER', 'ORDER_READY', 'DELAY_ALERT', 'ANNOUNCEMENT', 'WELCOME', 'CUSTOM'];
+const ACTIONS = ['SHOW_REMINDER', 'HEADING_HOME', 'ORDER_READY', 'DELAY_ALERT', 'ANNOUNCEMENT', 'WELCOME', 'CUSTOM'];
 const ACTION_LABEL: Record<string, string> = {
-  SHOW_REMINDER: 'Show reminder', ORDER_READY: 'Order ready', DELAY_ALERT: 'Delay alert',
+  SHOW_REMINDER: 'Show reminder', HEADING_HOME: 'Heading home (after the evening show)', ORDER_READY: 'Order ready', DELAY_ALERT: 'Delay alert',
   ANNOUNCEMENT: 'Announcement', WELCOME: 'Welcome', CUSTOM: 'Custom',
 };
 const EMPTY = { name: '', action: 'SHOW_REMINDER', title: '', body: '', deepLink: '', sound: true, active: true };
@@ -103,7 +103,8 @@ export default function PushTemplates() {
                 <p className="hint" style={{ margin: 0 }}>
                   Variables: {form.action === 'DELAY_ALERT' && <code>{'{show} {time} {status} {note}'}</code>}
                   {form.action === 'ORDER_READY' && <code>{'{restaurant}'}</code>}
-                  {form.action === 'SHOW_REMINDER' && <code>{'{show} {time}'}</code>}
+                  {form.action === 'SHOW_REMINDER' && <><code>{'{show} {time} {walk} {leaveBy}'}</code> ({'{walk}'} is the minutes to walk there and {'{leaveBy}'} the time to leave, or “now”; both are empty when the guest&apos;s position is not known)</>}
+                  {form.action === 'HEADING_HOME' && <><code>{'{show} {bus}'}</code> ({'{bus}'} is the next shuttle, e.g. “22:05 from Main gate”, or empty)</>}
                   {(form.action === 'ANNOUNCEMENT' || form.action === 'WELCOME' || form.action === 'CUSTOM') && '— none for this action yet'}
                   . Active templates are used automatically when that action fires (delay/cancel alerts, order-ready and show reminders are all live now).
                 </p>

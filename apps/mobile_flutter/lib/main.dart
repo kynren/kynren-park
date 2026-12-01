@@ -18,6 +18,9 @@ import 'core/tickets.dart';
 import 'ui/status_bar.dart';
 import 'core/theme.dart';
 import 'core/theme_mode.dart';
+import 'core/my_day.dart';
+import 'core/passport.dart';
+import 'core/ratings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -44,6 +47,9 @@ class _KynrenAppState extends State<KynrenApp> {
   final _profile = ProfileState();
   final _location = LocationState();
   final _push = PushState();
+  final _myDay = MyDayState();
+  final _passport = PassportState();
+  final _ratings = RatingsState();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
   @override
@@ -67,6 +73,9 @@ class _KynrenAppState extends State<KynrenApp> {
     _i18n.load();
     _themePref.load();
     _location.start();
+    _myDay.load();
+    _passport.load();
+    _ratings.load();
     _push.onOpen = (route) => router.push(route);
     // A notification that arrives while the app is open shows as a banner, and a tap on it opens its link.
     _push.onForeground = (title, body, deepLink) {
@@ -95,6 +104,9 @@ class _KynrenAppState extends State<KynrenApp> {
     _tickets.dispose();
     _profile.dispose();
     _location.dispose();
+    _myDay.dispose();
+    _passport.dispose();
+    _ratings.dispose();
     super.dispose();
   }
 
@@ -114,6 +126,9 @@ class _KynrenAppState extends State<KynrenApp> {
         ChangeNotifierProvider.value(value: _tickets),
         ChangeNotifierProvider.value(value: _profile),
         ChangeNotifierProvider.value(value: _location),
+        ChangeNotifierProvider.value(value: _myDay),
+        ChangeNotifierProvider.value(value: _passport),
+        ChangeNotifierProvider.value(value: _ratings),
       ],
       child: Consumer<SyncState>(
         builder: (context, sync, _) {

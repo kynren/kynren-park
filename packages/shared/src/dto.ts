@@ -168,6 +168,11 @@ export const sessionUpdatedEventSchema = z.object({
   status: sessionStatus,
   revisedStart: z.string().nullable(),
   note: z.string().nullable(),
+  // The show's start, so a screen holding it under its older id (`<weekly slot>:<date>`) still finds it.
+  startTime: z.string().optional(),
+  // How full it is: gates-open | filling | few-left, or null.
+  crowd: z.string().nullable().optional(),
+  crowdAt: z.string().nullable().optional(),
   updatedAt: z.string(),
 });
 export type SessionUpdatedEvent = z.infer<typeof sessionUpdatedEventSchema>;

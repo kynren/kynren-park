@@ -762,3 +762,31 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 .snapcounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 18px; font-size: 13px; }
 .snapcounts div { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px dashed var(--line); padding: 3px 0; }
 .snapcounts span { color: var(--muted); }
+
+/* Live Schedule: how full a show is */
+.crowdrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.crowdbtn { border: 1px solid var(--border); background: var(--card); color: var(--ink); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.crowdbtn:hover { border-color: var(--primary); }
+.crowdbtn.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+/* Guest experience: a passport stamp poster, printable on its own */
+.stampposter { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 28px 20px; border: 2px dashed var(--border); border-radius: 18px; background: #fff; color: #1b2b4b; }
+.stampposter .sp-emoji { font-size: 56px; line-height: 1; }
+.stampposter .sp-title { font-size: 13px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: #db0833; }
+.stampposter .sp-name { font-size: 26px; font-weight: 800; }
+.stampposter .sp-how { font-size: 14px; max-width: 320px; color: #3b4660; }
+@media print {
+  body * { visibility: hidden !important; }
+  .stampposter, .stampposter * { visibility: visible !important; }
+  .stampposter { position: fixed; inset: 0; border: 0; justify-content: center; }
+  .stampposter svg { width: 70mm !important; height: 70mm !important; }
+}
+
+/* Guest ratings */
+.starbars { display: inline-flex; align-items: flex-end; gap: 3px; height: 26px; vertical-align: middle; }
+.starbars span { width: 9px; background: var(--warn); border-radius: 3px 3px 0 0; }
+.starbars.wide { height: 60px; gap: 8px; margin: 4px 0 6px; }
+.starbars.wide span { width: 34px; }
+.ratingcomments { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.ratingcomments li { border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 13.5px; line-height: 1.5; }
+.ratingcomments .rc-head { margin-bottom: 3px; }

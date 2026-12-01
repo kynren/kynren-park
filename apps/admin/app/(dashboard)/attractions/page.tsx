@@ -18,8 +18,16 @@ interface Attraction {
   id: string; name: string; slug: string; category: string; tagline: string | null; synopsis: string;
   durationMins: number; heroImage: string | null; images: string[]; wheelchairAccessible: boolean; hasAudioDescription: boolean;
   hasCaptioning: boolean; hasBSL: boolean; sensoryNotes: string | null; sortOrder: number; active: boolean;
-  poiId: string | null;
+  poiId: string | null; sensoryLevel?: string | null; loudMoments?: string | null; covered?: boolean;
 }
+
+/** How intense it is, for guests who need a calmer day (the app's sensory map and "What suits me"). */
+const SENSORY_LEVELS: [string, string, string][] = [
+  ['', 'Not said', ''],
+  ['calm', 'Calm', 'Quiet, gentle: fine for guests who find noise and crowds hard'],
+  ['lively', 'Lively', 'Music, cheering and crowds, but no sudden bangs'],
+  ['loud', 'Loud', 'Sudden loud moments: cannons, fireworks, explosions'],
+];
 
 const CATEGORIES: [string, string][] = [
   ['BIRDS', 'Birds of prey'], ['HORSE', 'Horsemanship'], ['LAKE', 'Lakeside show'],
@@ -30,7 +38,7 @@ const catLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
 const EMPTY = {
   name: '', category: 'OTHER', tagline: '', synopsis: '', durationMins: 30, heroImage: '', images: [] as string[],
   wheelchairAccessible: true, hasAudioDescription: false, hasCaptioning: false, hasBSL: false,
-  sensoryNotes: '', sortOrder: 0, active: true, poiId: '',
+  sensoryNotes: '', sortOrder: 0, active: true, poiId: '', sensoryLevel: '', loudMoments: '', covered: false,
 };
 type Form = typeof EMPTY & { id?: string };
 
@@ -62,6 +70,7 @@ export default function AttractionsAdmin() {
       durationMins: a.durationMins, heroImage: a.heroImage ?? '', images: a.images ?? [], wheelchairAccessible: a.wheelchairAccessible,
       hasAudioDescription: a.hasAudioDescription, hasCaptioning: a.hasCaptioning, hasBSL: a.hasBSL,
       sensoryNotes: a.sensoryNotes ?? '', sortOrder: a.sortOrder, active: a.active, poiId: a.poiId ?? '',
+      sensoryLevel: a.sensoryLevel ?? '', loudMoments: a.loudMoments ?? '', covered: a.covered ?? false,
     });
     setError('');
   }
@@ -69,7 +78,7 @@ export default function AttractionsAdmin() {
   async function save() {
     if (!form) return;
     if (!form.name.trim()) { setError('Name is required.'); return; }
-    const body = { ...form, poiId: form.poiId || null };
+    const body = { ...form, poiId: form.poiId || null, sensoryLevel: form.sensoryLevel || null };
     const t = uploadToast('Saving attraction…');
     try {
       if (form.id) await apiUpload(`/admin/attractions/${form.id}`, body, { method: 'PATCH', onProgress: (p) => t.progress(p) });
@@ -168,6 +177,20 @@ export default function AttractionsAdmin() {
                 <label className="checkline"><input type="checkbox" checked={form.hasBSL} onChange={(e) => setForm({ ...form, hasBSL: e.target.checked })} /> BSL</label>
               </div>
               <div className="form-row full" style={{ marginTop: 10 }}><label>Sensory notes</label><input value={form.sensoryNotes} onChange={(e) => setForm({ ...form, sensoryNotes: e.target.value })} placeholder="e.g. loud effects, strobe lighting" /></div>
+              <div className="form-grid" style={{ marginTop: 10 }}>
+                <div className="form-row"><label>How intense is it?</label>
+                  <select value={form.sensoryLevel} onChange={(e) => setForm({ ...form, sensoryLevel: e.target.value })}>
+                    {SENSORY_LEVELS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+                  </select>
+                  {SENSORY_LEVELS.find(([k]) => k === form.sensoryLevel)?.[2] && <span className="hint">{SENSORY_LEVELS.find(([k]) => k === form.sensoryLevel)![2]}</span>}
+                </div>
+                <div className="form-row"><label>When the loud moments come</label><input value={form.loudMoments} maxLength={500} onChange={(e) => setForm({ ...form, loudMoments: e.target.value })} placeholder="e.g. cannon fire at the start; fireworks at the end" /></div>
+              </div>
+              <span className="hint">Shown on the app's sensory map, so guests who find noise hard can plan around it.</span>
+              <div className="form-row full" style={{ marginTop: 10 }}>
+                <label className="checkline"><input type="checkbox" checked={form.covered} onChange={(e) => setForm({ ...form, covered: e.target.checked })} /> Under cover or indoors</label>
+                <span className="hint">When rain is forecast, the app suggests the attractions that are under cover.</span>
+              </div>
             </div>
 
             {error && <div className="error">{error}</div>}

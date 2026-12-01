@@ -17,6 +17,7 @@ import '../ui/pass_card.dart';
 import '../ui/reveal.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/wallet_button.dart';
 import 'ticket_gate.dart';
 
 /// Loads the tickets for the signed-in guest when a ticket screen opens and when they sign in or out.
@@ -400,7 +401,8 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
               ),
             ),
           Text('Hold this up at the gate. It works with no signal.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
-          Row(children: [
+          Column(children: [
+            Row(children: [
             Expanded(child: KButton('Full screen', small: true, full: true, icon: Icons.fullscreen_rounded, onPressed: () => openGateMode(context, siblings, siblings.indexWhere((x) => x.id == ticket.id)))),
             const SizedBox(width: 10),
             Expanded(
@@ -412,6 +414,9 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
                 }
               }),
             ),
+            ]),
+            // shown only when the park has set up this phone's wallet; nothing (and no gap) otherwise
+            WalletButton(ticket: ticket),
           ]),
           if (siblings.length > 1)
             KButton('Share all ${siblings.length} tickets', small: true, full: true, variant: ButtonVariant.soft, icon: Icons.group_outlined, onPressed: () async {

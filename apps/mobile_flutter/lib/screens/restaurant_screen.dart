@@ -8,6 +8,10 @@ import '../core/eat_logic.dart';
 import '../core/format.dart';
 import '../core/location.dart';
 import '../core/models.dart';
+import '../core/ratings.dart';
+import '../core/tickets.dart';
+import '../core/visit.dart';
+import '../ui/rating_sheet.dart';
 import '../core/restaurant_favs.dart';
 import '../core/saved_dishes.dart';
 import '../core/sync.dart';
@@ -194,6 +198,23 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
             if (restaurant.menuItems.isNotEmpty) ActionPill(icon: Icons.ios_share_rounded, label: 'Share menu', onTap: () => _shareMenu(restaurant)) else const Expanded(child: SizedBox()),
           ]),
         ),
+        // Rated on the day of a visit: a ticket for today, or being in the park.
+        if (isVisitDay(tickets: [...context.watch<TicketsState>().booking, ...context.watch<TicketsState>().park], here: context.watch<LocationState>().gps, today: ukTodayStr()))
+          Builder(builder: (context) {
+            final rated = context.watch<RatingsState>().isDone('restaurant', restaurant.id);
+            return Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(children: [
+                ActionPill(
+                  icon: rated ? Icons.star_rounded : Icons.star_border_rounded,
+                  label: rated ? 'Rated, thank you' : 'Rate it',
+                  onTap: rated ? () {} : () => showRatingSheet(context, kind: 'restaurant', targetId: restaurant.id, title: 'How was ${restaurant.name}?'),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(child: SizedBox()),
+              ]),
+            );
+          }),
         if ((restaurant.openingHours ?? '').isNotEmpty) ...[
           const SectionLabel('Schedules'),
           Align(

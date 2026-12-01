@@ -104,9 +104,13 @@ class Branding {
 class Attraction {
   final String id, slug, name, category, synopsis;
   final String? tagline, heroImage, poiId, sensoryNotes;
+  /// How intense it is (calm, lively or loud; null when the park has not said) and when its loud moments come.
+  final String? sensoryLevel, loudMoments;
   final int durationMins, sortOrder;
   final List<String> images;
   final bool wheelchairAccessible, hasAudioDescription, hasCaptioning, hasBSL;
+  /// Under cover or indoors: still fine in the rain.
+  final bool covered;
   Attraction.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
@@ -117,6 +121,9 @@ class Attraction {
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
         sensoryNotes = _s(j['sensoryNotes']),
+        sensoryLevel = const {'calm', 'lively', 'loud'}.contains(j['sensoryLevel']) ? j['sensoryLevel'] as String : null,
+        loudMoments = _s(j['loudMoments']),
+        covered = j['covered'] == true,
         durationMins = (j['durationMins'] as num?)?.toInt() ?? 0,
         sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0,
         images = _strs(j['images']),
@@ -129,6 +136,8 @@ class Attraction {
 class Session {
   final String id, attractionId, startTime, endTime, status;
   final String? revisedStart, note;
+  /// How full it is, as staff on the gate see it: gates-open, filling or few-left. Null when nothing is said.
+  final String? crowd;
   final String attractionName, attractionSlug, attractionCategory;
   Session({
     required this.id,
@@ -138,6 +147,7 @@ class Session {
     required this.status,
     required this.revisedStart,
     required this.note,
+    this.crowd,
     required this.attractionName,
     required this.attractionSlug,
     required this.attractionCategory,
@@ -152,19 +162,21 @@ class Session {
       status: _s(j['status']) ?? 'SCHEDULED',
       revisedStart: _s(j['revisedStart']),
       note: _s(j['note']),
+      crowd: _s(j['crowd']),
       attractionName: _s(a['name']) ?? '',
       attractionSlug: _s(a['slug']) ?? '',
       attractionCategory: _s(a['category']) ?? 'OTHER',
     );
   }
-  Session patched({required String status, String? revisedStart, String? note}) => Session(
-        id: id,
+  Session patched({String? id, required String status, String? revisedStart, String? note, String? crowd}) => Session(
+        id: id ?? this.id,
         attractionId: attractionId,
         startTime: startTime,
         endTime: endTime,
         status: status,
         revisedStart: revisedStart,
         note: note,
+        crowd: crowd,
         attractionName: attractionName,
         attractionSlug: attractionSlug,
         attractionCategory: attractionCategory,
@@ -177,6 +189,7 @@ class Session {
         'status': status,
         'revisedStart': revisedStart,
         'note': note,
+        'crowd': crowd,
         'attraction': {'id': attractionId, 'slug': attractionSlug, 'name': attractionName, 'category': attractionCategory},
       };
 }
@@ -369,6 +382,8 @@ class Bundle {
   final Branding? branding;
   final HomeConfig? home;
   final Map<String, ManagedImageConfig> images;
+  final GuestInfo guest;
+  final Passport? passport;
 
   Bundle({
     required this.date,
@@ -388,6 +403,8 @@ class Bundle {
     required this.branding,
     required this.home,
     required this.images,
+    this.guest = const GuestInfo(),
+    this.passport,
   });
 
   factory Bundle.fromJson(Json j) => Bundle(
@@ -408,6 +425,8 @@ class Bundle {
         branding: j['branding'] == null ? null : Branding.fromJson(j['branding'] as Json),
         home: j['home'] == null ? null : HomeConfig.fromJson(j['home'] as Json),
         images: ((j['images'] as Json?) ?? const {}).map((k, v) => MapEntry(k, ManagedImageConfig.fromJson(v as Json))),
+        guest: j['guest'] is Json ? GuestInfo.fromJson(j['guest'] as Json) : const GuestInfo(),
+        passport: j['passport'] is Json ? Passport.fromJson(j['passport'] as Json) : null,
       );
 
   Bundle withSessions(List<Session> next) => Bundle(
@@ -428,5 +447,40 @@ class Bundle {
         branding: branding,
         home: home,
         images: images,
+        guest: guest,
+        passport: passport,
       );
+}
+
+/// What staff set for the guest features: the number to call for help, and a line under it.
+class GuestInfo {
+  final String? helpPhone, helpText;
+  const GuestInfo({this.helpPhone, this.helpText});
+  GuestInfo.fromJson(Json j)
+      : helpPhone = _s(j['helpPhone']),
+        helpText = _s(j['helpText']);
+}
+
+/// One stamp of the passport. Its code is not here, only a hash of it, so a scanned poster can be checked offline.
+class PassportStamp {
+  final String id, name, emoji, hash;
+  final String? clue, poiId;
+  PassportStamp.fromJson(Json j)
+      : id = j['id'] as String,
+        name = _s(j['name']) ?? '',
+        emoji = _s(j['emoji']) ?? '⭐',
+        hash = _s(j['hash']) ?? '',
+        clue = _s(j['clue']),
+        poiId = _s(j['poiId']);
+}
+
+/// The Storied Lands passport, when the park has it on: its stamps and what collecting them all earns.
+class Passport {
+  final String title;
+  final String? reward;
+  final List<PassportStamp> stamps;
+  Passport.fromJson(Json j)
+      : title = _s(j['title']) ?? 'Storied Lands passport',
+        reward = _s(j['reward']),
+        stamps = _list(j['stamps'], PassportStamp.fromJson);
 }

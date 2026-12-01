@@ -93,3 +93,14 @@ The ICO must be told **within 72 hours** of becoming aware of a breach that risk
 | Retention and suppression rule for `SmeetzBuyer` (and the group-booking app's own Smeetz copy) | Decision needed |
 | Aggregate-only presence view for staff | Decision needed |
 | Deploy the location expiry and the privacy policy changes | Say the word |
+
+## Guest features added 2026-12 (ratings, group plans, passport, leave-now reminders)
+
+- **Ratings** (`Rating`): stars, an optional comment and, for the whole visit, whether the guest would recommend the park.
+  - No account or name is stored. Each phone sends a random number of its own, and only a hash of it is kept, so one phone rates a thing once per day.
+  - Comments are free text and could contain personal details a guest chooses to type. Only staff with Analytics see them.
+  - No retention period is set yet: decide one (for example 2 years) and add a clean-up.
+- **Group plans** (`GroupPlan`): a 6-character code, the show times picked, an optional meeting spot (a position) and an optional group name. No accounts or names. Deleted automatically the day after the plan's date.
+- **Passport:** progress stays on the guest's phone. The server keeps only the stamps and their poster codes.
+- **Leave-now reminders:** the app now reports a signed-in guest's position again while it is open, at most every 5 minutes and only after they move. Before, it reported once per launch. The 6-hour expiry is unchanged.
+- **Wallet passes:** generated on request from the guest's own bookings; nothing is stored. They need the park's Apple/Google accounts, so they are off until then (docs/WALLET.md). Apple and Google then hold the pass in the guest's wallet, which is a transfer to add to the DPA list when this is switched on.

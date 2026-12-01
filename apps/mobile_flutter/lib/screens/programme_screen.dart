@@ -63,7 +63,8 @@ const _filterLabels = {
 class _ProgrammeScreenState extends State<ProgrammeScreen> {
   Timer? _tick;
   _Filter _filter = _Filter.all;
-  Set<String> _mine = {}; // the show times this guest picked for today
+  /// The show times this guest (or their group) picked for today.
+  Set<String> get _mine => context.read<MyDayState>().ids;
 
   @override
   void initState() {
@@ -74,9 +75,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       final today = ukTodayStr();
       if (sync.date != today) sync.setDate(today);
       context.read<UnreadNotifications>().refresh();
-      loadMyDay(today).then((ids) {
-        if (mounted && ids.isNotEmpty) setState(() => _mine = {..._mine, ...ids});
-      });
     });
     // Re-check which sessions have finished once a minute so a show drops off on its own.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
@@ -96,17 +94,11 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     }
   }
 
-  void _toggleMine(Session s) {
-    setState(() => _mine = _mine.contains(s.id) ? _mine.difference({s.id}) : {..._mine, s.id});
-    saveMyDay(ukTodayStr(), _mine);
-  }
+  void _toggleMine(Session s) => context.read<MyDayState>().toggle(s.id);
 
   void _clearMine() {
-    setState(() {
-      _mine = {};
-      if (_filter == _Filter.mine) _filter = _Filter.all;
-    });
-    saveMyDay(ukTodayStr(), _mine);
+    context.read<MyDayState>().clear();
+    if (_filter == _Filter.mine) setState(() => _filter = _Filter.all);
   }
 
   Future<void> _share(String text) async {
@@ -167,6 +159,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    context.watch<MyDayState>(); // picks (shared with a group) change the screen
     final c = context.ui;
     final bundle = context.watch<SyncState>().bundle;
     final gps = context.watch<LocationState>().gps;

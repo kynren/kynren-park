@@ -26,6 +26,30 @@ function ukTodayStr(): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
+export const CROWD_LEVELS = ['gates-open', 'filling', 'few-left'] as const;
+export type Crowd = (typeof CROWD_LEVELS)[number];
+
+/**
+ * What a live change sends to the park's phones. A phone may still hold the show under the id it had before staff first
+ * touched it (`<weekly slot>:<date>`), so the show's attraction and start time go too, to match it by those.
+ */
+export function sessionEvent(s: {
+  id: string; attractionId: string; startTime: Date; status: string; revisedStart: Date | null; note: string | null;
+  crowd?: string | null; crowdAt?: Date | null; updatedAt: Date;
+}) {
+  return {
+    id: s.id,
+    attractionId: s.attractionId,
+    startTime: s.startTime.toISOString(),
+    status: s.status,
+    revisedStart: s.revisedStart?.toISOString() ?? null,
+    note: s.note,
+    crowd: s.crowd ?? null,
+    crowdAt: s.crowdAt?.toISOString() ?? null,
+    updatedAt: s.updatedAt.toISOString(),
+  };
+}
+
 @Injectable()
 export class ScheduleService {
   constructor(
@@ -70,6 +94,8 @@ export class ScheduleService {
         status: w.status,
         revisedStart: null as Date | null,
         note: null as string | null,
+        crowd: null as string | null,
+        crowdAt: null as Date | null,
         attraction: w.attraction,
       };
     });
@@ -132,6 +158,20 @@ export class ScheduleService {
     return null;
   }
 
+  /**
+   * How full a show is, as staff on the gate see it (gates open, filling up, few seats left), or null to say nothing.
+   * Guests see it at once on the show; nobody is paged for it.
+   */
+  async updateCrowd(id: string, crowd: Crowd | null) {
+    const session = await this.resolveOrCreateSession(id);
+    const updated = await this.prisma.showSession.update({
+      where: { id: session.id },
+      data: { crowd, crowdAt: crowd ? new Date() : null },
+    });
+    this.realtime.emit(REALTIME_EVENTS.sessionUpdated, sessionEvent(updated), session.date.toISOString().slice(0, 10));
+    return updated;
+  }
+
   async updateStatus(id: string, input: UpdateSessionStatusInput) {
     const session = await this.resolveOrCreateSession(id);
 
@@ -145,17 +185,9 @@ export class ScheduleService {
     });
 
     const dateStr = session.date.toISOString().slice(0, 10);
-    const event = {
-      id: updated.id,
-      attractionId: updated.attractionId,
-      status: updated.status,
-      revisedStart: updated.revisedStart?.toISOString() ?? null,
-      note: updated.note,
-      updatedAt: updated.updatedAt.toISOString(),
-    };
 
     // 1) Realtime fan-out to everyone in the park that day.
-    this.realtime.emit(REALTIME_EVENTS.sessionUpdated, event, dateStr);
+    this.realtime.emit(REALTIME_EVENTS.sessionUpdated, sessionEvent(updated), dateStr);
 
     // 2) Push to guests who have this session in their itinerary, plus
     // anyone who's favourited the attraction and hasn't itineraried it —

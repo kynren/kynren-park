@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:provider/provider.dart';
+import '../core/my_day.dart' show groupCodeFrom;
+import '../core/passport.dart';
+import '../core/sync.dart';
 import '../core/theme.dart';
 
 // Accepts kynren://spot/<type>/<id> (and an https .../s/<type>/<id> fallback).
@@ -33,10 +37,42 @@ class _ScanScreenState extends State<ScanScreen> {
     super.dispose();
   }
 
+  Future<void> _stamp(String code) async {
+    final passport = context.read<SyncState>().bundle?.passport;
+    final r = await context.read<PassportState>().collect(code, passport);
+    if (!mounted) return;
+    if (r.result == StampResult.unknown) {
+      setState(() {
+        _handled = false;
+        _error = passport == null ? 'The passport is not running at the moment.' : 'That poster is not part of this season’s passport.';
+      });
+      return;
+    }
+    final msg = ScaffoldMessenger.of(context);
+    context.pushReplacement('/passport');
+    msg.showSnackBar(SnackBar(content: Text(r.result == StampResult.added ? '${r.stamp!.emoji} Stamp collected: ${r.stamp!.name}!' : 'You already have the ${r.stamp!.name} stamp.')));
+  }
+
   void _onScanned(BarcodeCapture capture) {
     if (_handled) return;
     final data = capture.barcodes.map((b) => b.rawValue).whereType<String>().firstOrNull;
     if (data == null) return;
+    if (RegExp('stamp/', caseSensitive: false).hasMatch(data)) {
+      final code = stampCodeFrom(data);
+      if (code != null) {
+        _handled = true;
+        _stamp(code);
+        return;
+      }
+    }
+    if (RegExp('group/', caseSensitive: false).hasMatch(data)) {
+      final code = groupCodeFrom(data);
+      if (code != null) {
+        _handled = true;
+        context.pushReplacement('/group?join=$code');
+        return;
+      }
+    }
     final item = _parseItem(data);
     if (item != null) {
       _handled = true;
@@ -67,7 +103,7 @@ class _ScanScreenState extends State<ScanScreen> {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
               const Text('Scan Kynren codes', style: TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 19.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              const Text('Allow camera access to scan a code — a spot on the map, or a menu item or product.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFCFCF), fontSize: 15, height: 21 / 15)),
+              const Text('Allow camera access to scan a code: a spot on the map, a menu item or product, a passport stamp or a group’s plan.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFCFCF), fontSize: 15, height: 21 / 15)),
               const SizedBox(height: 26),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: c.primary, padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 34), shape: const StadiumBorder()),

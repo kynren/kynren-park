@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  PrismaClient, AttractionCategory, PoiType, StaffRole, TicketCategory, PriceRange, SessionStatus,
+  PrismaClient, AttractionCategory, StaffRole, TicketCategory, PriceRange, SessionStatus,
 } from '../generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
 
@@ -78,27 +78,28 @@ async function main() {
 
   // --- Points of interest (park map) ----------------------------------------
   // Coordinates approximate the Flatts Farm / Eleven Arches site, Bishop Auckland.
-  const poi = async (type: PoiType, name: string, lat: number, lng: number, mapZone?: string) =>
+  // A pin's type is ATTRACTION, RESTAURANT or a facility category key (the PoiType enum became text in 20261130120000).
+  const poi = async (type: string, name: string, lat: number, lng: number, mapZone?: string) =>
     prisma.pointOfInterest.create({ data: { type, name, lat, lng, mapZone } });
 
-  const entrance = await poi(PoiType.ENTRANCE, 'Main Entrance', 54.6720, -1.6795, 'Gateway');
-  const parking = await poi(PoiType.PARKING, 'Visitor Car Park', 54.6735, -1.6820, 'Gateway');
-  const birdsPoi = await poi(PoiType.ATTRACTION, 'The Lost Feather Arena', 54.6712, -1.6778, 'Skies');
-  const horsePoi = await poi(PoiType.ATTRACTION, 'Medieval Tiltyard', 54.6708, -1.6760, 'Storied Fields');
-  const lakePoi = await poi(PoiType.ATTRACTION, 'Legend of the Wear Lakeside', 54.6702, -1.6748, 'The Great Lake');
-  const vikingPoi = await poi(PoiType.ATTRACTION, 'Land of the Vikings', 54.6698, -1.6772, 'Northlands');
-  const mazePoi = await poi(PoiType.ATTRACTION, 'Victorian Imaginariums', 54.6715, -1.6752, 'The Labyrinth');
-  const eveningPoi = await poi(PoiType.ATTRACTION, 'Kynren Show Ground', 54.6690, -1.6740, 'The Tellings');
-  const tavernPoi = await poi(PoiType.RESTAURANT, 'The Storyteller’s Tavern', 54.6714, -1.6768, 'Storied Fields');
-  const kitchenPoi = await poi(PoiType.RESTAURANT, 'Lakeside Kitchen', 54.6704, -1.6752, 'The Great Lake');
-  await poi(PoiType.RESTROOM, 'Central Toilets', 54.6710, -1.6765, 'Storied Fields');
-  await poi(PoiType.RESTROOM, 'Northlands Toilets', 54.6699, -1.6768, 'Northlands');
-  await poi(PoiType.FIRST_AID, 'First Aid Point', 54.6711, -1.6770, 'Storied Fields');
-  await poi(PoiType.SHOP, 'The Kynren Store', 54.6718, -1.6790, 'Gateway');
-  await poi(PoiType.BABY_CHANGING, 'Baby Changing', 54.6710, -1.6766, 'Storied Fields');
-  await poi(PoiType.ACCESSIBILITY, 'Accessible Viewing – Lakeside', 54.6703, -1.6750, 'The Great Lake');
-  await poi(PoiType.PICNIC, 'Picnic Meadow', 54.6716, -1.6758, 'Storied Fields');
-  await poi(PoiType.INFO, 'Guest Services', 54.6719, -1.6792, 'Gateway');
+  const entrance = await poi('ENTRANCE', 'Main Entrance', 54.6720, -1.6795, 'Gateway');
+  const parking = await poi('PARKING', 'Visitor Car Park', 54.6735, -1.6820, 'Gateway');
+  const birdsPoi = await poi('ATTRACTION', 'The Lost Feather Arena', 54.6712, -1.6778, 'Skies');
+  const horsePoi = await poi('ATTRACTION', 'Medieval Tiltyard', 54.6708, -1.6760, 'Storied Fields');
+  const lakePoi = await poi('ATTRACTION', 'Legend of the Wear Lakeside', 54.6702, -1.6748, 'The Great Lake');
+  const vikingPoi = await poi('ATTRACTION', 'Land of the Vikings', 54.6698, -1.6772, 'Northlands');
+  const mazePoi = await poi('ATTRACTION', 'Victorian Imaginariums', 54.6715, -1.6752, 'The Labyrinth');
+  const eveningPoi = await poi('ATTRACTION', 'Kynren Show Ground', 54.6690, -1.6740, 'The Tellings');
+  const tavernPoi = await poi('RESTAURANT', 'The Storyteller’s Tavern', 54.6714, -1.6768, 'Storied Fields');
+  const kitchenPoi = await poi('RESTAURANT', 'Lakeside Kitchen', 54.6704, -1.6752, 'The Great Lake');
+  await poi('RESTROOM', 'Central Toilets', 54.6710, -1.6765, 'Storied Fields');
+  await poi('RESTROOM', 'Northlands Toilets', 54.6699, -1.6768, 'Northlands');
+  await poi('FIRST_AID', 'First Aid Point', 54.6711, -1.6770, 'Storied Fields');
+  await poi('SHOP', 'The Kynren Store', 54.6718, -1.6790, 'Gateway');
+  await poi('BABY_CHANGING', 'Baby Changing', 54.6710, -1.6766, 'Storied Fields');
+  await poi('ACCESSIBILITY', 'Accessible Viewing – Lakeside', 54.6703, -1.6750, 'The Great Lake');
+  await poi('PICNIC', 'Picnic Meadow', 54.6716, -1.6758, 'Storied Fields');
+  await poi('INFO', 'Guest Services', 54.6719, -1.6792, 'Gateway');
 
   // --- Attractions ----------------------------------------------------------
   const attractionsData = [

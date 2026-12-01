@@ -75,6 +75,7 @@ export const CONTENT_TABLES: ContentTable[] = [
   { name: 'WalkthroughStep', label: 'Walkthrough cards', pk: 'id', mode: 'replace', title: ['title'] },
   { name: 'ManagedImage', label: 'App images', pk: 'key', mode: 'replace', title: ['key'] },
   { name: 'HomeScreen', label: 'Home screens', pk: 'id', mode: 'replace', title: ['name'] },
+  { name: 'PassportStamp', label: 'Passport stamps', pk: 'id', mode: 'replace', title: ['name'] },
 ];
 
 export const CONTENT_TABLE_NAMES = CONTENT_TABLES.map((t) => t.name);

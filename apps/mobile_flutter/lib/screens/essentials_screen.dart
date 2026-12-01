@@ -22,6 +22,7 @@ const _icons = {
   'PARKING': Icons.local_parking_rounded,
   'PICNIC': Icons.deck_rounded,
   'ACCESSIBILITY': Icons.accessible_rounded,
+  'QUIET_SPACE': Icons.volume_down_rounded,
 };
 
 IconData _iconFor(String type) => _icons[type] ?? Icons.place_rounded;

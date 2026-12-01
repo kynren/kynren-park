@@ -78,7 +78,7 @@ const _slotInset = 8.0;
   return (w: w.clamp(40.0, availW).toDouble(), h: h.clamp(28.0, availH).toDouble(), bleed: false);
 }
 
-enum Cat { favorites, soon, shows, restaurants, facilities }
+enum Cat { favorites, soon, shows, restaurants, facilities, calm }
 
 const pills = [
   (key: Cat.favorites, label: 'Favourites', emoji: '♡'),
@@ -86,7 +86,21 @@ const pills = [
   (key: Cat.shows, label: 'Shows', emoji: '🎭'),
   (key: Cat.restaurants, label: 'Restaurants', emoji: '🍴'),
   (key: Cat.facilities, label: 'Facilities', emoji: '🚻'),
+  (key: Cat.calm, label: 'Calm', emoji: '🌿'),
 ];
+
+/// The sensory map (the Calm layer): how each attraction is marked by how intense it is.
+const sensoryMarks = {
+  'calm': (emoji: '🌿', color: 0xFF2E8B57, label: 'Calm'),
+  'lively': (emoji: '🎶', color: 0xFFE2A53B, label: 'Lively'),
+  'loud': (emoji: '🔊', color: 0xFFD1382E, label: 'Loud moments'),
+};
+
+/// The words under a sensory pin: how intense it is, and when its loud moments come.
+String sensorySubtitle(String level, String? loudMoments) {
+  final label = sensoryMarks[level]?.label ?? level;
+  return loudMoments == null || loudMoments.isEmpty ? label : '$label: $loudMoments';
+}
 
 /// Facility POI types shown under the "Facilities" filter, with default markers.
 const facilityTypes = {
@@ -99,6 +113,7 @@ const facilityTypes = {
   'PICNIC': (emoji: '🧺', color: 0xFF2E8B57),
   'ENTRANCE': (emoji: '🚪', color: 0xFF22B365),
   'INFO': (emoji: 'ℹ️', color: 0xFF6D5DF6),
+  'QUIET_SPACE': (emoji: '🤫', color: 0xFF6D5DF6),
 };
 
 /// Short names for the facility chips shown while the Facilities layer is on.
@@ -112,6 +127,7 @@ const facilityLabels = {
   'PICNIC': 'Picnic',
   'ENTRANCE': 'Entrance',
   'INFO': 'Info',
+  'QUIET_SPACE': 'Quiet',
 };
 
 /// A kind of facility as the map shows it: its pin symbol and colour, its filter name, and whether it is shown.

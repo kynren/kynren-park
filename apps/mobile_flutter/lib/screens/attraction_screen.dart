@@ -8,8 +8,12 @@ import '../core/calendar.dart';
 import '../core/favorites.dart';
 import '../core/format.dart';
 import '../core/models.dart';
+import '../core/ratings.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../core/visit.dart';
+import '../ui/rating_sheet.dart';
+import '../ui/show_widgets.dart' show crowdNote, crowdColor;
 import '../ui/detail_kit.dart';
 import '../ui/tap.dart';
 
@@ -48,6 +52,12 @@ class _AttractionScreenState extends State<AttractionScreen> {
       ..sort((a, b) => DateTime.parse(a.startTime).compareTo(DateTime.parse(b.startTime)));
     final images = attraction.images.isNotEmpty ? attraction.images : (attraction.heroImage != null ? [attraction.heroImage!] : <String>[]);
     final favorite = favs.ids.contains(attraction.id);
+    final ratings = context.watch<RatingsState>();
+    final isToday = sync.date == ukTodayStr();
+    // A show can be rated once one of today's times has started.
+    final canRate = isToday && sessions.any((s) => s.status != 'CANCELLED' && !sessionStart(s).isAfter(ukNow()));
+    final rated = ratings.isDone('attraction', attraction.id);
+    final sensory = sensoryTag(attraction.sensoryLevel);
 
     final access = <(String, String)>[
       if (attraction.wheelchairAccessible) ('♿', 'Step-free access'),
@@ -90,6 +100,8 @@ class _AttractionScreenState extends State<AttractionScreen> {
             TagChip(icon: '🎭', label: attraction.category.replaceAll('_', ' ').toLowerCase()),
             TagChip(icon: '⏱️', label: '${attraction.durationMins} min'),
             for (final a in access) TagChip(icon: a.$1, label: a.$2),
+            if (sensory != null) TagChip(icon: sensory.$1, label: sensory.$2),
+            if (attraction.covered) const TagChip(icon: '☂️', label: 'Under cover'),
           ]),
         ),
         Padding(
@@ -106,10 +118,19 @@ class _AttractionScreenState extends State<AttractionScreen> {
             ActionPill(icon: Icons.check_rounded, label: _seen ? 'Seen it' : 'I did it', onTap: markSeen),
           ]),
         ),
-        if (attraction.category == 'EVENING_SHOW')
+        if (attraction.category == 'EVENING_SHOW' || canRate)
           Padding(
             padding: const EdgeInsets.only(top: 10),
-            child: Row(children: [ActionPill(icon: Icons.nights_stay_outlined, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}'))]),
+            child: Row(children: [
+              if (attraction.category == 'EVENING_SHOW') ActionPill(icon: Icons.nights_stay_outlined, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
+              if (attraction.category == 'EVENING_SHOW' && canRate) const SizedBox(width: 10),
+              if (canRate)
+                ActionPill(
+                  icon: rated ? Icons.star_rounded : Icons.star_border_rounded,
+                  label: rated ? 'Rated, thank you' : 'Rate it',
+                  onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: 'How was ${attraction.name}?'),
+                ),
+            ]),
           ),
         const SectionLabel('Schedules'),
         Transform.translate(offset: const Offset(0, -4), child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(sessions.isEmpty ? dateLong : '$dateLong  ·  tap a time to add it to your calendar', style: TextStyle(color: c.sub, fontSize: 12.5)))),
@@ -132,6 +153,9 @@ class _AttractionScreenState extends State<AttractionScreen> {
                     if (s.status != 'SCHEDULED') ...[
                       const SizedBox(width: 6),
                       Container(width: 8, height: 8, decoration: BoxDecoration(color: statusColor[s.status], shape: BoxShape.circle)),
+                    ] else if (crowdNote(s) case final note?) ...[
+                      const SizedBox(width: 6),
+                      Text(note, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: crowdColor(s.crowd))),
                     ],
                     if (s.status != 'CANCELLED') ...[
                       const SizedBox(width: 8),
@@ -165,9 +189,19 @@ class _AttractionScreenState extends State<AttractionScreen> {
                 const Muted('No specific accessibility features listed.'),
               if (attraction.sensoryNotes != null)
                 Padding(padding: const EdgeInsets.only(top: 4), child: Text('Sensory: ${attraction.sensoryNotes}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+              if (attraction.loudMoments != null)
+                Padding(padding: const EdgeInsets.only(top: 4), child: Text('🔊 Loud moments: ${attraction.loudMoments}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
             ]),
           ),
       ],
     );
   }
 }
+
+/// How intense a show is, as a tag: calm, lively or loud. Null when the park has not said.
+(String, String)? sensoryTag(String? level) => switch (level) {
+      'calm' => ('🌿', 'Calm'),
+      'lively' => ('🎶', 'Lively'),
+      'loud' => ('🔊', 'Loud moments'),
+      _ => null,
+    };

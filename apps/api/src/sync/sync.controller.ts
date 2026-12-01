@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { Public } from '../common/decorators.js';
 import { resolveHomeScreen } from '../admin/home-screen.util.js';
 import { ScheduleService } from '../schedule/schedule.service.js';
+import { GuestService } from '../guest/guest.service.js';
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -17,6 +18,7 @@ export class SyncController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly schedule: ScheduleService,
+    private readonly guest: GuestService,
   ) {}
 
   /**
@@ -99,9 +101,11 @@ export class SyncController {
       ]),
     );
 
+    // The help line and the passport (its stamps carry only a hash of their codes).
+    const { guest, passport } = await this.guest.forBundle();
+
     const payload = {
       date: day,
-      generatedAt: new Date().toISOString(),
       attractions,
       pois,
       facilityCategories,
@@ -119,10 +123,14 @@ export class SyncController {
       branding,
       home,
       images,
+      guest,
+      passport,
     };
 
-    const body = JSON.stringify(payload);
-    const etag = `"${createHash('sha1').update(body).digest('hex')}"`;
+    // The tag is taken from the content alone: with the time it was made in it, every request looked changed and the
+    // cheap "nothing new" answer (304) never happened.
+    const etag = `"${createHash('sha1').update(JSON.stringify(payload)).digest('hex')}"`;
+    const body = JSON.stringify({ ...payload, generatedAt: new Date().toISOString() });
 
     if (req.headers['if-none-match'] === etag) {
       res.status(304).end();

@@ -183,8 +183,14 @@ class SyncState extends ChangeNotifier with SafeNotify {
     if (b == null) return;
     final next = [
       for (final s in b.sessions)
-        s.id == e['id']
-            ? s.patched(status: e['status'] as String, revisedStart: e['revisedStart'] as String?, note: e['note'] as String?)
+        sessionMatchesEvent(s, e)
+            ? s.patched(
+                id: e['id'] as String?,
+                status: e['status'] as String,
+                revisedStart: e['revisedStart'] as String?,
+                note: e['note'] as String?,
+                crowd: e['crowd'] as String?,
+              )
             : s,
     ];
     bundle = b.withSessions(next);
@@ -201,4 +207,15 @@ class SyncState extends ChangeNotifier with SafeNotify {
     _socket?.dispose();
     super.dispose();
   }
+}
+
+/// Whether a live change is for [s]. A show nobody had touched yet is held under its weekly-slot id (`<slot>:<date>`)
+/// until the next refresh, while the change comes under the real id staff just gave it, so the show and its start time
+/// are matched too.
+bool sessionMatchesEvent(Session s, Map e) {
+  if (s.id == e['id']) return true;
+  final start = e['startTime'];
+  if (start is! String) return false;
+  final a = DateTime.tryParse(start), b = DateTime.tryParse(s.startTime);
+  return s.attractionId == e['attractionId'] && a != null && b != null && a.isAtSameMomentAs(b);
 }

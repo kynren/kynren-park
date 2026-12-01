@@ -15,6 +15,9 @@ import '../screens/programme_screen.dart';
 import '../screens/restaurant_screen.dart';
 import '../screens/saved_screens.dart';
 import '../screens/scan_screen.dart';
+import '../screens/help_screen.dart';
+import '../screens/passport_screen.dart';
+import '../screens/group_screen.dart';
 import '../screens/search_screen.dart';
 import '../screens/settings_screen.dart';
 import '../screens/shop_facility_screens.dart';
@@ -73,6 +76,9 @@ final router = GoRouter(
     GoRoute(path: '/favorites', builder: (_, _) => const FavoritesScreen()),
     GoRoute(path: '/seen', builder: (_, _) => const SeenScreen()),
     GoRoute(path: '/scan', builder: (_, _) => const ScanScreen()),
+    GoRoute(path: '/help', builder: (_, _) => const HelpScreen()),
+    GoRoute(path: '/passport', builder: (_, _) => const PassportScreen()),
+    GoRoute(path: '/group', builder: (_, state) => GroupScreen(join: state.uri.queryParameters['join'])),
     GoRoute(path: '/facility/:id', builder: (_, state) => FacilityScreen(id: state.pathParameters['id']!)),
   ],
 );

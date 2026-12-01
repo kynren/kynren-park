@@ -191,6 +191,11 @@ model Attraction {
   hasCaptioning        Boolean            @default(false)
   hasBSL               Boolean            @default(false)
   sensoryNotes         String?
+  // For guests who need a calmer day: how intense it is (calm | lively | loud) and when the loud moments come.
+  sensoryLevel         String?
+  loudMoments          String?
+  // Under cover or indoors, so it still works in the rain (weather tips).
+  covered              Boolean            @default(false)
   minAge               Int?
   // Location on the park map.
   poi                  PointOfInterest?   @relation(fields: [poiId], references: [id])
@@ -217,6 +222,9 @@ model ShowSession {
   revisedStart   DateTime?
   note           String?
   capacity       Int?
+  // How full it is, as staff on the gate see it: gates-open | filling | few-left (FULL is a status of its own). Null = nothing said.
+  crowd          String?
+  crowdAt        DateTime?
   itineraryItems ItineraryItem[]
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -605,6 +613,8 @@ model ItineraryItem {
   // scheduler (apps/api/src/itinerary/itinerary-reminders.service.ts) never
   // double-sends across its periodic runs.
   reminderSentAt DateTime?
+  // Set once the "heading home" push after the evening show has been sent.
+  homeSentAt     DateTime?
 
   @@unique([itineraryId, showSessionId])
   @@index([itineraryId])
@@ -893,4 +903,55 @@ model ContentSnapshot {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// A stamp in the Storied Lands passport: a code on a poster somewhere in the park that guests scan with the app.
+// Collecting them all earns the reward staff set (AppSetting passport.reward). Guests' progress stays on their phone.
+model PassportStamp {
+  id        String   @id @default(cuid())
+  code      String   @unique // what the poster's QR holds (kynren://stamp/<code>); random, so it cannot be guessed
+  name      String
+  clue      String? // a hint to find it
+  emoji     String   @default("⭐")
+  poiId     String? // where it is, to show on the map once found
+  sortOrder Int      @default(0)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// A plan a group shares by code: the show times they picked for one day and where they meet. Anyone with the code can
+// see and change it; it holds no names or accounts, and is deleted a day after its date.
+model GroupPlan {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String?
+  date       String // YYYY-MM-DD, park time
+  sessionIds String[] @default([])
+  meetLat    Float?
+  meetLng    Float?
+  meetNote   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([date])
+}
+
+// A guest's rating of a show, a restaurant or their whole visit. Staff see these; guests do not. Not tied to an account:
+// `deviceKey` is a hash of a random number the app keeps, so one phone has one rating per thing per day.
+model Rating {
+  id        String   @id @default(cuid())
+  kind      String // attraction | restaurant | visit
+  targetId  String   @default("") // the attraction or restaurant id; empty for a visit
+  date      String // YYYY-MM-DD the visit was on
+  deviceKey String
+  stars     Int
+  comment   String?
+  recommend Boolean? // visit survey: would they recommend the park
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([deviceKey, kind, targetId, date])
+  @@index([kind, targetId])
+  @@index([date])
 }

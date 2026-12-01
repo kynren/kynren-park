@@ -6,6 +6,7 @@ import { api, API_URL } from '../../../lib/api';
 import { confirmDelete, promptText } from '../../../lib/confirm';
 import { REALTIME_EVENTS, type SessionUpdatedEvent } from '@kynren/shared';
 import { todayUk } from '../../../lib/dates';
+import { sameShow } from '../../../lib/schedule';
 
 interface Session {
   id: string;
@@ -14,8 +15,20 @@ interface Session {
   status: string;
   revisedStart: string | null;
   note: string | null;
+  crowd?: string | null;
+  crowdAt?: string | null;
+  attractionId?: string;
   attraction: { id: string; name: string; category: string };
 }
+
+/** How full a show is, as the gate sees it. Guests see it on the show at once; nobody is sent a notification. */
+const CROWD = [
+  { key: 'gates-open', label: 'Gates open' },
+  { key: 'filling', label: 'Filling up' },
+  { key: 'few-left', label: 'Few seats left' },
+] as const;
+const crowdLabel = (k?: string | null) => CROWD.find((c) => c.key === k)?.label ?? null;
+
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
@@ -47,7 +60,7 @@ export default function SchedulePage() {
     socket.on(REALTIME_EVENTS.sessionUpdated, (e: SessionUpdatedEvent) => {
       setSessions((prev) =>
         prev.map((s) =>
-          s.id === e.id ? { ...s, status: e.status, revisedStart: e.revisedStart, note: e.note } : s,
+          sameShow(s, e) ? { ...s, id: e.id, status: e.status, revisedStart: e.revisedStart, note: e.note, crowd: e.crowd ?? null, crowdAt: e.crowdAt ?? null } : s,
         ),
       );
     });
@@ -79,12 +92,18 @@ export default function SchedulePage() {
     }).catch(() => load(date));
   }
 
+  async function setCrowd(session: Session, crowd: string | null) {
+    setSessions((prev) => prev.map((s) => (s.id === session.id ? { ...s, crowd } : s)));
+    await api(`/schedule/${session.id}/crowd`, { method: 'PATCH', body: JSON.stringify({ crowd }) }).catch(() => load(date));
+  }
+
   return (
     <div>
       <h1>Live Schedule Board</h1>
       <p className="subtitle">
         Change a show’s status and every visitor’s app updates instantly — with a push notification
-        to guests who have it in their plan.
+        to guests who have it in their plan. “Gates open”, “Filling up” and “Few seats left” show on the show in the app,
+        without a notification.
       </p>
 
       <div className="toolbar">
@@ -108,9 +127,18 @@ export default function SchedulePage() {
               <div className="name">{s.attraction.name}</div>
               <div className="cat">{s.attraction.category.toLowerCase().replace('_', ' ')}</div>
               {s.note && <div className="hint">{s.note}</div>}
+              {s.status !== 'CANCELLED' && s.status !== 'FULL' && (
+                <div className="crowdrow" role="group" aria-label={`How full is ${s.attraction.name}`}>
+                  <span className="cat">Guests see:</span>
+                  {CROWD.map((c) => (
+                    <button key={c.key} className={`crowdbtn ${s.crowd === c.key ? 'on' : ''}`} aria-pressed={s.crowd === c.key} onClick={() => setCrowd(s, s.crowd === c.key ? null : c.key)}>{c.label}</button>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="actions">
               <span className={`badge ${s.status}`}>{s.status}</span>
+              {crowdLabel(s.crowd) && s.status !== 'CANCELLED' && s.status !== 'FULL' && <span className="pillbadge on">{crowdLabel(s.crowd)}</span>}
               <button className="act" onClick={() => setStatus(s, 'SCHEDULED')}>On time</button>
               <button className="act" onClick={() => setStatus(s, 'DELAYED')}>Delay</button>
               <button className="act" onClick={() => setStatus(s, 'FULL')}>Full</button>

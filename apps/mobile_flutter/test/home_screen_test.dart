@@ -3,6 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:storiedlands/core/auth.dart';
 import 'package:storiedlands/core/favorites.dart';
+import 'package:storiedlands/core/location.dart';
+import 'package:storiedlands/core/my_day.dart';
+import 'package:storiedlands/core/passport.dart';
+import 'package:storiedlands/core/ratings.dart';
+import 'package:storiedlands/core/tickets.dart';
 import 'package:storiedlands/core/models.dart';
 import 'package:storiedlands/core/preferences.dart';
 import 'package:storiedlands/core/sync.dart';
@@ -45,6 +50,12 @@ void main() {
           ChangeNotifierProvider(create: (_) => AuthState()),
           ChangeNotifierProvider(create: (_) => FavoritesState()),
           ChangeNotifierProvider(create: (_) => PreferencesState()),
+          // the guest's day: picks, location, tickets, passport and ratings (Home's "today" panel reads them)
+          ChangeNotifierProvider(create: (_) => MyDayState()),
+          ChangeNotifierProvider(create: (_) => LocationState()),
+          ChangeNotifierProvider(create: (_) => TicketsState()),
+          ChangeNotifierProvider(create: (_) => PassportState()),
+          ChangeNotifierProvider(create: (_) => RatingsState()),
         ],
         child: MaterialApp(theme: buildTheme(false), home: const HomeScreen()),
       ),

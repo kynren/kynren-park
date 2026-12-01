@@ -3,6 +3,7 @@ import '../core/format.dart';
 import '../core/models.dart';
 import '../core/preferences.dart';
 import '../core/theme.dart';
+import '../core/visit.dart' show crowdLabel;
 import 'controls.dart';
 import 'cover.dart';
 import 'tap.dart';
@@ -10,6 +11,16 @@ import 'tap.dart';
 const timeBadge = Color(0xFFE8861A);
 
 Color _catColor(Session s) => categoryColor[s.attractionCategory] ?? Tokens.brand;
+
+/// The colour for how full a show is: green when the gates open, amber filling up, purple with few seats left.
+Color crowdColor(String? crowd) => switch (crowd) {
+      'few-left' => Tokens.full,
+      'filling' => Tokens.warn,
+      _ => Tokens.ok,
+    };
+
+/// "Filling up" and the like, said by staff on the gate; nothing for a show that is full, cancelled or delayed (those say so).
+String? crowdNote(Session s) => s.status == 'SCHEDULED' ? crowdLabel(s.crowd) : null;
 
 class _TimePill extends StatelessWidget {
   final String text;
@@ -57,6 +68,13 @@ class ShowRow extends StatelessWidget {
               decoration: BoxDecoration(color: statusColor[session.status] ?? c.sub, borderRadius: BorderRadius.circular(999)),
               child: Text(session.status, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
+          ] else if (crowdNote(session) case final note?) ...[
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
+              decoration: BoxDecoration(color: crowdColor(session.crowd), borderRadius: BorderRadius.circular(999)),
+              child: Text(note, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+            ),
           ],
           const SizedBox(width: 8),
           Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
@@ -94,6 +112,9 @@ class ShowCard extends StatelessWidget {
               if (live) ...[
                 const SizedBox(width: 8),
                 Text(session.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: statusColor[session.status])),
+              ] else if (crowdNote(session) case final note?) ...[
+                const SizedBox(width: 8),
+                Flexible(child: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: crowdColor(session.crowd)))),
               ],
             ]),
             const SizedBox(height: 5),

@@ -21,6 +21,7 @@ const OPERATIONS: { href: string; label: string; icon: string; perm?: string }[]
   { href: '/kitchen', label: 'Kitchen', icon: I.kitchen, perm: 'food' },
   { href: '/announcements', label: 'Announcements', icon: I.announcements, perm: 'announce' },
   { href: '/analytics', label: 'Analytics', icon: I.analytics, perm: 'analytics' },
+  { href: '/ratings', label: 'Guest ratings', icon: I.ratings, perm: 'analytics' },
 ];
 const CONTENT: { href: string; label: string; icon: string; perm?: string }[] = [
   { href: '/attractions', label: 'Attractions', icon: I.attractions, perm: 'content' },

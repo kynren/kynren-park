@@ -1,9 +1,9 @@
-import { Body, Controller, Get, Param, Patch, Query, UseGuards, UsePipes } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Param, Patch, Query, UseGuards, UsePipes } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { updateSessionStatusSchema } from '@kynren/shared';
 import type { UpdateSessionStatusInput } from '@kynren/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ScheduleService } from './schedule.service.js';
+import { CROWD_LEVELS, ScheduleService, type Crowd } from './schedule.service.js';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { Public, RequirePermission } from '../common/decorators.js';
 import { PermissionsGuard } from '../common/guards.js';
@@ -34,5 +34,18 @@ export class ScheduleController {
     @Body(new ZodValidationPipe(updateSessionStatusSchema)) body: UpdateSessionStatusInput,
   ) {
     return this.schedule.updateStatus(id, body);
+  }
+
+  /** Staff: how full a show is (gates-open, filling, few-left), or null to clear it. Shown to guests at once. */
+  @ApiBearerAuth()
+  @RequirePermission('schedule')
+  @UseGuards(PermissionsGuard)
+  @Patch(':id/crowd')
+  updateCrowd(@Param('id') id: string, @Body() body: { crowd?: string | null }) {
+    const crowd = body?.crowd ?? null;
+    if (crowd !== null && !(CROWD_LEVELS as readonly string[]).includes(crowd)) {
+      throw new BadRequestException(`crowd must be one of ${CROWD_LEVELS.join(', ')}, or null`);
+    }
+    return this.schedule.updateCrowd(id, crowd as Crowd | null);
   }
 }

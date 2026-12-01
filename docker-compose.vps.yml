@@ -82,6 +82,17 @@ services:
       # email with no live call. Off unless SMEETZ_ORDER_SYNC=on; SMEETZ_ENVIRONMENT is live or test (default: read off SMEETZ_API_URL).
       SMEETZ_ORDER_SYNC: ${SMEETZ_ORDER_SYNC:-off}
       SMEETZ_ENVIRONMENT: ${SMEETZ_ENVIRONMENT:-}
+      # Tickets in Apple Wallet / Google Wallet: off until these are set (see docs/WALLET.md). Keys and certificates go in
+      # .env on the server (base64 of the PEM), never in the repo.
+      APPLE_PASS_TYPE_ID: ${APPLE_PASS_TYPE_ID:-}
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      APPLE_PASS_CERT: ${APPLE_PASS_CERT:-}
+      APPLE_PASS_KEY: ${APPLE_PASS_KEY:-}
+      APPLE_PASS_KEY_PASSPHRASE: ${APPLE_PASS_KEY_PASSPHRASE:-}
+      APPLE_WWDR_CERT: ${APPLE_WWDR_CERT:-}
+      GOOGLE_WALLET_ISSUER_ID: ${GOOGLE_WALLET_ISSUER_ID:-}
+      GOOGLE_WALLET_SERVICE_ACCOUNT: ${GOOGLE_WALLET_SERVICE_ACCOUNT:-}
+      GOOGLE_WALLET_PRIVATE_KEY: ${GOOGLE_WALLET_PRIVATE_KEY:-}
       # The nightly full-database backup's status (file names, sizes and times only), shown in System -> Backups.
       BACKUP_STATUS_FILE: /backup-status/status.json
     volumes:

@@ -35,7 +35,7 @@ test('no guest or staff data is ever in a snapshot', () => {
   const names = CONTENT_TABLES.map((t) => t.name);
   for (const forbidden of ['User', 'StaffUser', 'RolePermission', 'Booking', 'Ticket', 'Order', 'OrderItem', 'Itinerary', 'ItineraryItem',
     'Favorite', 'AttractionSeen', 'Notification', 'PushToken', 'RefreshToken', 'EmailVerification', 'SmeetzLinkedOrder', 'SmeetzOrder',
-    'SmeetzOrderLine', 'SmeetzBuyer', 'ShowSession', 'Announcement', 'HealthCheck', 'MediaFile', 'ContentSnapshot']) {
+    'SmeetzOrderLine', 'SmeetzBuyer', 'ShowSession', 'Announcement', 'HealthCheck', 'MediaFile', 'ContentSnapshot', 'GroupPlan', 'Rating']) {
     assert.ok(!names.includes(forbidden), `${forbidden} must not be in a snapshot`);
   }
 });

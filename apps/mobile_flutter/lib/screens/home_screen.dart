@@ -9,6 +9,12 @@ import '../core/auth.dart';
 import '../core/favorites.dart';
 import '../core/eat_logic.dart';
 import '../core/format.dart';
+import '../core/location.dart';
+import '../core/my_day.dart';
+import '../core/parking.dart';
+import '../core/tickets.dart';
+import '../core/visit.dart';
+import '../screens/map/map_logic.dart' show walkMinsToPoi;
 import '../core/models.dart';
 import '../core/offline.dart';
 import '../core/preferences.dart';
@@ -28,6 +34,7 @@ import '../ui/status_bar.dart';
 import '../ui/screen.dart';
 import '../ui/show_widgets.dart';
 import '../ui/tap.dart';
+import '../ui/today_panel.dart';
 
 // Open-Meteo WMO weather codes, grouped to a small icon set.
 const _weatherIcon = {
@@ -55,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
   double _barOpacity = 0;
   Map<String, dynamic>? _weather;
   List<dynamic>? _shuttles;
+  ParkedSpot? _car;
   Timer? _tick;
 
   @override
@@ -72,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
     api('/shuttles').then((r) {
       if (mounted) setState(() => _shuttles = r as List<dynamic>?);
     }).catchError((_) {});
+    loadParkedSpot().then((s) => mounted && s != null ? setState(() => _car = s) : null);
   }
 
   @override
@@ -97,6 +106,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final reference = _reference(sync);
     final sessions = bundle?.sessions ?? const <Session>[];
+    final day = context.watch<MyDayState>();
+    final gps = context.watch<LocationState>().gps;
+    final tickets = context.watch<TicketsState>();
+    final isToday = sync.date == ukTodayStr();
+    final visiting = isToday && isVisitDay(tickets: [...tickets.booking, ...tickets.park], here: gps, today: ukTodayStr());
     final upcoming = (sessions.where((s) => DateTime.parse(s.endTime).isAfter(reference)).toList()..sort((a, b) => _start(a).compareTo(_start(b)))).take(6).toList();
     final alerts = sessions.where((s) => s.status == 'DELAYED' || s.status == 'CANCELLED').toList();
 
@@ -129,8 +143,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ? [...saved.where((s) => s.visible).map((s) => s.key), ..._newSections.where((k) => !saved.any((s) => s.key == k))]
         : _defaultSections;
     // Quick actions sit right under the search, and the next show right after the welcome, whatever layout admin saved.
-    final fullOrder = ['quick', for (final k in order) ...[k, if (k == 'welcome') ...['nextUp', 'rightNow']]];
-    if (!order.contains('welcome')) fullOrder.insertAll(1, ['nextUp', 'rightNow']);
+    final fullOrder = ['quick', for (final k in order) ...[k, if (k == 'welcome') ...['nextUp', 'rightNow', 'today']]];
+    if (!order.contains('welcome')) fullOrder.insertAll(1, ['nextUp', 'rightNow', 'today']);
     fullOrder.insert(1, 'offline');
     // Pictures for the promo cards come from the park's own content, so they stay current.
     String? firstImage(Iterable<String?> xs) => xs.firstWhere((x) => x != null && x.isNotEmpty, orElse: () => null);
@@ -169,6 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
             (label: 'Essentials', icon: Icons.wc_rounded, to: '/essentials', tab: false),
             (label: 'Shuttle', icon: Icons.directions_bus_rounded, to: '/shuttle', tab: false),
             (label: 'Access', icon: Icons.accessible_rounded, to: '/accessibility', tab: false),
+            (label: 'Help', icon: Icons.support_agent_rounded, to: '/help', tab: false),
           ];
           return Padding(
             padding: EdgeInsets.zero,
@@ -210,9 +225,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         case 'nextUp':
-          if (upcoming.isEmpty) return null;
-          final next = upcoming.first;
+          // The guest's own next pick when they have picked shows, else the next show of the day.
+          final mine = isToday ? nextPick(sessions, day.ids, ukNow()) : null;
+          if (mine == null && upcoming.isEmpty) return null;
+          final next = mine ?? upcoming.first;
           final startsIn = _start(next).difference(ukNow()).inMinutes;
+          final attraction = (bundle?.attractions ?? const <Attraction>[]).where((a) => a.id == next.attractionId).firstOrNull;
+          final leave = isToday ? leaveInfo(next, walkMinsToPoi(gps, attraction?.poiId, bundle?.pois ?? const []), ukNow()) : null;
+          final crowd = crowdLabel(next.crowd);
           final countdown = startsIn <= 0 ? 'On now' : startsIn < 60 ? '$startsIn min' : '${startsIn ~/ 60} h ${(startsIn % 60).toString().padLeft(2, '0')} min';
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
@@ -223,11 +243,34 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(22), border: context.isDark ? Border.all(color: c.line) : null),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(startsIn <= 0 ? 'HAPPENING NOW' : 'NEXT UP', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xB3FFFFFF))),
+                  Row(children: [
+                    Text(startsIn <= 0 ? 'HAPPENING NOW' : mine != null ? 'YOUR NEXT SHOW' : 'NEXT UP', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xB3FFFFFF))),
+                    if (crowd != null && next.status != 'FULL') ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+                        child: Text(crowd, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                      ),
+                    ],
+                  ]),
                   const SizedBox(height: 4),
                   Text(startsIn <= 0 ? next.attractionName : countdown, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
                   const SizedBox(height: 4),
                   Text(startsIn <= 0 ? 'Started at ${fmtTime(next.revisedStart ?? next.startTime)}' : '${next.attractionName} at ${fmtTime(next.revisedStart ?? next.startTime)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: Color(0xCCFFFFFF))),
+                  if (leave != null && startsIn > 0) ...[
+                    const SizedBox(height: 8),
+                    Row(children: [
+                      Icon(Icons.directions_walk_rounded, size: 18, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${leave.text} · ${leave.walk} min walk',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
+                        ),
+                      ),
+                    ]),
+                  ],
                   const SizedBox(height: 14),
                   KButton(user != null ? 'Show my tickets' : 'View the shows', full: true, onPressed: () => go(user != null ? '/tickets' : '/shows')),
                 ]),
@@ -247,6 +290,19 @@ class _HomeScreenState extends State<HomeScreen> {
               if (bus != null && open > 0) const SizedBox(width: 12),
               if (open > 0) Expanded(child: _NowTile(icon: Icons.storefront_rounded, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
             ]),
+          );
+        case 'today':
+          if (!isToday) return null;
+          return TodayPanel(
+            sessions: sessions,
+            attractions: bundle?.attractions ?? const [],
+            passport: bundle?.passport,
+            weather: _weather,
+            shuttles: _shuttles,
+            car: _car,
+            visiting: visiting,
+            now: ukNow(),
+            onCar: (s) => setState(() => _car = s),
           );
         case 'welcome':
           return Padding(

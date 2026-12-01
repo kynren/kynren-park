@@ -26,6 +26,7 @@ export const BUILT_IN_CATEGORIES: FacilityCategory[] = [
   { key: 'PICNIC', label: 'Picnic area', emoji: '🧺', color: '#2e8b57' },
   { key: 'ENTRANCE', label: 'Entrance', emoji: '🚪', color: '#22b365' },
   { key: 'INFO', label: 'Information', emoji: 'ℹ️', color: '#6d5df6' },
+  { key: 'QUIET_SPACE', label: 'Quiet space', emoji: '🤫', color: '#6d5df6' },
 ].map((c, i) => ({ ...c, sortOrder: i, visible: true, builtIn: true }));
 
 /** Pins that stand for an attraction or a restaurant rather than a facility. */

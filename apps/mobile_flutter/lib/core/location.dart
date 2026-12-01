@@ -34,7 +34,10 @@ class LocationState extends ChangeNotifier with SafeNotify {
   bool ready = false;
   LocationPermissionState permission = LocationPermissionState.unknown;
   StreamSubscription<Position>? _sub;
-  bool _reported = false;
+  /// Where and when presence was last sent: again at most every 5 minutes, and only after moving, so "leave now"
+  /// reminders can use a recent position (the API keeps it 6 hours at most).
+  Geo? _reportedAt;
+  DateTime? _reportedWhen;
   AuthUser? _user;
 
   Future<void> start() async {
@@ -94,14 +97,18 @@ class LocationState extends ChangeNotifier with SafeNotify {
   }
 
   void syncWith(AuthUser? user) {
+    if (user?.id != _user?.id) _reportedWhen = null; // a different guest: tell the API about them at once
     _user = user;
     _report();
   }
 
   void _report() {
-    if (_reported || gps == null || _user == null) return;
-    _reported = true;
-    api('/me/presence', method: 'POST', body: {'lat': gps!.lat, 'lng': gps!.lng}).catchError((_) => null);
+    final here = gps;
+    if (here == null || _user == null) return;
+    if (!presenceDue(_reportedAt, _reportedWhen, here, DateTime.now())) return;
+    _reportedAt = here;
+    _reportedWhen = DateTime.now();
+    api('/me/presence', method: 'POST', body: {'lat': here.lat, 'lng': here.lng}).catchError((_) => null);
   }
 
   @override
@@ -109,4 +116,11 @@ class LocationState extends ChangeNotifier with SafeNotify {
     _sub?.cancel();
     super.dispose();
   }
+}
+
+/// Whether to send presence again: the first time, then at most every 5 minutes and only after moving 30 metres.
+bool presenceDue(Geo? last, DateTime? when, Geo here, DateTime now) {
+  if (last == null || when == null) return true;
+  if (now.difference(when) < const Duration(minutes: 5)) return false;
+  return distMeters(last, here) >= 30;
 }

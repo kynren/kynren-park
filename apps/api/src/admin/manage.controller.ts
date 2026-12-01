@@ -33,6 +33,15 @@ function timeOn(d: string, hhmm: string) {
  * reads from the sync bundle (restaurants, shows, schedule sessions, map POIs).
  * ADMIN and CONTENT staff only.
  */
+/** How intense an attraction is for guests who need a calmer day; anything else is "not said". */
+export const SENSORY_LEVELS = ['calm', 'lively', 'loud'] as const;
+export function sensoryLevelOf(v: unknown): string | null {
+  return typeof v === 'string' && (SENSORY_LEVELS as readonly string[]).includes(v) ? v : null;
+}
+function textOrNull(v: unknown): string | null {
+  return typeof v === 'string' && v.trim() ? v.trim().slice(0, 500) : null;
+}
+
 @ApiTags('admin-manage')
 @ApiBearerAuth()
 @RequirePermission('content')
@@ -329,6 +338,9 @@ export class ManageController {
         hasCaptioning: b.hasCaptioning ?? false,
         hasBSL: b.hasBSL ?? false,
         sensoryNotes: b.sensoryNotes ?? null,
+        sensoryLevel: sensoryLevelOf(b.sensoryLevel),
+        loudMoments: textOrNull(b.loudMoments),
+        covered: b.covered === true,
         sortOrder: Number(b.sortOrder ?? 0),
         active: b.active ?? true,
         poiId: b.poiId || undefined,
@@ -346,6 +358,9 @@ export class ManageController {
     if (b.sortOrder !== undefined) data.sortOrder = Number(b.sortOrder);
     if (b.poiId !== undefined) data.poiId = b.poiId || null;
     if (Array.isArray(b.images)) data.images = b.images;
+    if (b.sensoryLevel !== undefined) data.sensoryLevel = sensoryLevelOf(b.sensoryLevel);
+    if (b.loudMoments !== undefined) data.loudMoments = textOrNull(b.loudMoments);
+    if (b.covered !== undefined) data.covered = b.covered === true;
     const before = 'heroImage' in data ? await this.prisma.attraction.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.attraction.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);
