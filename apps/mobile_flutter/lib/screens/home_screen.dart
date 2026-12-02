@@ -21,13 +21,11 @@ import '../core/preferences.dart';
 import '../core/right_now_logic.dart';
 import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
-import '../core/side_menu.dart';
 import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/cover.dart';
 import '../ui/hero_art.dart';
 import '../ui/kimage.dart';
-import '../ui/managed_image.dart';
 import '../ui/reveal.dart';
 import '../ui/skeleton.dart';
 import '../ui/status_bar.dart';
@@ -35,6 +33,7 @@ import '../ui/screen.dart';
 import '../ui/show_widgets.dart';
 import '../ui/tap.dart';
 import '../ui/today_panel.dart';
+import '../ui/top_bar.dart';
 
 // Open-Meteo WMO weather codes, grouped to a small icon set.
 const _weatherIcon = {
@@ -59,7 +58,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _scroll = ScrollController();
-  double _barOpacity = 0;
+  double _offset = 0; // scroll position (stops counting past where the top bar is solid), for the shared top bar
   Map<String, dynamic>? _weather;
   List<dynamic>? _shuttles;
   ParkedSpot? _car;
@@ -69,8 +68,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _scroll.addListener(() {
-      final o = ((_scroll.offset - 40) / 100).clamp(0.0, 1.0);
-      if (o != _barOpacity) setState(() => _barOpacity = o);
+      final o = _scroll.offset.clamp(0.0, 160.0);
+      if (o != _offset) setState(() => _offset = o);
     });
     // Re-check which sessions have finished once a minute, so a show drops off "Coming up" on its own.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
@@ -485,7 +484,6 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final bandHeight = top + 270;
-    final hasBarPicture = hasSlotImage(context, 'header.home');
 
     return StatusBarIcons(
       light: true,
@@ -533,60 +531,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          // The bar that stays at the top while the page scrolls; its green band fades in once the guest scrolls past the picture.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: top + 56,
-            child: Stack(children: [
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: _barOpacity,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
-                      child: Stack(fit: StackFit.expand, children: [
-                        const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Tokens.bandFrom, Tokens.bandTo]))),
-                        if (hasBarPicture) ...[
-                          const ManagedImage(slot: 'header.home', fadeColor: Tokens.bandTo),
-                          const ColoredBox(color: Color(0x52000000)),
-                        ],
-                      ]),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, top + 4, 20, 0),
-                child: Row(children: [
-                  if (sideMenuEnabled) _BarButton(icon: Icons.menu_rounded, size: 26, label: 'Open menu', onTap: () => go('/menu')),
-                  const Spacer(),
-                  _BarButton(icon: Icons.notifications_none_rounded, size: 24, label: 'Notifications', onTap: () => go('/notifications')),
-                ]),
-              ),
-            ]),
-          ),
+          // The same top bar every other screen has: round menu and bell buttons (with the unread count), and a plain navy
+          // band that fades in, with the screen's name, once the page scrolls under it.
+          KTopBar(title: 'Kynren', offset: _offset),
         ],
       ),
       ),
     );
   }
-}
-
-class _BarButton extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  final String label;
-  final VoidCallback onTap;
-  const _BarButton({required this.icon, required this.size, required this.label, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        width: 48,
-        height: 48,
-        child: Tap(onTap: onTap, label: label, child: Icon(icon, color: Colors.white, size: size)),
-      );
 }
 
 /// The hero: admin media (image, GIF or video) when set, otherwise the built-in illustration.

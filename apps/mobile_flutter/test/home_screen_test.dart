@@ -9,6 +9,7 @@ import 'package:storiedlands/core/passport.dart';
 import 'package:storiedlands/core/ratings.dart';
 import 'package:storiedlands/core/tickets.dart';
 import 'package:storiedlands/core/models.dart';
+import 'package:storiedlands/core/notifications.dart';
 import 'package:storiedlands/core/preferences.dart';
 import 'package:storiedlands/core/sync.dart';
 import 'package:storiedlands/core/theme.dart';
@@ -56,6 +57,7 @@ void main() {
           ChangeNotifierProvider(create: (_) => TicketsState()),
           ChangeNotifierProvider(create: (_) => PassportState()),
           ChangeNotifierProvider(create: (_) => RatingsState()),
+          ChangeNotifierProvider(create: (_) => UnreadNotifications()),
         ],
         child: MaterialApp(theme: buildTheme(false), home: const HomeScreen()),
       ),

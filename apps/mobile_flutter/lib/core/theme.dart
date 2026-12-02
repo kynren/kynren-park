@@ -25,8 +25,10 @@ class Tokens {
   static const radiusCard = 22.0;
   static const radiusField = 14.0;
 
-  /// The typeface for everything: headings are just heavier weights of it.
-  static const display = 'Jakarta';
+  /// The typeface for everything: headings are just heavier weights of it. null = the phone's own font (Roboto on
+  /// Android, San Francisco on iPhone), the same as the Asset Register phone app. The bundled Plus Jakarta Sans files
+  /// stay in pubspec.yaml on purpose: changing the asset list would stop a Shorebird patch from applying.
+  static const String? display = null;
 }
 
 /// Colours for one screen theme; screens read these instead of keeping a palette of their own.
