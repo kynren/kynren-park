@@ -793,3 +793,10 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 
 /* Shows page: the "overlapping show" switch under a show's name */
 .tt-overlap { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); gap: 6px; }
+
+/* Program Schedule: a show whose time runs into another, with neither marked as overlapping */
+.tag-clash { display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: #8a5a00; background: rgba(226, 165, 59, 0.18); }
+[data-theme="dark"] .tag-clash { color: #f1c56d; }
+/* times, status and the tick box keep to one line; on a narrow window the table scrolls sideways instead */
+.progwrap { overflow-x: auto; }
+.progtable th:not(:first-child), .progtable td:not(:first-child) { white-space: nowrap; }

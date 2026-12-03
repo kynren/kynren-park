@@ -4,18 +4,21 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, friendlyError } from '../lib/api';
 import { confirmDelete } from '../lib/confirm';
 import { todayUk } from '../lib/dates';
-import { dayName, longDate, type ShowTime } from '../lib/programme';
+import { clashesWith, dayName, longDate, type ShowTime } from '../lib/programme';
+import type { Shows } from '../lib/useShows';
 import { Drawer } from './Drawer';
+import { OverlapField } from './OverlapField';
 import { ProgrammeTable } from './ProgrammeTable';
 import { ShowTimeFields, type ShowTimeForm } from './ShowTimeFields';
 
 interface Summary { date: string; label: string | null; shows: number }
 interface Day { date: string; special: boolean; label: string | null; slots: ShowTime[] }
-type Form = ShowTimeForm & { id?: string };
+type Form = ShowTimeForm & { id?: string; overlap?: boolean };
 const weekdayOf = (ymd: string) => dayName(new Date(`${ymd}T00:00:00.000Z`).getUTCDay());
 
 /** Single dates with shows and times of their own, used instead of the weekly programme. */
-export function SpecialDates({ attractions }: { attractions: { id: string; name: string }[] }) {
+export function SpecialDates({ shows }: { shows: Shows }) {
+  const attractions = shows.shows;
   const [list, setList] = useState<Summary[]>([]);
   const [date, setDate] = useState(todayUk);
   const [day, setDay] = useState<Day | null>(null);
@@ -46,6 +49,10 @@ export function SpecialDates({ attractions }: { attractions: { id: string; name:
     if (!form) return;
     if (!form.attractionId) { setError('Pick a show.'); return; }
     const body = JSON.stringify({ attractionId: form.attractionId, start: form.start, end: form.end, status: form.status });
+    if (form.overlap !== undefined && form.overlap !== shows.overlaps(form.attractionId) && !(await shows.setOverlap(form.attractionId, form.overlap))) {
+      setError('Could not save the overlapping setting.');
+      return;
+    }
     const ok = await run(() => api(form.id ? `/admin/special-day-slots/${form.id}` : `/admin/special-days/${date}/slots`, { method: form.id ? 'PATCH' : 'POST', body }));
     if (ok) setForm(null);
   }
@@ -61,6 +68,10 @@ export function SpecialDates({ attractions }: { attractions: { id: string; name:
   }
 
   const upcoming = list.filter((d) => d.date >= todayUk());
+  const formOverlap = form ? form.overlap ?? shows.overlaps(form.attractionId) : false;
+  const clashes = form && !formOverlap
+    ? clashesWith((day?.slots ?? []).filter((s) => s.id !== form.id), form, (id) => id !== form.attractionId && shows.overlaps(id)).map((c) => ({ name: c.attraction.name, start: c.start, end: c.end }))
+    : [];
 
   return (
     <div>
@@ -74,6 +85,7 @@ export function SpecialDates({ attractions }: { attractions: { id: string; name:
         ))}
       </div>
       {error && !form && <div className="error">{error}</div>}
+      {shows.error && !form && <div className="error">{shows.error}</div>}
 
       {day && !day.special && (
         <div className="editcard">
@@ -99,7 +111,7 @@ export function SpecialDates({ attractions }: { attractions: { id: string; name:
               <button className="primary" onClick={() => { setForm({ attractionId: attractions[0]?.id ?? '', start: '11:00', end: '11:30', status: 'SCHEDULED' }); setError(''); }}>+ Add show</button>
             </div>
           </div>
-          <ProgrammeTable rows={day.slots} empty="No shows on this date. Guests see an empty programme." onRemove={remove}
+          <ProgrammeTable rows={day.slots} shows={shows} empty="No shows on this date. Guests see an empty programme." onRemove={remove}
             onEdit={(s) => { setForm({ id: s.id, attractionId: s.attraction.id, start: s.start, end: s.end, status: s.status }); setError(''); }} />
         </>
       )}
@@ -108,7 +120,8 @@ export function SpecialDates({ attractions }: { attractions: { id: string; name:
         <Drawer onClose={() => setForm(null)} width={520}>
           <h2>{form.id ? 'Edit show' : 'Add show'} · {longDate(date)}</h2>
           <div className="form-grid">
-            <ShowTimeFields form={form} attractions={attractions} lockShow={!!form.id} onChange={(patch) => setForm({ ...form, ...patch })} />
+            <ShowTimeFields form={form} attractions={attractions} lockShow={!!form.id} onChange={(patch) => setForm({ ...form, ...patch, ...(patch.attractionId ? { overlap: undefined } : {}) })} />
+            <OverlapField checked={formOverlap} clashes={clashes} onChange={(overlap) => setForm({ ...form, overlap })} />
           </div>
           <p className="hint">Only this date changes.</p>
           {error && <div className="error">{error}</div>}

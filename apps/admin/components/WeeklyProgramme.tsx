@@ -3,17 +3,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api, friendlyError } from '../lib/api';
 import { confirmDelete } from '../lib/confirm';
-import { dayName, daysWith, listDays, repeatedIds, WEEKDAYS, type WeeklyTime } from '../lib/programme';
+import { clashesWith, dayName, daysWith, listDays, repeatedIds, WEEKDAYS, type WeeklyTime } from '../lib/programme';
+import type { Shows } from '../lib/useShows';
 import { DayChips } from './DayChips';
 import { Drawer } from './Drawer';
+import { OverlapField } from './OverlapField';
 import { ProgrammeTable } from './ProgrammeTable';
 import { ShowTimeFields, type ShowTimeForm } from './ShowTimeFields';
 
-type Form = ShowTimeForm & { id?: string; days: number[]; was: number[] };
+/** `overlap` is set only once staff touch the box; until then the show's own setting is shown. */
+type Form = ShowTimeForm & { id?: string; days: number[]; was: number[]; overlap?: boolean };
 const EMPTY: ShowTimeForm = { attractionId: '', start: '11:00', end: '11:30', status: 'SCHEDULED' };
 
 /** The pattern that repeats every week: shows by day of the week. */
-export function WeeklyProgramme({ attractions }: { attractions: { id: string; name: string }[] }) {
+export function WeeklyProgramme({ shows }: { shows: Shows }) {
+  const attractions = shows.shows;
   const [weekly, setWeekly] = useState<WeeklyTime[]>([]);
   const [dow, setDow] = useState<number>(() => new Date().getDay());
   const [form, setForm] = useState<Form | null>(null);
@@ -54,6 +58,10 @@ export function WeeklyProgramme({ attractions }: { attractions: { id: string; na
     if (!form.attractionId) { setError('Pick a show.'); return; }
     if (form.days.length === 0) { setError('Pick at least one day of the week.'); return; }
     const body = JSON.stringify({ attractionId: form.attractionId, days: form.days, start: form.start, end: form.end, status: form.status });
+    if (form.overlap !== undefined && form.overlap !== shows.overlaps(form.attractionId) && !(await shows.setOverlap(form.attractionId, form.overlap))) {
+      setError('Could not save the overlapping setting.');
+      return;
+    }
     const ok = await run(async () => {
       const r = await api<{ created: number; updated: number; removed?: number }>(form.id ? `/admin/weekly-sessions/${form.id}` : '/admin/weekly-sessions', { method: form.id ? 'PATCH' : 'POST', body });
       const parts = [r.created ? `added on ${r.created} day${r.created === 1 ? '' : 's'}` : '', r.updated ? `updated on ${r.updated}` : '', r.removed ? `removed from ${r.removed}` : ''].filter(Boolean);
@@ -86,6 +94,19 @@ export function WeeklyProgramme({ attractions }: { attractions: { id: string; na
   }
 
   const leaving = form?.id ? form.was.filter((d) => !form.days.includes(d)) : [];
+  const formOverlap = form ? form.overlap ?? shows.overlaps(form.attractionId) : false;
+  // other shows the times being saved run into, on any of the ticked days, each named once with its days
+  const clashes = new Map<string, { name: string; start: string; end: string; days: number[] }>();
+  if (form && !formOverlap) {
+    for (const day of form.days) {
+      for (const c of clashesWith(weekly.filter((w) => w.dayOfWeek === day), form, (id) => id !== form.attractionId && shows.overlaps(id))) {
+        const k = `${c.attraction.id} ${c.start} ${c.end}`;
+        const entry = clashes.get(k) ?? { name: c.attraction.name, start: c.start, end: c.end, days: [] };
+        if (!entry.days.includes(day)) entry.days.push(day);
+        clashes.set(k, entry);
+      }
+    }
+  }
 
   return (
     <div>
@@ -106,6 +127,7 @@ export function WeeklyProgramme({ attractions }: { attractions: { id: string; na
         </div>
       </div>
       {error && !form && !copyTo && <div className="error">{error}</div>}
+      {shows.error && !form && <div className="error">{shows.error}</div>}
       {note && <div className="hint" role="status" style={{ marginBottom: 10 }}>{note}</div>}
       {repeatsAll > 0 && (
         <div className="error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -114,16 +136,17 @@ export function WeeklyProgramme({ attractions }: { attractions: { id: string; na
         </div>
       )}
 
-      <ProgrammeTable rows={rows} repeated={repeated} empty={`No sessions on ${dayName(dow)} yet.`} onEdit={openEdit} onRemove={remove} />
+      <ProgrammeTable rows={rows} repeated={repeated} shows={shows} empty={`No sessions on ${dayName(dow)} yet.`} onEdit={openEdit} onRemove={remove} />
 
       {form && (
         <Drawer onClose={() => setForm(null)} width={520}>
           <h2>{form.id ? 'Edit session' : 'Add session'}</h2>
           <div className="form-grid">
-            <ShowTimeFields form={form} attractions={attractions} lockShow={!!form.id} onChange={(patch) => setForm({ ...form, ...patch })} />
+            <ShowTimeFields form={form} attractions={attractions} lockShow={!!form.id} onChange={(patch) => setForm({ ...form, ...patch, ...(patch.attractionId ? { overlap: undefined } : {}) })} />
             <div className="form-row full"><label>Days of the week</label>
               <DayChips days={form.days} onChange={(days) => setForm({ ...form, days })} />
             </div>
+            <OverlapField checked={formOverlap} clashes={[...clashes.values()]} onChange={(overlap) => setForm({ ...form, overlap })} />
           </div>
           <p className="hint">
             {form.id

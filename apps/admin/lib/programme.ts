@@ -26,6 +26,18 @@ export function daysWith(weekly: WeeklyTime[], attractionId: string, start: stri
   return WEEKDAYS.map(([d]) => d).filter((d) => weekly.some((w) => w.dayOfWeek === d && w.attraction.id === attractionId && w.start === start));
 }
 
+export interface Show { id: string; name: string; canOverlap?: boolean }
+export interface TimeSpan { attraction: { id: string; name: string }; start: string; end: string }
+
+/**
+ * The other shows that run at the same time as this one, where neither is marked as overlapping: guests picking both
+ * are warned of a clash.
+ */
+export function clashesWith<T extends TimeSpan>(rows: T[], time: { attractionId: string; start: string; end: string }, overlaps: (attractionId: string) => boolean): T[] {
+  if (overlaps(time.attractionId)) return [];
+  return rows.filter((r) => r.attraction.id !== time.attractionId && !overlaps(r.attraction.id) && r.start < time.end && time.start < r.end);
+}
+
 /** "Monday, Tuesday and Friday". */
 export function listDays(days: number[]): string {
   const names = WEEKDAYS.filter(([d]) => days.includes(d)).map(([, n]) => n);

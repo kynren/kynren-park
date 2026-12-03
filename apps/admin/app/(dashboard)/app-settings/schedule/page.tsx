@@ -1,14 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { api } from '../../../../lib/api';
+import { useState } from 'react';
+import { useShows } from '../../../../lib/useShows';
 import { SpecialDates } from '../../../../components/SpecialDates';
 import { WeeklyProgramme } from '../../../../components/WeeklyProgramme';
 
 export default function ScheduleAdmin() {
-  const [attractions, setAttractions] = useState<{ id: string; name: string }[]>([]);
+  const shows = useShows();
   const [tab, setTab] = useState<'weekly' | 'dates'>('weekly');
-  useEffect(() => { api<{ id: string; name: string }[]>('/admin/attractions').then(setAttractions).catch(() => undefined); }, []);
 
   return (
     <div>
@@ -23,7 +22,7 @@ export default function ScheduleAdmin() {
           <button key={key} role="tab" aria-selected={tab === key} className={`systab ${tab === key ? 'active' : ''}`} onClick={() => setTab(key)}>{label}</button>
         ))}
       </div>
-      {tab === 'weekly' ? <WeeklyProgramme attractions={attractions} /> : <SpecialDates attractions={attractions} />}
+      {tab === 'weekly' ? <WeeklyProgramme shows={shows} /> : <SpecialDates shows={shows} />}
     </div>
   );
 }
