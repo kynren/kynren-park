@@ -64,8 +64,13 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
+    // with a show still to come, it leads the page; the welcome follows further down
+    expect(find.text('NEXT UP'), findsOneWidget);
+    expect(find.text('Coming up'), findsOneWidget);
+    expect(find.textContaining('Land of the Vikings'), findsWidgets);
+    expect(find.text('Welcome'), findsNothing);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Welcome'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Land of the Vikings'), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Land of the Vikings'), findsWidgets);
   });
 }

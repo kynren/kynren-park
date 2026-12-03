@@ -17,6 +17,7 @@ import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/cover.dart';
+import '../ui/thumb_row.dart';
 import '../ui/reveal.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
@@ -261,29 +262,21 @@ class _SearchScreenState extends State<SearchScreen> {
           const Padding(padding: EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Browse the park')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: GridView.count(
-              crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 1.0,
-              shrinkWrap: true,
-              padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              children: [
-                for (final t in tiles)
-                  Tap(
-                    onTap: () => setState(() => _chosen = t.kind.name),
-                    scaleTo: 1.04,
+            child: Column(children: [
+              for (final t in tiles)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: ThumbRow(
+                    title: _tileTitle[t.kind]!,
+                    text: '${t.count} ${t.count == 1 ? 'place' : 'places'}',
+                    image: t.image,
+                    color: _kindColor[t.kind]!,
+                    icon: _kindIcon[t.kind]!,
                     label: '${_kindTitle[t.kind]}, ${t.count}',
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Cover(image: t.image, color: _kindColor[t.kind]!, icon: _kindIcon[t.kind]!, height: 112, radius: 18),
-                      const SizedBox(height: 8),
-                      Text(_tileTitle[t.kind]!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w700, color: c.text)),
-                      Text('${t.count} ${t.count == 1 ? 'place' : 'places'}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.sub)),
-                    ]),
+                    onTap: () => setState(() => _chosen = t.kind.name),
                   ),
-              ],
-            ),
+                ),
+            ]),
           ),
           const Padding(padding: EdgeInsets.only(top: 14, bottom: 12), child: SectionHeader('Quick links')),
           Padding(
@@ -409,7 +402,7 @@ class _SearchScreenState extends State<SearchScreen> {
       },
       padding: const EdgeInsets.all(14),
       child: Row(children: [
-        Cover(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!, height: 64, width: 64, radius: 16),
+        RowPicture(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

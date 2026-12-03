@@ -10,7 +10,7 @@ import 'controls.dart';
 import 'cover.dart';
 import 'tap.dart';
 
-/// One restaurant: its photo (or the fork-and-knife panel), name, cuisine and hours, whether it is open now, how far
+/// One restaurant: its small picture (or the fork-and-knife square), name, cuisine and hours, whether it is open now, how far
 /// it is to walk, the dietary choices on its menu, then "See menu". Ordering ahead is offered only once it is open.
 class RestaurantCard extends StatelessWidget {
   final Restaurant r;
@@ -45,16 +45,24 @@ class RestaurantCard extends StatelessWidget {
           child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(icon, color: color, size: 19)),
         );
 
+    final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, height: 22 / 17, color: c.text)),
+      if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+    ]);
+
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: softShadow(context.isDark)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Tap(onTap: open, scaleTo: 1.04, label: r.name, child: Cover(image: r.heroImage, color: featureGradient['restaurants']![0], icon: Icons.restaurant_rounded, height: 176)),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(r.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w700, height: 24 / 19, color: c.text)),
-            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+            Tap(
+              onTap: open,
+              scaleTo: 1.02,
+              label: r.name,
+              child: Row(children: [RowPicture(image: r.heroImage, color: featureGradient['restaurants']![0], icon: Icons.restaurant_rounded), const SizedBox(width: 14), Expanded(child: heading)]),
+            ),
             if (state != null || walk != null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),

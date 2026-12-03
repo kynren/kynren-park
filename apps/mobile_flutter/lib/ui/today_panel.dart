@@ -12,6 +12,7 @@ import '../core/theme.dart';
 import '../core/visit.dart';
 import '../core/weather_tips.dart';
 import 'controls.dart';
+import 'feature_tile.dart';
 import 'rating_sheet.dart';
 import 'tap.dart';
 
@@ -201,48 +202,26 @@ class _Tiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = <Widget>[
-      _Tile(icon: Icons.support_agent_rounded, title: 'Need help?', sub: 'Staff and first aid', onTap: () => context.push('/help')),
+      FeatureTile(color: Tokens.accent, icon: Icons.support_agent_rounded, title: 'Need help?', sub: 'Staff and first aid', onTap: () => context.push('/help')),
       if (passport != null && passport!.stamps.isNotEmpty)
-        _Tile(icon: Icons.card_giftcard_rounded, title: 'Passport', sub: '$found of ${passport!.stamps.length} stamps', onTap: () => context.push('/passport')),
-      _Tile(icon: Icons.groups_rounded, title: 'My group', sub: inGroup ? 'Plan shared' : 'Share your plan', onTap: () => context.push('/group')),
+        FeatureTile(color: const Color(0xFFD08A12), icon: Icons.card_giftcard_rounded, title: 'Passport', sub: '$found of ${passport!.stamps.length} stamps', onTap: () => context.push('/passport')),
+      FeatureTile(color: const Color(0xFF2F6FB5), icon: Icons.groups_rounded, title: 'My group', sub: inGroup ? 'Plan shared' : 'Share your plan', onTap: () => context.push('/group')),
       if (car != null)
-        _Tile(icon: Icons.local_parking_rounded, title: 'Your car', sub: here == null ? 'On your map' : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
+        FeatureTile(color: const Color(0xFF4B5D73), icon: Icons.local_parking_rounded, title: 'Your car', sub: here == null ? 'On your map' : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
       else if (visiting)
-        _Tile(icon: Icons.local_parking_rounded, title: 'Parked?', sub: 'Save the spot', onTap: () => _saveCar(context)),
+        FeatureTile(color: const Color(0xFF4B5D73), icon: Icons.local_parking_rounded, title: 'Parked?', sub: 'Save the spot', onTap: () => _saveCar(context)),
     ];
-    return LayoutBuilder(builder: (context, box) {
-      final w = (box.maxWidth - 12) / 2;
-      return Wrap(spacing: 12, runSpacing: 12, children: [for (final t in tiles) SizedBox(width: w, child: t)]);
-    });
-  }
-}
-
-class _Tile extends StatelessWidget {
-  final IconData icon;
-  final String title, sub;
-  final VoidCallback onTap;
-  const _Tile({required this.icon, required this.title, required this.sub, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return Tap(
-      onTap: onTap,
-      label: '$title, $sub',
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: softShadow(context.isDark)),
-        child: Row(children: [
-          Container(width: 40, height: 40, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(icon, size: 21, color: c.link)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.text)),
-              Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.sub)),
-            ]),
-          ),
-        ]),
-      ),
-    );
+    // Two to a row at matching heights; a lone last tile takes the whole width, so there is never a gap.
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      for (var i = 0; i < tiles.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        if (i + 1 < tiles.length)
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [Expanded(child: tiles[i]), const SizedBox(width: 12), Expanded(child: tiles[i + 1])]),
+          )
+        else
+          tiles[i],
+      ],
+    ]);
   }
 }

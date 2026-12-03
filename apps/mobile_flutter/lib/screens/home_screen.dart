@@ -17,15 +17,16 @@ import '../core/visit.dart';
 import '../screens/map/map_logic.dart' show walkMinsToPoi;
 import '../core/models.dart';
 import '../core/offline.dart';
-import '../core/preferences.dart';
 import '../core/right_now_logic.dart';
 import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/cover.dart';
+import '../ui/feature_tile.dart';
 import '../ui/hero_art.dart';
 import '../ui/kimage.dart';
+import '../ui/thumb_row.dart';
 import '../ui/reveal.dart';
 import '../ui/skeleton.dart';
 import '../ui/status_bar.dart';
@@ -43,6 +44,23 @@ const _weatherIcon = {
   95: '⛈️', 96: '⛈️', 99: '⛈️',
 };
 
+/// The sky in a word or two, for the weather tile; what the park is doing today when the forecast is not in.
+String weatherWords(int? code) => switch (code) {
+      null => 'In the park',
+      0 => 'Clear',
+      1 => 'Mostly clear',
+      2 => 'Partly cloudy',
+      3 => 'Cloudy',
+      45 || 48 => 'Fog',
+      >= 51 && <= 57 => 'Drizzle',
+      >= 61 && <= 67 => 'Rain',
+      >= 71 && <= 77 => 'Snow',
+      >= 80 && <= 82 => 'Showers',
+      85 || 86 => 'Snow showers',
+      >= 95 => 'Thunder',
+      _ => 'In the park',
+    };
+
 // What Home shows when no layout has been saved in admin. A saved layout is honoured as it is;
 // the sections it does not mention ('info', 'services') are added at the end, since an older layout predates them.
 const _defaultSections = ['welcome', 'actions', 'info', 'services', 'announcement', 'alerts', 'visit', 'comingUp', 'favourites'];
@@ -53,6 +71,16 @@ DateTime _start(Session s) => DateTime.parse(s.revisedStart ?? s.startTime);
 /// Every show of the day that has not finished, soonest first (the ones on now included): none are left off.
 List<Session> upcomingShows(Iterable<Session> sessions, DateTime now) =>
     sessions.where((s) => DateTime.parse(s.endTime).isAfter(now)).toList()..sort((a, b) => _start(a).compareTo(_start(b)));
+
+/// The order of Home's parts. While shows are still to come, "Next up" and "Coming up" move to the top, under the
+/// search and the shortcuts; the rest keep the order they had.
+List<String> upcomingOnTop(List<String> order, bool hasUpcoming) {
+  if (!hasUpcoming) return order;
+  const lifted = ['nextUp', 'comingUp'];
+  final rest = order.where((k) => !lifted.contains(k)).toList();
+  final after = rest.lastIndexWhere((k) => k == 'quick' || k == 'offline');
+  return rest..insertAll(after + 1, lifted.where(order.contains));
+}
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -102,9 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final sync = context.watch<SyncState>();
     final user = context.watch<AuthState>().user;
     final favs = context.watch<FavoritesState>();
-    final prefs = context.watch<PreferencesState>();
     final bundle = sync.bundle;
-    final width = MediaQuery.sizeOf(context).width;
     final top = MediaQuery.paddingOf(context).top;
 
     final reference = _reference(sync);
@@ -149,6 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final fullOrder = ['quick', for (final k in order) ...[k, if (k == 'welcome') ...['nextUp', 'rightNow', 'today']]];
     if (!order.contains('welcome')) fullOrder.insertAll(1, ['nextUp', 'rightNow', 'today']);
     fullOrder.insert(1, 'offline');
+    final parts = upcomingOnTop(fullOrder, upcoming.isNotEmpty);
     // Pictures for the promo cards come from the park's own content, so they stay current.
     String? firstImage(Iterable<String?> xs) => xs.firstWhere((x) => x != null && x.isNotEmpty, orElse: () => null);
     final showImage = firstImage((bundle?.attractions ?? []).where((a) => a.category == 'EVENING_SHOW').map((a) => a.heroImage));
@@ -156,24 +183,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final attractionImage = firstImage((bundle?.attractions ?? []).where((a) => a.category != 'EVENING_SHOW').map((a) => a.heroImage));
     final shopImage = firstImage((bundle?.shops ?? []).map((x) => x.heroImage));
     final imageById = {for (final a in bundle?.attractions ?? <Attraction>[]) a.id: a.heroImage};
-    final promoWidth = (width * 0.72).clamp(0, 268).roundToDouble();
 
     void go(String to) => context.push(to);
 
-    Widget showList(List<Session> list, HomeView view) => view == HomeView.list
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(children: [
-              for (final s in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: ShowRow(session: s, image: imageById[s.attractionId], onTap: () => go('/attraction/${s.attractionSlug}'))),
-            ]),
-          )
-        : SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(children: [
-              for (final s in list) Padding(padding: const EdgeInsets.only(right: 12), child: ShowCard(session: s, image: imageById[s.attractionId], onTap: () => go('/attraction/${s.attractionSlug}'))),
-            ]),
-          );
+    Widget showList(List<Session> list) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: Column(children: [
+            for (final s in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: ShowRow(session: s, image: imageById[s.attractionId], onTap: () => go('/attraction/${s.attractionSlug}'))),
+          ]),
+        );
 
     Widget? section(String key) {
       switch (key) {
@@ -188,30 +206,27 @@ class _HomeScreenState extends State<HomeScreen> {
             (label: 'Access', icon: Icons.accessible_rounded, to: '/accessibility', tab: false),
             (label: 'Help', icon: Icons.support_agent_rounded, to: '/help', tab: false),
           ];
+          // Four to a row, so every shortcut is in view without sliding.
           return Padding(
-            padding: EdgeInsets.zero,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Row(children: [
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: LayoutBuilder(builder: (context, box) {
+              return Wrap(runSpacing: 16, children: [
                 for (final a in actions)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 18),
+                  SizedBox(
+                    width: (box.maxWidth / 4).floorToDouble(),
                     child: Tap(
                       onTap: () => a.tab ? context.go(a.to) : go(a.to),
                       label: a.label,
-                      child: SizedBox(
-                        width: 64,
-                        child: Column(children: [
-                          Container(width: 58, height: 58, decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(20)), child: Icon(a.icon, color: c.link, size: 26)),
-                          const SizedBox(height: 8),
-                          Text(a.label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text)),
-                        ]),
-                      ),
+                      child: Column(children: [
+                        Container(width: 58, height: 58, decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(20)), child: Icon(a.icon, color: c.link, size: 26)),
+                        const SizedBox(height: 8),
+                        // shrinks rather than being cut off when the phone's text is set large
+                        FittedBox(fit: BoxFit.scaleDown, child: Text(a.label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text))),
+                      ]),
                     ),
                   ),
-              ]),
-            ),
+              ]);
+            }),
           );
         case 'offline':
           if (sync.online) return null;
@@ -288,11 +303,13 @@ class _HomeScreenState extends State<HomeScreen> {
           if (bus == null && open == 0) return null;
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Row(children: [
-              if (bus != null) Expanded(child: _NowTile(icon: Icons.directions_bus_rounded, label: 'Next shuttle', big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
-              if (bus != null && open > 0) const SizedBox(width: 12),
-              if (open > 0) Expanded(child: _NowTile(icon: Icons.storefront_rounded, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
-            ]),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (bus != null) Expanded(child: _NowTile(icon: Icons.directions_bus_rounded, label: 'Next shuttle', big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
+                if (bus != null && open > 0) const SizedBox(width: 12),
+                if (open > 0) Expanded(child: _NowTile(icon: Icons.storefront_rounded, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
+              ]),
+            ),
           );
         case 'today':
           if (!isToday) return null;
@@ -333,47 +350,36 @@ class _HomeScreenState extends State<HomeScreen> {
             ]),
           );
         case 'actions':
+          // One under the other, so neither hides off the side of the screen.
           return Padding(
-            padding: const EdgeInsets.only(top: 22),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                user != null
-                    ? _PromoCard(width: promoWidth, image: showImage, icon: Icons.confirmation_number_rounded, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', action: 'Open', onTap: () => go('/tickets'))
-                    : _PromoCard(width: promoWidth, image: showImage, icon: Icons.person_rounded, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', action: 'Sign in', onTap: () => go('/auth')),
-                const SizedBox(width: 14),
-                _PromoCard(width: promoWidth, image: foodImage, icon: Icons.restaurant_rounded, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', action: onlineOrderingOpen ? 'Order now' : 'See menus', onTap: () => context.go('/food')),
-              ]),
-            ),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+            child: Column(children: [
+              user != null
+                  ? _PromoCard(image: showImage, icon: Icons.confirmation_number_rounded, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', action: 'Open', onTap: () => go('/tickets'))
+                  : _PromoCard(image: showImage, icon: Icons.person_rounded, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', action: 'Sign in', onTap: () => go('/auth')),
+              const SizedBox(height: 14),
+              _PromoCard(image: foodImage, icon: Icons.restaurant_rounded, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', action: onlineOrderingOpen ? 'Order now' : 'See menus', onTap: () => context.go('/food')),
+            ]),
           );
         case 'info':
           final temp = (_weather?['current'] as Map?)?['temperature_2m'] as num?;
           final code = (_weather?['current'] as Map?)?['weather_code'] as num?;
+          final nextBus = soonestShuttle(_shuttles ?? const [], ukNow());
           return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-            child: Row(children: [
-              Expanded(child: _InfoTile(label: temp != null ? '${temp.round()}°C' : 'Weather', emoji: _weatherIcon[code?.toInt() ?? 0] ?? '🌤️')),
-              const SizedBox(width: 12),
-              Expanded(child: _InfoTile(label: 'Shuttle', icon: Icons.directions_bus_rounded, onTap: () => go('/shuttle'))),
-              const SizedBox(width: 12),
-              Expanded(child: _InfoTile(label: 'Access', icon: Icons.accessible_rounded, onTap: () => go('/accessibility'))),
-            ]),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: FeatureTile(compact: true, color: const Color(0xFFE8A21A), emoji: _weatherIcon[code?.toInt() ?? 0] ?? '🌤️', title: temp != null ? '${temp.round()}°C' : 'Weather', sub: weatherWords(code?.toInt()))),
+                const SizedBox(width: 12),
+                Expanded(child: FeatureTile(compact: true, color: const Color(0xFF1E8E7E), icon: Icons.directions_bus_rounded, title: 'Shuttle', sub: nextBus != null ? 'Next ${nextBus.time}' : 'Timetable', onTap: () => go('/shuttle'))),
+                const SizedBox(width: 12),
+                Expanded(child: FeatureTile(compact: true, color: const Color(0xFF6D5DF6), icon: Icons.accessible_rounded, title: 'Access', sub: 'Step-free help', onTap: () => go('/accessibility'))),
+              ]),
+            ),
           );
         case 'services':
-          Widget tile(String title, String text, String? image, Color color, IconData icon, VoidCallback onTap) => Tap(
-                onTap: onTap,
-                scaleTo: 1.04,
-                label: title,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  // the picture fills the tile edge to edge (cropped to fit), not letterboxed
-                  Cover(image: image, color: color, icon: icon, height: 112, radius: 18, fit: BoxFit.cover),
-                  const SizedBox(height: 8),
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 15, fontWeight: FontWeight.w700, color: c.text)),
-                  const SizedBox(height: 1),
-                  Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: c.sub)),
-                ]),
-              );
+          Widget tile(String title, String text, String? image, Color color, IconData icon, VoidCallback onTap) =>
+              Padding(padding: const EdgeInsets.only(bottom: 10), child: ThumbRow(title: title, text: text, image: image, color: color, icon: icon, onTap: onTap));
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(children: [
@@ -381,21 +387,12 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: GridView.count(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
-                  childAspectRatio: 0.98,
-                  shrinkWrap: true,
-                  padding: EdgeInsets.zero,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], Icons.calendar_month_rounded, () => go('/shows')),
-                    tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, Icons.place_rounded, () => context.go('/map')),
-                    tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Icons.restaurant_rounded, () => context.go('/food')),
-                    tile('Shops', 'Gifts and souvenirs', shopImage, const Color(0xFF4B5D73), Icons.storefront_rounded, () => context.push('/shops')),
-                  ],
-                ),
+                child: Column(children: [
+                  tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], Icons.calendar_month_rounded, () => go('/shows')),
+                  tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, Icons.place_rounded, () => context.go('/map')),
+                  tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Icons.restaurant_rounded, () => context.go('/food')),
+                  tile('Shops', 'Gifts and souvenirs', shopImage, const Color(0xFF4B5D73), Icons.storefront_rounded, () => context.push('/shops')),
+                ]),
               ),
             ]),
           );
@@ -462,14 +459,14 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SectionHeader('Coming up', action: 'See All', onAction: () => go('/shows'), trailing: ViewToggle(view: prefs.views[HomeList.comingUp]!, onChange: (v) => prefs.setView(HomeList.comingUp, v))),
+              SectionHeader('Coming up', action: 'See All', onAction: () => go('/shows')),
               const SizedBox(height: 12),
               if (bundle == null)
                 const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Column(children: [SkeletonRow(), SkeletonRow(), SkeletonRow()]))
               else if (upcoming.isEmpty)
                 Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('No more shows today.', style: TextStyle(color: c.sub, fontSize: 13)))
               else
-                showList(upcoming, prefs.views[HomeList.comingUp]!),
+                showList(upcoming),
             ]),
           );
         case 'favourites':
@@ -478,9 +475,9 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SectionHeader('Your favourites', action: 'See All', onAction: () => go('/favorites'), trailing: ViewToggle(view: prefs.views[HomeList.favourites]!, onChange: (v) => prefs.setView(HomeList.favourites, v))),
+              SectionHeader('Your favourites', action: 'See All', onAction: () => go('/favorites')),
               const SizedBox(height: 12),
-              showList(favouriteUpcoming, prefs.views[HomeList.favourites]!),
+              showList(favouriteUpcoming),
             ]),
           );
       }
@@ -520,16 +517,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         Positioned(
                           left: 22,
                           right: 22,
-                          bottom: 46,
+                          bottom: 24,
                           child: Text(tagline, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 32 / 28, shadows: [Shadow(color: Color(0x59000000), blurRadius: 8)])),
                         ),
                       ]),
                     ),
                   ),
-                  // The search floats over the foot of the hero.
-                  Transform.translate(offset: const Offset(0, -28), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: SearchPill(placeholder: 'Find everything here', onTap: () => context.go('/search')))),
-                  for (var i = 0; i < fullOrder.length; i++) ...[
-                    if (section(fullOrder[i]) case final w?) Reveal(index: i, child: w),
+                  // The search sits on its own below the hero, clear of the picture.
+                  Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 20), child: SearchPill(placeholder: 'Find everything here', onTap: () => context.go('/search'))),
+                  for (var i = 0; i < parts.length; i++) ...[
+                    if (section(parts[i]) case final w?) Reveal(key: ValueKey(parts[i]), index: i, child: w),
                   ],
                 ],
               ),
@@ -607,35 +604,34 @@ class _HeroState extends State<_Hero> {
   }
 }
 
+/// An invitation: its small picture (or symbol) beside the words and the button.
 class _PromoCard extends StatelessWidget {
-  final double width;
   final String? image;
   final IconData icon;
   final Color color;
   final String title, text, action;
   final VoidCallback onTap;
-  const _PromoCard({required this.width, required this.image, required this.icon, required this.color, required this.title, required this.text, required this.action, required this.onTap});
+  const _PromoCard({required this.image, required this.icon, required this.color, required this.title, required this.text, required this.action, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final c = context.ui;
-    return SizedBox(
-      width: width,
-      child: KCard(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Tap(onTap: onTap, scaleTo: 1.04, label: title, child: Cover(image: image, color: color, icon: icon, height: 168)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w700, color: c.text)),
-              const SizedBox(height: 3),
-              Text(text, maxLines: 3, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
-              const SizedBox(height: 12),
-              KButton(action, small: true, onPressed: onTap),
-            ]),
-          ),
-        ]),
-      ),
+    return KCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        RowPicture(image: image, color: color, icon: icon),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, color: c.text)),
+            const SizedBox(height: 2),
+            Text(text, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
+            const SizedBox(height: 10),
+            KButton(action, small: true, onPressed: onTap),
+          ]),
+        ),
+      ]),
     );
   }
 }
@@ -661,29 +657,7 @@ class _NowTile extends StatelessWidget {
         const SizedBox(height: 6),
         Text(big, style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w800, color: c.text)),
         const SizedBox(height: 2),
-        Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: c.sub)),
-      ]),
-    );
-  }
-}
-
-class _InfoTile extends StatelessWidget {
-  final String label;
-  final IconData? icon;
-  final String? emoji;
-  final VoidCallback? onTap;
-  const _InfoTile({required this.label, this.icon, this.emoji, this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return KCard(
-      onTap: onTap,
-      padding: const EdgeInsets.symmetric(vertical: 16),
-      child: Column(children: [
-        SizedBox(height: 28, child: Center(child: emoji != null ? Text(emoji!, style: const TextStyle(fontSize: 22)) : Icon(icon, color: c.link, size: 22))),
-        const SizedBox(height: 6),
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.text)),
+        Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: c.sub)),
       ]),
     );
   }

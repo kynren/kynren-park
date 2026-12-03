@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'flat_art.dart';
 import 'header_art.dart';
 import 'kimage.dart';
 import 'skeleton.dart';
@@ -14,12 +15,48 @@ Color parseHex(String? hex, Color fallback) {
   return m == null ? fallback : Color(0xFF000000 | int.parse(m.group(1)!, radix: 16));
 }
 
+/// The size and corners of the small square picture that leads every row in the app.
+const thumbSize = 58.0;
+const thumbRadius = 14.0;
+
+/// A small square in the thing's colour with its symbol: stands in for a picture where there is none.
+class IconSquare extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  const IconSquare({super.key, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: thumbSize,
+        height: thumbSize,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(thumbRadius),
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(color, -0.3), shade(color, 0.12)]),
+        ),
+        child: Icon(icon, color: Colors.white, size: 26),
+      );
+}
+
+/// The small square picture beside the words: a photo fills it, a logo sits whole on its own colour, and without a
+/// picture it shows the thing's symbol.
+class RowPicture extends StatelessWidget {
+  final String? image;
+  final Color color;
+  final IconData icon;
+  const RowPicture({super.key, this.image, required this.color, required this.icon});
+
+  @override
+  Widget build(BuildContext context) => (image ?? '').isEmpty
+      ? IconSquare(icon: icon, color: color)
+      : Cover(image: image, color: color, icon: icon, width: thumbSize, height: thumbSize, radius: thumbRadius, fit: BoxFit.cover);
+}
+
 /// The picture at the top of a card or the left of a row: the photo when there is one, otherwise an
 /// illustrated panel in the thing's own colour with the park's hills along the bottom.
 ///
-/// The whole picture is shown with nothing cropped: it is fitted inside the box and the space left
-/// over is filled with a soft, dimmed copy of the same picture, so there are no bare bars.
-/// With [fit] set to [BoxFit.cover] the picture instead fills the box edge to edge (the edges that do not fit are trimmed).
+/// A photo is shown whole: it is fitted inside the box and the space left over is filled with a soft, dimmed copy of
+/// itself, so there are no bare bars. With [fit] set to [BoxFit.cover] a photo instead fills the box edge to edge (the
+/// edges that do not fit are trimmed). A logo on a flat colour is always shown whole, on that colour.
 class Cover extends StatelessWidget {
   final String? image;
   final Color color;
@@ -57,16 +94,29 @@ class Cover extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (image != null && image!.isNotEmpty && (fit != BoxFit.contain || !underlay))
+            if (image != null && image!.isNotEmpty && !underlay)
               KImage(image!, fit: fit, cacheWidth: 900, placeholder: (_) => const Skeleton(radius: 0))
-            else if (image != null && image!.isNotEmpty) ...[
-              ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: KImage(image!, cacheWidth: 120),
-              ),
-              const ColoredBox(color: Color(0x47000000)),
-              KImage(image!, fit: BoxFit.contain, cacheWidth: 900, placeholder: (_) => const Skeleton(radius: 0)),
-            ] else ...[
+            else if (image != null && image!.isNotEmpty)
+              ByPictureKind(
+                url: image!,
+                builder: (_, flat) => Stack(fit: StackFit.expand, children: [
+                  if (flat != null) ...[
+                    // a logo: whole, on its own colour (or the thing's colour when it sits on nothing)
+                    ColoredBox(color: flat.a == 0 ? shade(color, -0.2) : flat),
+                    KImage(image!, fit: BoxFit.contain, cacheWidth: 900),
+                  ] else if (fit != BoxFit.contain)
+                    KImage(image!, fit: fit, cacheWidth: 900, placeholder: (_) => const Skeleton(radius: 0))
+                  else ...[
+                    ImageFiltered(
+                      imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                      child: KImage(image!, cacheWidth: 120),
+                    ),
+                    const ColoredBox(color: Color(0x47000000)),
+                    KImage(image!, fit: BoxFit.contain, cacheWidth: 900, placeholder: (_) => const Skeleton(radius: 0)),
+                  ],
+                ]),
+              )
+            else ...[
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [shade(color, -0.35), shade(color, 0.12)]),

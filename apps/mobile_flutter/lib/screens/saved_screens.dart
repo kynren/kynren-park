@@ -35,7 +35,7 @@ class AttractionListScreen extends StatelessWidget {
               onTap: () => context.push('/attraction/${a.slug}'),
               padding: const EdgeInsets.all(12),
               child: Row(children: [
-                Cover(image: a.heroImage, color: featureGradient['programme']![0], icon: Icons.star_rounded, height: 58, width: 58, radius: 14),
+                RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Icons.star_rounded),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

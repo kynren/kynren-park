@@ -18,6 +18,7 @@ import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/cover.dart';
+import '../ui/next_day.dart';
 import '../ui/reveal.dart';
 import '../ui/skeleton.dart';
 import '../ui/screen.dart';
@@ -36,11 +37,6 @@ const _rulerH = 46.0;
 int _mins(String iso) {
   final d = DateTime.parse(iso).toUtc();
   return d.hour * 60 + d.minute;
-}
-
-String _fmtDate(String ymd) {
-  final p = ymd.split('-').map(int.parse).toList();
-  return '${p[2]}/${p[1]}/${p[0]}';
 }
 
 class ProgrammeScreen extends StatefulWidget {
@@ -201,16 +197,18 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     // every hour is named while there is room, else every other one
     final hourStep = ruler != null && ruler.hours.length > 1 && (trackW - _tickPad * 2) / (ruler.hours.length - 1) < 28 ? 2 : 1;
 
-    // Order: day attractions by sortOrder (numbered like the map), then the evening show.
+    // Day attractions are numbered by sortOrder (like the map), the evening show has the moon; the list itself runs by
+    // what is on now and what starts soonest.
     final dayA = attractions.where((a) => a.category != 'EVENING_SHOW').toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final evening = attractions.where((a) => a.category == 'EVENING_SHOW');
-    final allRows = [
+    final numbered = [
       for (var i = 0; i < dayA.length; i++) (a: dayA[i], badge: '${i + 1}'),
       for (final a in evening) (a: a, badge: '🌙'),
     ].where((r) => (byAttraction[r.a.id]?.length ?? 0) > 0).toList();
+    final nowDt = ukNow();
+    final allRows = soonestFirst(numbered, (r) => byAttraction[r.a.id] ?? const <Session>[], nowDt);
 
     // Where each show stands right now, the featured "up next", and the filter the guest picked.
-    final nowDt = ukNow();
     final nowMin = nowDt.hour * 60 + nowDt.minute;
     final favs = context.watch<FavoritesState>().ids;
     final lines = {for (final r in allRows) r.a.id: runLine(byAttraction[r.a.id] ?? const [], nowDt)};
@@ -231,9 +229,13 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       };
     }).toList();
 
+    // Once today has nothing left, the next day with a programme takes its place.
+    final next = bundle?.nextProgramDate;
+    final nextDay = allRows.isEmpty && next != null && next.compareTo(today) > 0 ? next : null;
+
     return KScreen(
       title: 'Programme',
-      subtitle: 'Every show today and when it starts',
+      subtitle: nextDay != null ? 'The next shows and when they start' : 'Every show today and when it starts',
       page: 'programme',
       colors: featureGradient['programme'],
       padded: false,
@@ -276,7 +278,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               plan: plan,
               onRemove: _toggleMine,
               onCalendar: () => _addAllToCalendar(plan.ordered),
-              onShare: () => _share(myDayText('My day at Kynren – The Storied Lands · ${_fmtDate(today)}', plan.ordered)),
+              onShare: () => _share(myDayText('My day at Kynren – The Storied Lands · ${longDay(today)}', plan.ordered)),
               onClear: _clearMine,
             ),
           ),
@@ -289,7 +291,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                 Row(children: [
                   Icon(Icons.calendar_month_rounded, color: c.link, size: 18),
                   const SizedBox(width: 8),
-                  Text('Today · ${_fmtDate(today)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                  Text('Today · ${shortDay(today)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
                   const Spacer(),
                   if (nowMin >= ruler.start && nowMin <= ruler.end) ...[
                     Container(width: 8, height: 8, decoration: const BoxDecoration(color: Tokens.danger, shape: BoxShape.circle)),
@@ -298,7 +300,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                     const SizedBox(width: 10),
                   ],
                   Tap(
-                    onTap: () => _share(programmeText('Kynren – The Storied Lands · Today ${_fmtDate(today)}', [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
+                    onTap: () => _share(programmeText('Kynren – The Storied Lands · Today, ${longDay(today)}', [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
                     label: 'Share today’s programme',
                     child: Icon(Icons.ios_share_rounded, color: c.link, size: 20),
                   ),
@@ -374,6 +376,17 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 21 / 15, color: c.sub),
             ),
           )
+        else if (nextDay != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_edge, 20, _edge, 14),
+            child: NextDayProgramme(
+              date: nextDay,
+              today: today,
+              attractions: attractions,
+              hadShowsToday: bundle.date == today && bundle.sessions.isNotEmpty,
+              onCalendar: _addToCalendar,
+            ),
+          )
         else if (rows.isEmpty)
           Container(
             // fills what is left of the screen below the header and above the bottom bar, so the message sits in the middle of it
@@ -384,12 +397,8 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               Icon(Icons.calendar_month_rounded, size: 40, color: c.placeholder),
               const SizedBox(height: 14),
               Text(
-                // Always a later day than today: an older bundle may still name today, which would read as wrong once the shows are over.
-                bundle.nextProgramDate == null
-                    ? 'The programme isn’t available yet.'
-                    : bundle.nextProgramDate!.compareTo(today) > 0
-                        ? 'The programme will be available from ${_fmtDate(bundle.nextProgramDate!)}.'
-                        : 'There are no more shows today. The next programme will be available soon.',
+                // a later day is shown above; an older bundle may still name today, which would read as wrong once the shows are over
+                next == null ? 'The programme isn’t available yet.' : 'There are no more shows today. The next programme will be available soon.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, height: 23 / 16.5, color: c.text),
               ),
@@ -513,16 +522,27 @@ class _ProgramRow extends StatelessWidget {
 
     return KCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Tap(onTap: onTap, scaleTo: 1.04, label: attraction.name, child: Cover(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Icons.calendar_month_rounded, height: 156)),
         Padding(
-          padding: const EdgeInsets.fromLTRB(_cardPad, 12, _cardPad, 0),
+          padding: const EdgeInsets.fromLTRB(_cardPad, _cardPad, _cardPad, 0),
           child: Row(children: [
-            Container(
-              constraints: const BoxConstraints(minWidth: 28),
-              height: 28,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(14)),
-              child: Center(child: Text(badge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12))),
+            Tap(
+              onTap: onTap,
+              label: attraction.name,
+              child: Stack(clipBehavior: Clip.none, children: [
+                RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Icons.calendar_month_rounded),
+                // its number on the map
+                Positioned(
+                  top: -6,
+                  left: -6,
+                  child: Container(
+                    constraints: const BoxConstraints(minWidth: 22),
+                    height: 22,
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(11), border: Border.all(color: c.card, width: 1.5)),
+                    child: Center(widthFactor: 1, child: Text(badge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11))),
+                  ),
+                ),
+              ]),
             ),
             const SizedBox(width: 12),
             Expanded(

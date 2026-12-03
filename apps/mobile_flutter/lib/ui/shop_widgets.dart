@@ -134,7 +134,7 @@ class DividedCard extends StatelessWidget {
   }
 }
 
-/// One shop in the list: its picture (or the shop panel), name, what it sells, whether it is open, how far it is, and the way in.
+/// One shop in the list: its small picture (or the shop square), name, what it sells, whether it is open, how far it is, and the way in.
 class ShopCard extends StatelessWidget {
   final Shop shop;
   final OpenState? state;
@@ -152,16 +152,24 @@ class ShopCard extends StatelessWidget {
       if (count > 0) '$count product${count == 1 ? '' : 's'}',
       ?range,
     ].join(' · ');
+    final picture = shop.heroImage ?? (shop.images.isNotEmpty ? shop.images.first : null);
+    final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(shop.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, height: 22 / 17, color: c.text)),
+      if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+    ]);
     return Container(
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: softShadow(context.isDark)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Tap(onTap: open, scaleTo: 1.04, label: shop.name, child: Cover(image: shop.heroImage ?? (shop.images.isNotEmpty ? shop.images.first : null), color: featureGradient['shops']![0], icon: Icons.storefront_rounded, height: 132)),
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(shop.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w700, height: 24 / 19, color: c.text)),
-            if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+            Tap(
+              onTap: open,
+              scaleTo: 1.02,
+              label: shop.name,
+              child: Row(children: [RowPicture(image: picture, color: featureGradient['shops']![0], icon: Icons.storefront_rounded), const SizedBox(width: 14), Expanded(child: heading)]),
+            ),
             if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 6), child: OpenStatus(state: state, walk: walk)),
             const SizedBox(height: 12),
             Row(children: [

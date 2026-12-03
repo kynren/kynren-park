@@ -40,6 +40,20 @@ RunLine? runLine(List<Session> sessions, DateTime now) {
   return null;
 }
 
+/// [rows] with the soonest first: shows on now, then those still to start, each by time. One with no time left to go to
+/// (all cancelled) drops to the bottom, and equals keep the order they came in.
+List<T> soonestFirst<T>(List<T> rows, List<Session> Function(T row) sessionsOf, DateTime now) {
+  final keyed = [
+    for (var i = 0; i < rows.length; i++)
+      () {
+        final line = runLine(sessionsOf(rows[i]), now);
+        return (row: rows[i], rank: line == null ? 2 : (line.live ? 0 : 1), at: line == null ? 0 : _startMs(line.session), was: i);
+      }(),
+  ];
+  keyed.sort((a, b) => a.rank != b.rank ? a.rank - b.rank : (a.at != b.at ? a.at.compareTo(b.at) : a.was - b.was));
+  return [for (final k in keyed) k.row];
+}
+
 /// The line to feature at the top of the programme: whatever is playing, otherwise the soonest to start.
 ({String attractionId, RunLine line})? nextUp(Map<String, RunLine?> lines) {
   String? bestId;

@@ -9,6 +9,18 @@ import 'package:intl/intl.dart';
 /// "10:30" for a stored show time: the UTC digits are the UK wall clock.
 String fmtTime(String iso) => DateFormat('HH:mm').format(DateTime.parse(iso).toUtc());
 
+DateTime _dayOf(String ymd) => DateTime.parse('${ymd}T00:00:00Z');
+
+/// "Friday 4 December" for a "2026-12-04" day.
+String longDay(String ymd) => DateFormat('EEEE d MMMM').format(_dayOf(ymd));
+
+/// "Fri 4 Dec".
+String shortDay(String ymd) => DateFormat('EEE d MMM').format(_dayOf(ymd));
+
+/// "Tomorrow · Friday 4 December" for the day after [today], otherwise just the day.
+String dayHeading(String ymd, String today) =>
+    _dayOf(ymd).difference(_dayOf(today)).inDays == 1 ? 'Tomorrow · ${longDay(ymd)}' : longDay(ymd);
+
 /// "Now" expressed as UK wall-clock digits wearing a UTC label, comparable with stored times.
 DateTime ukNow() {
   final london = _londonWallClock(DateTime.now().toUtc());

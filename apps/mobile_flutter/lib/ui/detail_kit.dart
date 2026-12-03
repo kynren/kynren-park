@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
+import 'flat_art.dart';
 import 'header_art.dart';
 import 'kimage.dart';
 import 'tap.dart';
@@ -27,7 +28,21 @@ class _ImageCarouselState extends State<ImageCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    Widget img(String url) => KImage(url, cacheWidth: 1200, error: (_) => const ColoredBox(color: Color(0xFF0E1013)));
+    const dark = Color(0xFF0E1013);
+    final top = MediaQuery.paddingOf(context).top;
+    // A photo fills the space. A logo is shown whole on its own colour, clear of the buttons above and the sheet below.
+    Widget img(String url) => ByPictureKind(
+          url: url,
+          builder: (_, flat) => flat == null
+              ? SizedBox.expand(child: KImage(url, cacheWidth: 1200, error: (_) => const ColoredBox(color: dark)))
+              : ColoredBox(
+                  color: flat.a == 0 ? dark : flat,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(12, top + 56, 12, 44),
+                    child: SizedBox.expand(child: KImage(url, fit: BoxFit.contain, cacheWidth: 1200)),
+                  ),
+                ),
+        );
     if (widget.images.length == 1) return SizedBox(height: widget.height, width: double.infinity, child: img(widget.images.first));
     return SizedBox(
       height: widget.height,
