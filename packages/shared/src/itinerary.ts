@@ -8,6 +8,8 @@ export interface CandidateSession {
   poiId: string | null;
   start: Date;
   end: Date;
+  /** An overlapping show: it can run alongside any other, so it neither clashes nor takes up the guest's time. */
+  canOverlap?: boolean;
 }
 
 /** Walking time between two POIs in seconds; falls back to a default. */
@@ -32,6 +34,10 @@ export interface OptimizeOptions {
  * and (b) fitting inside the arrival→departure window. Finishing earliest first
  * is the classic optimal strategy for maximising the number of non-overlapping
  * activities, extended here to respect walk times between show locations.
+ *
+ * Overlapping shows are planned afterwards: they never push another show out and
+ * are never left out for overlapping. A time that happens to be free of the other
+ * stops is preferred, else their first in the window.
  */
 export function optimizeItinerary(
   sessions: CandidateSession[],
@@ -53,6 +59,7 @@ export function optimizeItinerary(
   let cursorPoi: string | null = null;
 
   for (const s of pool) {
+    if (s.canOverlap) continue; // planned below, alongside the rest
     if (scheduledAttractions.has(s.attractionId)) continue;
     const walkSeconds = walk(cursorPoi, s.poiId);
     const earliestArrive = new Date(cursorTime.getTime() + walkSeconds * 1000);
@@ -72,6 +79,28 @@ export function optimizeItinerary(
     cursorTime = s.end;
     cursorPoi = s.poiId;
   }
+
+  const anchored = stops.map((s) => ({ start: Date.parse(s.startTime), end: Date.parse(s.endTime) }));
+  const free = (s: CandidateSession) => anchored.every((a) => s.end.getTime() <= a.start || s.start.getTime() >= a.end);
+  const flexible = pool.filter((s) => s.canOverlap).sort((a, b) => a.start.getTime() - b.start.getTime());
+  for (const first of flexible) {
+    if (scheduledAttractions.has(first.attractionId)) continue;
+    const times = flexible.filter((s) => s.attractionId === first.attractionId);
+    const s = times.find(free) ?? first;
+    stops.push({
+      showSessionId: s.showSessionId,
+      attractionId: s.attractionId,
+      attractionName: s.attractionName,
+      category: s.category,
+      startTime: s.start.toISOString(),
+      endTime: s.end.toISOString(),
+      walkSecondsFromPrev: 0,
+      reminderMins,
+      canOverlap: true,
+    });
+    scheduledAttractions.add(s.attractionId);
+  }
+  stops.sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime) || Number(!!a.canOverlap) - Number(!!b.canOverlap));
 
   const requested =
     wanted.size === 0

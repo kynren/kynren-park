@@ -101,6 +101,8 @@ export const plannedStopSchema = z.object({
   endTime: z.string(),
   walkSecondsFromPrev: z.number().int().nonnegative(),
   reminderMins: z.number().int().nonnegative(),
+  /** An overlapping show: planned alongside the others rather than between them. */
+  canOverlap: z.boolean().optional(),
 });
 export type PlannedStop = z.infer<typeof plannedStopSchema>;
 

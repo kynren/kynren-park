@@ -790,3 +790,6 @@ button.primary:disabled, button:disabled { opacity: 0.55; cursor: not-allowed; f
 .ratingcomments { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .ratingcomments li { border-bottom: 1px solid var(--line); padding-bottom: 10px; font-size: 13.5px; line-height: 1.5; }
 .ratingcomments .rc-head { margin-bottom: 3px; }
+
+/* Shows page: the "overlapping show" switch under a show's name */
+.tt-overlap { margin-top: 4px; font-size: 11.5px; font-weight: 600; color: var(--muted); gap: 6px; }

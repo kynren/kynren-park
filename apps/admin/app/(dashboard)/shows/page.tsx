@@ -7,7 +7,7 @@ import { todayUk } from '../../../lib/dates';
 import { Drawer } from '../../../components/Drawer';
 import { rowLink } from '../../../lib/rowlink';
 
-interface Attraction { id: string; name: string; category: string }
+interface Attraction { id: string; name: string; category: string; canOverlap?: boolean }
 interface Session {
   id: string; startTime: string; endTime: string; status: string; revisedStart: string | null;
   attraction: { id: string; name: string; category: string };
@@ -51,13 +51,28 @@ export default function ShowsAdmin() {
   const pos = (mins: number) => Math.max(0, Math.min(100, ((mins - ruler.start) / (ruler.end - ruler.start)) * 100));
 
   const byAttraction = useMemo(() => {
-    const m = new Map<string, { name: string; category: string; sessions: Session[] }>();
+    const m = new Map<string, { id: string; name: string; category: string; sessions: Session[] }>();
     for (const s of sessions) {
-      const e = m.get(s.attraction.id) ?? { name: s.attraction.name, category: s.attraction.category, sessions: [] };
+      const e = m.get(s.attraction.id) ?? { id: s.attraction.id, name: s.attraction.name, category: s.attraction.category, sessions: [] };
       e.sessions.push(s); m.set(s.attraction.id, e);
     }
     return [...m.values()];
   }, [sessions]);
+
+  const overlapping = (id: string) => attractions.find((a) => a.id === id)?.canOverlap === true;
+
+  /** Marks a whole show (every time of it) as one that can overlap with any other. */
+  async function setOverlap(id: string, canOverlap: boolean) {
+    const mark = (on: boolean) => setAttractions((list) => list.map((a) => (a.id === id ? { ...a, canOverlap: on } : a)));
+    mark(canOverlap);
+    setError('');
+    try {
+      await api(`/admin/attractions/${id}`, { method: 'PATCH', body: JSON.stringify({ canOverlap }) });
+    } catch (e) {
+      mark(!canOverlap);
+      setError(friendlyError(e, 'Could not save the overlapping setting.'));
+    }
+  }
 
   function openNew() {
     setForm({ ...EMPTY, attractionId: attractions[0]?.id ?? '' });
@@ -113,7 +128,11 @@ export default function ShowsAdmin() {
         {byAttraction.length === 0 && <div className="empty-chart" style={{ padding: 8 }}>No shows scheduled for {date}.</div>}
         {byAttraction.map((a) => (
           <div className="tt-row" key={a.name}>
-            <div className="tt-name">{a.name}<small>{a.category.toLowerCase().replace('_', ' ')}</small></div>
+            <div className="tt-name">{a.name}<small>{a.category.toLowerCase().replace('_', ' ')}</small>
+              <label className="checkline tt-overlap" title="It can run alongside any other show: guests are not warned that it clashes">
+                <input type="checkbox" aria-label={`${a.name} can overlap with any show`} checked={overlapping(a.id)} onChange={(e) => setOverlap(a.id, e.target.checked)} /> Overlapping show
+              </label>
+            </div>
             <div className="tt-track">
               {a.sessions.map((s) => (
                 <div key={s.id} className={`tt-pill ${s.status}`} style={{ left: `${pos(minsUTC(s.revisedStart ?? s.startTime))}%` }}
@@ -182,6 +201,15 @@ export default function ShowsAdmin() {
                     <p className="hint" style={{ margin: 0 }}>Creates one show per selected weekday from {date} to {until || '…'}.</p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {form.attractionId && (
+              <div style={{ marginTop: 14 }}>
+                <label className="checkline" style={{ fontWeight: 600 }}>
+                  <input type="checkbox" checked={overlapping(form.attractionId)} onChange={(e) => setOverlap(form.attractionId, e.target.checked)} /> Overlapping show
+                </label>
+                <p className="hint" style={{ margin: '4px 0 0' }}>Can run alongside any other show. Applies to every time of this show and saves straight away.</p>
               </div>
             )}
 

@@ -75,9 +75,11 @@ int sessionStartMs(Session s) => _startMs(s);
 ({List<Session> ordered, List<DayNote> notes}) planMyDay(Iterable<Session> picks) {
   final ordered = picks.where((s) => s.status != 'CANCELLED').toList()..sort((a, b) => _startMs(a).compareTo(_startMs(b)));
   final notes = <DayNote>[];
-  for (var i = 0; i + 1 < ordered.length; i++) {
-    final gap = ((_startMs(ordered[i + 1]) - _ms(ordered[i].endTime)) / 60000).round();
-    if (gap < tightMins) notes.add(DayNote(ordered[i], ordered[i + 1], gap));
+  // overlapping shows run alongside anything, so only the others are compared with each other
+  final timed = ordered.where((s) => !s.canOverlap).toList();
+  for (var i = 0; i + 1 < timed.length; i++) {
+    final gap = ((_startMs(timed[i + 1]) - _ms(timed[i].endTime)) / 60000).round();
+    if (gap < tightMins) notes.add(DayNote(timed[i], timed[i + 1], gap));
   }
   return (ordered: ordered, notes: notes);
 }

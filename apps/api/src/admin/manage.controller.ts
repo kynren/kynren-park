@@ -358,6 +358,7 @@ export class ManageController {
         sensoryLevel: sensoryLevelOf(b.sensoryLevel),
         loudMoments: textOrNull(b.loudMoments),
         covered: b.covered === true,
+        canOverlap: b.canOverlap === true,
         sortOrder: Number(b.sortOrder ?? 0),
         active: b.active ?? true,
         ...loc,
@@ -382,6 +383,7 @@ export class ManageController {
     if (b.sensoryLevel !== undefined) data.sensoryLevel = sensoryLevelOf(b.sensoryLevel);
     if (b.loudMoments !== undefined) data.loudMoments = textOrNull(b.loudMoments);
     if (b.covered !== undefined) data.covered = b.covered === true;
+    if (b.canOverlap !== undefined) data.canOverlap = b.canOverlap === true;
     const before = 'heroImage' in data ? await this.prisma.attraction.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.attraction.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);

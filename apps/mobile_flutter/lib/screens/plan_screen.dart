@@ -14,6 +14,7 @@ import '../ui/tap.dart';
 class _Stop {
   final String showSessionId, attractionId, attractionName, category, startTime, endTime;
   final int walkSecondsFromPrev, reminderMins;
+  final bool canOverlap;
   _Stop.fromJson(Map<String, dynamic> j)
       : showSessionId = j['showSessionId'] as String,
         attractionId = j['attractionId'] as String,
@@ -22,6 +23,7 @@ class _Stop {
         startTime = j['startTime'] as String,
         endTime = j['endTime'] as String,
         walkSecondsFromPrev = (j['walkSecondsFromPrev'] as num?)?.toInt() ?? 0,
+        canOverlap = j['canOverlap'] == true,
         reminderMins = (j['reminderMins'] as num?)?.toInt() ?? 0;
 }
 
@@ -234,6 +236,7 @@ class _PlanScreenState extends State<PlanScreen> {
                                   ]),
                                   Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.attractionName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: c.text))),
                                   Padding(padding: const EdgeInsets.only(top: 4), child: Text('Ends ${fmtTime(s.endTime)} · ${s.reminderMins} min reminder', style: TextStyle(fontSize: 12.5, color: c.sub))),
+                                  if (s.canOverlap) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Runs alongside your other shows', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.link))),
                                 ]),
                               ),
                             ),

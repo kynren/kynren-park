@@ -145,6 +145,9 @@ class Session {
   /// How full it is, as staff on the gate see it: gates-open, filling or few-left. Null when nothing is said.
   final String? crowd;
   final String attractionName, attractionSlug, attractionCategory;
+
+  /// An overlapping show: it can run alongside any other, so picking it is never a clash.
+  final bool canOverlap;
   Session({
     required this.id,
     required this.attractionId,
@@ -157,6 +160,7 @@ class Session {
     required this.attractionName,
     required this.attractionSlug,
     required this.attractionCategory,
+    this.canOverlap = false,
   });
   factory Session.fromJson(Json j) {
     final a = (j['attraction'] as Json?) ?? const {};
@@ -172,6 +176,7 @@ class Session {
       attractionName: _s(a['name']) ?? '',
       attractionSlug: _s(a['slug']) ?? '',
       attractionCategory: _s(a['category']) ?? 'OTHER',
+      canOverlap: a['canOverlap'] == true,
     );
   }
   Session patched({String? id, required String status, String? revisedStart, String? note, String? crowd}) => Session(
@@ -186,6 +191,7 @@ class Session {
         attractionName: attractionName,
         attractionSlug: attractionSlug,
         attractionCategory: attractionCategory,
+        canOverlap: canOverlap,
       );
   Json toJson() => {
         'id': id,
@@ -196,7 +202,7 @@ class Session {
         'revisedStart': revisedStart,
         'note': note,
         'crowd': crowd,
-        'attraction': {'id': attractionId, 'slug': attractionSlug, 'name': attractionName, 'category': attractionCategory},
+        'attraction': {'id': attractionId, 'slug': attractionSlug, 'name': attractionName, 'category': attractionCategory, 'canOverlap': canOverlap},
       };
 }
 

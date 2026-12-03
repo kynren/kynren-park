@@ -661,6 +661,11 @@ class _MyDayCard extends StatelessWidget {
             Expanded(child: Text(s.attractionName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text))),
             Tap(onTap: () => onRemove(s), label: 'Remove ${s.attractionName} from my day', child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close_rounded, size: 18, color: c.sub))),
           ]),
+          if (s.canOverlap)
+            Padding(
+              padding: const EdgeInsets.only(left: 52, bottom: 4),
+              child: Text('Runs alongside your other shows', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.sub)),
+            ),
           if (noteFor[s.id] != null)
             Padding(
               padding: const EdgeInsets.only(left: 52, bottom: 4),

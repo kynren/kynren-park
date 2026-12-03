@@ -20,7 +20,7 @@ interface Attraction {
   id: string; name: string; slug: string; category: string; tagline: string | null; synopsis: string;
   durationMins: number; heroImage: string | null; images: string[]; wheelchairAccessible: boolean; hasAudioDescription: boolean;
   hasCaptioning: boolean; hasBSL: boolean; sensoryNotes: string | null; sortOrder: number; active: boolean;
-  poiId: string | null; insidePoiId?: string | null; sensoryLevel?: string | null; loudMoments?: string | null; covered?: boolean;
+  poiId: string | null; insidePoiId?: string | null; sensoryLevel?: string | null; loudMoments?: string | null; covered?: boolean; canOverlap?: boolean;
 }
 
 /** How intense it is, for guests who need a calmer day (the app's sensory map and "What suits me"). */
@@ -40,7 +40,7 @@ const catLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
 const EMPTY = {
   name: '', category: 'OTHER', tagline: '', synopsis: '', durationMins: 30, heroImage: '', images: [] as string[],
   wheelchairAccessible: true, hasAudioDescription: false, hasCaptioning: false, hasBSL: false,
-  sensoryNotes: '', sortOrder: 0, active: true, poiId: '', insidePoiId: '', sensoryLevel: '', loudMoments: '', covered: false,
+  sensoryNotes: '', sortOrder: 0, active: true, poiId: '', insidePoiId: '', sensoryLevel: '', loudMoments: '', covered: false, canOverlap: false,
 };
 type Form = typeof EMPTY & { id?: string };
 
@@ -72,7 +72,7 @@ export default function AttractionsAdmin() {
       durationMins: a.durationMins, heroImage: a.heroImage ?? '', images: a.images ?? [], wheelchairAccessible: a.wheelchairAccessible,
       hasAudioDescription: a.hasAudioDescription, hasCaptioning: a.hasCaptioning, hasBSL: a.hasBSL,
       sensoryNotes: a.sensoryNotes ?? '', sortOrder: a.sortOrder, active: a.active, poiId: a.poiId ?? '', insidePoiId: a.insidePoiId ?? '',
-      sensoryLevel: a.sensoryLevel ?? '', loudMoments: a.loudMoments ?? '', covered: a.covered ?? false,
+      sensoryLevel: a.sensoryLevel ?? '', loudMoments: a.loudMoments ?? '', covered: a.covered ?? false, canOverlap: a.canOverlap ?? false,
     });
     setError('');
   }
@@ -167,6 +167,7 @@ export default function AttractionsAdmin() {
                 </select>
               </div>
               <SectionSelect pins={pois} value={form.insidePoiId} hasOwnPin={!!form.poiId} onChange={(v) => setForm({ ...form, insidePoiId: v })} />
+              <div className="form-row full"><label className="checkline"><input type="checkbox" checked={form.canOverlap} onChange={(e) => setForm({ ...form, canOverlap: e.target.checked })} /> Overlapping show: can run alongside any other show</label></div>
               <div className="form-row"><label>Sort order</label><input type="number" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} /></div>
               <div className="form-row"><label className="checkline"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Visible in app</label></div>
             </div>

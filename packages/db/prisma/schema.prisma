@@ -196,6 +196,8 @@ model Attraction {
   loudMoments          String?
   // Under cover or indoors, so it still works in the rain (weather tips).
   covered              Boolean            @default(false)
+  // An overlapping show: it can be enjoyed alongside any other, so picking it is never a clash.
+  canOverlap           Boolean            @default(false)
   minAge               Int?
   // Location on the park map.
   poi                  PointOfInterest?   @relation(fields: [poiId], references: [id])

@@ -38,6 +38,7 @@ export class ItineraryService {
         poiId: s.attraction.poiId ?? s.attraction.insidePoiId ?? null,
         start: s.revisedStart ?? s.startTime,
         end: s.endTime,
+        canOverlap: s.attraction.canOverlap,
       }));
 
     return optimizeItinerary(candidates, walk, {
