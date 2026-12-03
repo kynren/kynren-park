@@ -8,6 +8,7 @@ import 'core/favorites.dart';
 import 'core/i18n.dart';
 import 'core/location.dart';
 import 'core/notifications.dart';
+import 'core/patch_icons.dart';
 import 'core/preferences.dart';
 import 'core/profile.dart';
 import 'core/push.dart';
@@ -24,6 +25,8 @@ import 'core/ratings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // reading the list is what keeps its icons in the build (see patch_icons.dart)
+  if (iconsKeptForPatches.isEmpty) debugPrint('No icons are being kept for patches.');
   runApp(const KynrenApp());
 }
 
