@@ -10,6 +10,7 @@ import { IMAGE_SLOTS, DEFAULT_IMAGE } from './image-slots.js';
 import { ukTodayStr } from '../common/uk-date.js';
 import { ScheduleService } from '../schedule/schedule.service.js';
 import { PLACE_TYPES, resolvePinType } from './facility-category.util.js';
+import { SECTION_TYPE, checkLocation, locationChange, retireOwnPin } from './inside.util.js';
 
 function slugify(s: string): string {
   return (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
@@ -81,6 +82,8 @@ export class ManageController {
   @Post('restaurants')
   async createRestaurant(@Body() b: any) {
     if (!b?.name) throw new BadRequestException('name is required');
+    const loc = locationChange({ poiId: b.poiId || undefined, insidePoiId: b.insidePoiId || undefined });
+    await checkLocation(this.prisma, loc);
     const slug = await this.uniqueSlug('restaurant', b.slug || b.name);
     return this.prisma.restaurant.create({
       data: {
@@ -94,7 +97,7 @@ export class ManageController {
         images: Array.isArray(b.images) ? b.images : [],
         clickCollect: b.clickCollect ?? true,
         active: b.active ?? true,
-        poiId: b.poiId || undefined,
+        ...loc,
       },
     });
   }
@@ -103,10 +106,15 @@ export class ManageController {
   async updateRestaurant(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['name', 'cuisine', 'description', 'priceRange', 'openingHours', 'heroImage', 'clickCollect', 'active']);
     if (Array.isArray(b.images)) data.images = b.images;
-    if (b.poiId !== undefined) data.poiId = b.poiId || null;
+    const loc = locationChange(b);
+    await checkLocation(this.prisma, loc);
+    Object.assign(data, loc);
+    // moving inside a section: remember the pin it had, to take it off the map afterwards
+    const hadPin = loc.insidePoiId ? (await this.prisma.restaurant.findUnique({ where: { id }, select: { poiId: true } }))?.poiId : null;
     const before = 'heroImage' in data ? await this.prisma.restaurant.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.restaurant.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);
+    await retireOwnPin(this.prisma, hadPin);
     return saved;
   }
 
@@ -209,6 +217,8 @@ export class ManageController {
   @Post('shops')
   async createShop(@Body() b: any) {
     if (!b?.name) throw new BadRequestException('name is required');
+    const loc = locationChange({ poiId: b.poiId || undefined, insidePoiId: b.insidePoiId || undefined });
+    await checkLocation(this.prisma, loc);
     const slug = await this.uniqueSlug('shop', b.slug || b.name);
     return this.prisma.shop.create({
       data: {
@@ -220,7 +230,7 @@ export class ManageController {
         heroImage: b.heroImage ?? null,
         images: Array.isArray(b.images) ? b.images : [],
         active: b.active ?? true,
-        poiId: b.poiId || undefined,
+        ...loc,
       },
     });
   }
@@ -229,10 +239,15 @@ export class ManageController {
   async updateShop(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['name', 'category', 'description', 'openingHours', 'heroImage', 'active']);
     if (Array.isArray(b.images)) data.images = b.images;
-    if (b.poiId !== undefined) data.poiId = b.poiId || null;
+    const loc = locationChange(b);
+    await checkLocation(this.prisma, loc);
+    Object.assign(data, loc);
+    // moving inside a section: remember the pin it had, to take it off the map afterwards
+    const hadPin = loc.insidePoiId ? (await this.prisma.shop.findUnique({ where: { id }, select: { poiId: true } }))?.poiId : null;
     const before = 'heroImage' in data ? await this.prisma.shop.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.shop.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);
+    await retireOwnPin(this.prisma, hadPin);
     return saved;
   }
 
@@ -322,6 +337,8 @@ export class ManageController {
   @Post('attractions')
   async createAttraction(@Body() b: any) {
     if (!b?.name) throw new BadRequestException('name is required');
+    const loc = locationChange({ poiId: b.poiId || undefined, insidePoiId: b.insidePoiId || undefined });
+    await checkLocation(this.prisma, loc);
     const slug = await this.uniqueSlug('attraction', b.slug || b.name);
     return this.prisma.attraction.create({
       data: {
@@ -343,7 +360,7 @@ export class ManageController {
         covered: b.covered === true,
         sortOrder: Number(b.sortOrder ?? 0),
         active: b.active ?? true,
-        poiId: b.poiId || undefined,
+        ...loc,
       },
     });
   }
@@ -356,7 +373,11 @@ export class ManageController {
     ]);
     if (b.durationMins !== undefined) data.durationMins = Number(b.durationMins);
     if (b.sortOrder !== undefined) data.sortOrder = Number(b.sortOrder);
-    if (b.poiId !== undefined) data.poiId = b.poiId || null;
+    const loc = locationChange(b);
+    await checkLocation(this.prisma, loc);
+    Object.assign(data, loc);
+    // moving inside a section: remember the pin it had, to take it off the map afterwards
+    const hadPin = loc.insidePoiId ? (await this.prisma.attraction.findUnique({ where: { id }, select: { poiId: true } }))?.poiId : null;
     if (Array.isArray(b.images)) data.images = b.images;
     if (b.sensoryLevel !== undefined) data.sensoryLevel = sensoryLevelOf(b.sensoryLevel);
     if (b.loudMoments !== undefined) data.loudMoments = textOrNull(b.loudMoments);
@@ -364,6 +385,7 @@ export class ManageController {
     const before = 'heroImage' in data ? await this.prisma.attraction.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.attraction.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);
+    await retireOwnPin(this.prisma, hadPin);
     return saved;
   }
 
@@ -521,6 +543,12 @@ export class ManageController {
     return cat.key;
   }
 
+  private async insideCount(poiId: string): Promise<number> {
+    const where = { insidePoiId: poiId };
+    const n = await Promise.all([this.prisma.attraction.count({ where }), this.prisma.restaurant.count({ where }), this.prisma.shop.count({ where })]);
+    return n[0] + n[1] + n[2];
+  }
+
   @Post('pois')
   async createPoi(@Body() b: any) {
     if (!b?.name || b?.lat == null || b?.lng == null) {
@@ -549,6 +577,9 @@ export class ManageController {
   async updatePoi(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['type', 'name', 'description', 'mapZone', 'icon', 'color', 'image', 'heroImage', 'openingHours']);
     if (b.type !== undefined) data.type = await this.checkedPinType(b.type);
+    if (data.type !== undefined && data.type !== SECTION_TYPE && (await this.insideCount(id)) > 0) {
+      throw new BadRequestException('This park section has places inside it. Move them out before changing its type.');
+    }
     if (b.lat !== undefined) data.lat = Number(b.lat);
     if (b.lng !== undefined) data.lng = Number(b.lng);
     if (Array.isArray(b.images)) data.images = b.images;
@@ -562,6 +593,10 @@ export class ManageController {
     await this.prisma.attraction.updateMany({ where: { poiId: id }, data: { poiId: null } });
     await this.prisma.restaurant.updateMany({ where: { poiId: id }, data: { poiId: null } });
     await this.prisma.shop.updateMany({ where: { poiId: id }, data: { poiId: null } });
+    // places inside a deleted section stay, without a location until staff give them one
+    await this.prisma.attraction.updateMany({ where: { insidePoiId: id }, data: { insidePoiId: null } });
+    await this.prisma.restaurant.updateMany({ where: { insidePoiId: id }, data: { insidePoiId: null } });
+    await this.prisma.shop.updateMany({ where: { insidePoiId: id }, data: { insidePoiId: null } });
     await this.prisma.pointOfInterest.delete({ where: { id } });
     return { deleted: true };
   }

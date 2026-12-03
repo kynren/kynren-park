@@ -64,7 +64,10 @@ class KTopBar extends StatelessWidget {
   final VoidCallback? onBack;
   final Widget? right;
   final bool showBell;
-  const KTopBar({super.key, required this.title, required this.offset, this.back = false, this.onBack, this.right, this.showBell = true});
+
+  /// Put the name at the left, next to the menu button, instead of centred (the Home screen's Kynren name).
+  final bool titleAtStart;
+  const KTopBar({super.key, required this.title, required this.offset, this.back = false, this.onBack, this.right, this.showBell = true, this.titleAtStart = false});
 
   @override
   Widget build(BuildContext context) {
@@ -107,7 +110,7 @@ class KTopBar extends StatelessWidget {
                 opacity: solid,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                  child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: titleAtStart ? TextAlign.start : TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
                 ),
               ),
             ),

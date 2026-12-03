@@ -70,7 +70,7 @@ test('a snapshot holds the content and no guest data; the same content is not ta
   const s = await service.take('manual', { label: 'Before the season', by: 'Sam' });
   assert.equal(s.skipped, false);
   assert.equal(s.counts.Attraction, 2);
-  assert.equal(s.counts.FacilityCategory, 11); // the 10 built in, and one added
+  assert.equal(s.counts.FacilityCategory, 12); // the 11 built in, and one added
   const { file } = await service.file(s.id);
   assert.ok(!('User' in file.tables) && !('Favorite' in file.tables) && !('Order' in file.tables));
   assert.ok(!JSON.stringify(file).includes('guest@example.test'));

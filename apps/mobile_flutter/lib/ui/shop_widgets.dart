@@ -168,7 +168,7 @@ class ShopCard extends StatelessWidget {
               KButton('See products', small: true, variant: ButtonVariant.soft, onPressed: open),
               const Spacer(),
               Tap(
-                onTap: () => context.go('/map?focus=${shop.poiId ?? shop.id}'),
+                onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'),
                 label: 'Show ${shop.name} on the map',
                 child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.place_outlined, color: c.link, size: 19)),
               ),

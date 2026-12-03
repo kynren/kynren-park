@@ -15,7 +15,7 @@ import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null;
   priceRange: string; heroImage: string | null; clickCollect: boolean;
-  active: boolean; poiId: string | null; _count?: { menuItems: number };
+  active: boolean; poiId: string | null; insidePoiId?: string | null; _count?: { menuItems: number };
 }
 
 export default function RestaurantsAdmin() {
@@ -29,7 +29,7 @@ export default function RestaurantsAdmin() {
     filters: [
       { key: 'cuisine', label: 'All cuisines', options: optionsFrom(rows, (r) => r.cuisine), get: (r) => r.cuisine },
       { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Visible' }, { value: 'off', label: 'Hidden' }], get: (r) => (r.active ? 'on' : 'off') },
-      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (r) => (r.poiId ? 'yes' : 'no') },
+      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (r) => (r.poiId || r.insidePoiId ? 'yes' : 'no') },
     ],
   });
   const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);

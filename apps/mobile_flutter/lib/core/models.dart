@@ -103,6 +103,11 @@ class Branding {
 
 class Attraction {
   final String id, slug, name, category, synopsis;
+  /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
+  final String? insidePoiId;
+
+  /// Where it is on the map: its own pin, else its section's.
+  String? get placeId => poiId ?? insidePoiId;
   final String? tagline, heroImage, poiId, sensoryNotes;
   /// How intense it is (calm, lively or loud; null when the park has not said) and when its loud moments come.
   final String? sensoryLevel, loudMoments;
@@ -120,6 +125,7 @@ class Attraction {
         tagline = _s(j['tagline']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
+        insidePoiId = _s(j['insidePoiId']),
         sensoryNotes = _s(j['sensoryNotes']),
         sensoryLevel = const {'calm', 'lively', 'loud'}.contains(j['sensoryLevel']) ? j['sensoryLevel'] as String : null,
         loudMoments = _s(j['loudMoments']),
@@ -209,6 +215,11 @@ class MenuItem {
 
 class Restaurant {
   final String id, slug, name;
+  /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
+  final String? insidePoiId;
+
+  /// Where it is on the map: its own pin, else its section's.
+  String? get placeId => poiId ?? insidePoiId;
   final String? cuisine, description, openingHours, heroImage, poiId;
   final bool? clickCollect;
   final List<String> images;
@@ -222,6 +233,7 @@ class Restaurant {
         openingHours = _s(j['openingHours']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
+        insidePoiId = _s(j['insidePoiId']),
         clickCollect = j['clickCollect'] as bool?,
         images = _strs(j['images']),
         menuItems = _list(j['menuItems'], MenuItem.fromJson);
@@ -255,6 +267,11 @@ String? _variantName(Object? v) {
 
 class Shop {
   final String id, slug, name;
+  /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
+  final String? insidePoiId;
+
+  /// Where it is on the map: its own pin, else its section's.
+  String? get placeId => poiId ?? insidePoiId;
   final String? category, description, openingHours, heroImage, poiId;
   final List<String> images;
   final List<ShopItem> items;
@@ -267,6 +284,7 @@ class Shop {
         openingHours = _s(j['openingHours']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
+        insidePoiId = _s(j['insidePoiId']),
         images = _strs(j['images']),
         items = _list(j['items'], ShopItem.fromJson);
 }

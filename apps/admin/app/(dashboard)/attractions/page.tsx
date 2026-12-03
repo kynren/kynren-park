@@ -1,5 +1,7 @@
 'use client';
 
+import { SectionSelect } from '../../../components/SectionSelect';
+import { whereLabel } from '../../../lib/sections';
 import { useCallback, useEffect, useState } from 'react';
 import { api, apiUpload, friendlyError } from '../../../lib/api';
 import { uploadToast } from '../../../lib/toast';
@@ -18,7 +20,7 @@ interface Attraction {
   id: string; name: string; slug: string; category: string; tagline: string | null; synopsis: string;
   durationMins: number; heroImage: string | null; images: string[]; wheelchairAccessible: boolean; hasAudioDescription: boolean;
   hasCaptioning: boolean; hasBSL: boolean; sensoryNotes: string | null; sortOrder: number; active: boolean;
-  poiId: string | null; sensoryLevel?: string | null; loudMoments?: string | null; covered?: boolean;
+  poiId: string | null; insidePoiId?: string | null; sensoryLevel?: string | null; loudMoments?: string | null; covered?: boolean;
 }
 
 /** How intense it is, for guests who need a calmer day (the app's sensory map and "What suits me"). */
@@ -38,7 +40,7 @@ const catLabel = (c: string) => CATEGORIES.find(([k]) => k === c)?.[1] ?? c;
 const EMPTY = {
   name: '', category: 'OTHER', tagline: '', synopsis: '', durationMins: 30, heroImage: '', images: [] as string[],
   wheelchairAccessible: true, hasAudioDescription: false, hasCaptioning: false, hasBSL: false,
-  sensoryNotes: '', sortOrder: 0, active: true, poiId: '', sensoryLevel: '', loudMoments: '', covered: false,
+  sensoryNotes: '', sortOrder: 0, active: true, poiId: '', insidePoiId: '', sensoryLevel: '', loudMoments: '', covered: false,
 };
 type Form = typeof EMPTY & { id?: string };
 
@@ -52,14 +54,14 @@ export default function AttractionsAdmin() {
     filters: [
       { key: 'category', label: 'All categories', options: CATEGORIES.map(([value, label]) => ({ value, label })), get: (a) => a.category },
       { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Visible' }, { value: 'off', label: 'Hidden' }], get: (a) => (a.active ? 'on' : 'off') },
-      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (a) => (a.poiId ? 'yes' : 'no') },
+      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (a) => (a.poiId || a.insidePoiId ? 'yes' : 'no') },
     ],
   });
   const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
 
   const load = useCallback(() => {
     api<Attraction[]>('/admin/attractions').then(setRows).catch((e) => setError(friendlyError(e, 'Could not load attractions.')));
-    api<Poi[]>('/admin/pois').then((p) => setPois(p.filter((x) => x.type === 'ATTRACTION' || !x.type))).catch(() => undefined);
+    api<Poi[]>('/admin/pois').then(setPois).catch(() => undefined);
   }, []);
   useEffect(load, [load]);
 
@@ -69,7 +71,7 @@ export default function AttractionsAdmin() {
       id: a.id, name: a.name, category: a.category, tagline: a.tagline ?? '', synopsis: a.synopsis,
       durationMins: a.durationMins, heroImage: a.heroImage ?? '', images: a.images ?? [], wheelchairAccessible: a.wheelchairAccessible,
       hasAudioDescription: a.hasAudioDescription, hasCaptioning: a.hasCaptioning, hasBSL: a.hasBSL,
-      sensoryNotes: a.sensoryNotes ?? '', sortOrder: a.sortOrder, active: a.active, poiId: a.poiId ?? '',
+      sensoryNotes: a.sensoryNotes ?? '', sortOrder: a.sortOrder, active: a.active, poiId: a.poiId ?? '', insidePoiId: a.insidePoiId ?? '',
       sensoryLevel: a.sensoryLevel ?? '', loudMoments: a.loudMoments ?? '', covered: a.covered ?? false,
     });
     setError('');
@@ -78,7 +80,7 @@ export default function AttractionsAdmin() {
   async function save() {
     if (!form) return;
     if (!form.name.trim()) { setError('Name is required.'); return; }
-    const body = { ...form, poiId: form.poiId || null, sensoryLevel: form.sensoryLevel || null };
+    const body = { ...form, poiId: form.poiId || null, insidePoiId: form.insidePoiId || null, sensoryLevel: form.sensoryLevel || null };
     const t = uploadToast('Saving attraction…');
     try {
       if (form.id) await apiUpload(`/admin/attractions/${form.id}`, body, { method: 'PATCH', onProgress: (p) => t.progress(p) });
@@ -121,7 +123,7 @@ export default function AttractionsAdmin() {
               <td><b>{a.name}</b>{a.tagline ? <div style={{ color: 'var(--muted)', fontSize: 12 }}>{a.tagline}</div> : null}</td>
               <td>{catLabel(a.category)}</td>
               <td>{a.durationMins} min</td>
-              <td>{a.poiId ? <span className="tag-on">Linked</span> : <span className="tag-off">—</span>}</td>
+              <td>{a.poiId ? <span className="tag-on">Linked</span> : a.insidePoiId ? <span className="tag-on">{whereLabel(a, pois)}</span> : <span className="tag-off">—</span>}</td>
               <td>{a.active ? <span className="tag-on">Active</span> : <span className="tag-off">Hidden</span>}</td>
               <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>
                 <QrButton type="attraction" id={a.id} label={a.name} />{' '}
@@ -159,11 +161,12 @@ export default function AttractionsAdmin() {
               <div className="form-row full"><label>Synopsis</label><textarea value={form.synopsis} onChange={(e) => setForm({ ...form, synopsis: e.target.value })} /></div>
               <div className="form-row"><label>Duration (mins)</label><input type="number" value={form.durationMins} onChange={(e) => setForm({ ...form, durationMins: Number(e.target.value) })} /></div>
               <div className="form-row"><label>Map location (POI)</label>
-                <select value={form.poiId} onChange={(e) => setForm({ ...form, poiId: e.target.value })}>
+                <select value={form.poiId} disabled={!!form.insidePoiId} onChange={(e) => setForm({ ...form, poiId: e.target.value })}>
                   <option value="">— none —</option>
-                  {pois.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  {pois.filter((p) => p.type === 'ATTRACTION' || !p.type).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
               </div>
+              <SectionSelect pins={pois} value={form.insidePoiId} hasOwnPin={!!form.poiId} onChange={(v) => setForm({ ...form, insidePoiId: v })} />
               <div className="form-row"><label>Sort order</label><input type="number" value={form.sortOrder} onChange={(e) => setForm({ ...form, sortOrder: Number(e.target.value) })} /></div>
               <div className="form-row"><label className="checkline"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Visible in app</label></div>
             </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { SECTION_TYPE, insideOf } from '../../../../lib/sections';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { api, apiUpload, friendlyError } from '../../../../lib/api';
 import { confirmDelete, promptText } from '../../../../lib/confirm';
@@ -23,7 +24,7 @@ function readCoords(text: string): { lat: number; lng: number } | null {
   const lat = Number(n[0]), lng = Number(n[1]);
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
-interface EntityLite { id: string; name: string; poiId: string | null; heroImage?: string | null; category?: string }
+interface EntityLite { id: string; name: string; poiId: string | null; insidePoiId?: string | null; heroImage?: string | null; category?: string }
 type DragEntity = { kind: 'attraction' | 'restaurant' | 'shop' | 'facility'; id?: string; type?: string; name: string; heroImage?: string | null };
 
 // The facility kinds offered in the drag palette come from App Settings → Facility categories.
@@ -513,18 +514,18 @@ export default function MapEditor() {
             <span style={{ fontSize: 12, color: 'var(--muted)' }}>{pois.length} hotspot{pois.length === 1 ? '' : 's'} · <button className="tbtn danger" style={{ padding: '3px 9px' }} onClick={clearAllHotspots} disabled={pois.length === 0}>Clear all</button></span>
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', alignContent: 'flex-start', gap: 6, overflowY: 'auto' }}>
-            {attractions.filter((a) => !a.poiId).length === 0 && restaurants.filter((r) => !r.poiId).length === 0 && shops.filter((s) => !s.poiId).length === 0 && (
+            {attractions.filter((a) => !a.poiId && !a.insidePoiId).length === 0 && restaurants.filter((r) => !r.poiId && !r.insidePoiId).length === 0 && shops.filter((s) => !s.poiId && !s.insidePoiId).length === 0 && (
               <span style={{ color: 'var(--muted)', fontSize: 13 }}>All attractions, restaurants &amp; shops are placed. ✓</span>
             )}
-            {attractions.filter((a) => !a.poiId).map((a) => (
+            {attractions.filter((a) => !a.poiId && !a.insidePoiId).map((a) => (
               <span key={a.id} draggable style={dragChipStyle}
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'attraction', id: a.id, name: a.name, heroImage: a.heroImage } as DragEntity))}>🎭 {a.name}</span>
             ))}
-            {restaurants.filter((r) => !r.poiId).map((r) => (
+            {restaurants.filter((r) => !r.poiId && !r.insidePoiId).map((r) => (
               <span key={r.id} draggable style={dragChipStyle}
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'restaurant', id: r.id, name: r.name, heroImage: r.heroImage } as DragEntity))}>🍴 {r.name}</span>
             ))}
-            {shops.filter((s) => !s.poiId).map((s) => (
+            {shops.filter((s) => !s.poiId && !s.insidePoiId).map((s) => (
               <span key={s.id} draggable style={dragChipStyle}
                 onDragStart={(e) => e.dataTransfer.setData('text/plain', JSON.stringify({ kind: 'shop', id: s.id, name: s.name, heroImage: s.heroImage } as DragEntity))}>🛍️ {s.name}</span>
             ))}
@@ -708,6 +709,13 @@ export default function MapEditor() {
                   {!cats.isFacility(selected.type) && !PLACE_PIN_TYPES.some((t) => t.key === selected.type) && <option value={selected.type}>{cats.labelOf(selected.type)}</option>}
                 </select>
               </div>
+              {selected.type === SECTION_TYPE && (
+                <div className="form-row"><label>Inside this section</label>
+                  <p className="hint" style={{ margin: 0 }}>
+                    {insideOf(selected.id, attractions, restaurants, shops).join(', ') || 'Nothing yet. Open a restaurant, shop or attraction and choose this under “Inside a park section”.'}
+                  </p>
+                </div>
+              )}
               <div className="form-row"><label>Zone label</label><input value={selected.mapZone ?? ''} onChange={(e) => patchSel({ mapZone: e.target.value })} /></div>
               <div className="form-row"><label>Colour</label>
                 <div className="swatches">

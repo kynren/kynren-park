@@ -5,7 +5,7 @@ export const PLACE_TYPES = ['ATTRACTION', 'RESTAURANT'] as const;
  * The categories the app has always had. The app looks some of them up by name (the nearest toilets and first aid,
  * the entrance and car park on a ticket, the accessibility page), so they can be renamed or hidden but not deleted.
  */
-export const BUILT_IN_CATEGORY_KEYS = ['RESTROOM', 'FIRST_AID', 'SHOP', 'PARKING', 'ACCESSIBILITY', 'BABY_CHANGING', 'PICNIC', 'ENTRANCE', 'INFO', 'QUIET_SPACE'];
+export const BUILT_IN_CATEGORY_KEYS = ['RESTROOM', 'FIRST_AID', 'SHOP', 'PARKING', 'ACCESSIBILITY', 'BABY_CHANGING', 'PICNIC', 'ENTRANCE', 'INFO', 'QUIET_SPACE', 'AREA'];
 
 /** A category key made from its name: "Charging point" -> CHARGING_POINT. Accents are dropped; anything else becomes _. */
 export function keyFromLabel(label: string): string {

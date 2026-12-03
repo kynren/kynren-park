@@ -62,7 +62,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
     final nowMin = nowMinute();
     final query = _search.text.trim();
 
-    int? walk(Shop s) => walkMinsToPoi(gps, s.poiId, pois);
+    int? walk(Shop s) => walkMinsToPoi(gps, s.placeId, pois);
     final anyHours = shops.any((s) => shopState(s, nowMin) != null);
     final canSort = shops.any((s) => walk(s) != null);
     final everything = allProducts(shops);

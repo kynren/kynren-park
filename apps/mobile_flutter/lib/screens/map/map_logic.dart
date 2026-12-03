@@ -114,6 +114,7 @@ const facilityTypes = {
   'ENTRANCE': (emoji: '🚪', color: 0xFF22B365),
   'INFO': (emoji: 'ℹ️', color: 0xFF6D5DF6),
   'QUIET_SPACE': (emoji: '🤫', color: 0xFF6D5DF6),
+  'AREA': (emoji: '🏡', color: 0xFF2E7D5B),
 };
 
 /// Short names for the facility chips shown while the Facilities layer is on.
@@ -128,6 +129,7 @@ const facilityLabels = {
   'ENTRANCE': 'Entrance',
   'INFO': 'Info',
   'QUIET_SPACE': 'Quiet',
+  'AREA': 'Sections',
 };
 
 /// A kind of facility as the map shows it: its pin symbol and colour, its filter name, and whether it is shown.

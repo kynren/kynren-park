@@ -8,7 +8,7 @@ import 'park_geo.dart';
 const essentialTypes = ['RESTROOM', 'BABY_CHANGING', 'FIRST_AID', 'INFO', 'HELP', 'ENTRANCE', 'PARKING', 'PICNIC', 'ACCESSIBILITY', 'QUIET_SPACE'];
 
 /// The types that have their own screens, so they are not essentials.
-const _ownScreens = {'ATTRACTION', 'SHOP', 'RESTAURANT'};
+const _ownScreens = {'ATTRACTION', 'SHOP', 'RESTAURANT', 'AREA'};
 
 /// The three a guest is most likely to need in a hurry, shown first with how far away the nearest is.
 const urgentTypes = ['RESTROOM', 'FIRST_AID', 'BABY_CHANGING'];
@@ -16,11 +16,11 @@ const urgentTypes = ['RESTROOM', 'FIRST_AID', 'BABY_CHANGING'];
 const _label = {
   'RESTROOM': 'Toilets', 'BABY_CHANGING': 'Baby changing', 'FIRST_AID': 'First aid', 'INFO': 'Information', 'HELP': 'Help points',
   'ENTRANCE': 'Entrances', 'PARKING': 'Parking', 'PICNIC': 'Picnic areas', 'ACCESSIBILITY': 'Accessibility', 'SHOP': 'Shop',
-  'QUIET_SPACE': 'Quiet spaces',
+  'QUIET_SPACE': 'Quiet spaces', 'AREA': 'Park section',
 };
 const _emoji = {
   'RESTROOM': '🚻', 'FIRST_AID': '➕', 'SHOP': '🛍️', 'PARKING': '🅿️', 'ACCESSIBILITY': '♿',
-  'BABY_CHANGING': '🍼', 'PICNIC': '🧺', 'ENTRANCE': '🚪', 'INFO': 'ℹ️', 'HELP': '❓', 'QUIET_SPACE': '🤫',
+  'BABY_CHANGING': '🍼', 'PICNIC': '🧺', 'ENTRANCE': '🚪', 'INFO': 'ℹ️', 'HELP': '❓', 'QUIET_SPACE': '🤫', 'AREA': '🏡',
 };
 
 /// The facility categories as set in the admin (App Settings > Facility categories), by key. Filled when the park data

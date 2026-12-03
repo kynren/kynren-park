@@ -1,3 +1,4 @@
+import '../../core/sections.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -240,7 +241,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       if (type == 'restaurant') {
         cat = Cat.restaurants;
       } else if (type == 'shop') {
-        target = b.shops.where((s) => s.id == id).firstOrNull?.poiId ?? id;
+        target = b.shops.where((s) => s.id == id).firstOrNull?.placeId ?? id;
         cat = Cat.facilities;
       } else if (type == 'attraction') {
         cat = Cat.shows;
@@ -258,7 +259,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         }
       }
       _cats.add(cat);
-      _pendingSpot = target;
+      _pendingSpot = mapTargetOf(b, target); // a place inside a section: show the section's pin
     }
   }
 
@@ -337,6 +338,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       }
 
       // ---- pins
+      final sections = bundle == null ? <String>{} : sectionIds(bundle);
+      // The map opened on a place inside a section means the section's pin.
+      final focusId = widget.focus == null || bundle == null ? widget.focus : mapTargetOf(bundle, widget.focus!);
       final pins = <Pin>[];
       if (_cats.contains(Cat.restaurants)) {
         for (final r in bundle?.restaurants ?? <Restaurant>[]) {
@@ -353,7 +357,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           if (def == null || !def.visible) continue; // attractions and restaurants have their own filters; hidden kinds stay off the map
           if (_facilityPicked.isNotEmpty && !_facilityPicked.contains(poi.type)) continue;
           final p = toXY(poi.lat, poi.lng);
-          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: def.label, zone: poi.mapZone));
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage ?? (sections.contains(poi.id) ? poi.heroImage : null)), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: (bundle == null ? null : insideCount(bundle, poi.id)) ?? def.label, zone: poi.mapZone));
         }
       }
       final showAll = _cats.contains(Cat.shows), showFavs = _cats.contains(Cat.favorites), showSoon = _cats.contains(Cat.soon);
@@ -378,6 +382,21 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             final p = toXY(poi.lat, poi.lng);
             pins.add(Pin(id: evening.id, attractionId: evening.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: evening.slug, image: markerImage(poi.image, evening.heroImage), kind: PinKind.evening, emoji: '🌙', title: evening.name, subtitle: evening.tagline, nextTime: nextBy[evening.id], zone: poi.mapZone));
           }
+        }
+      }
+
+      // A park section (Fruma) also shows when what is inside it is asked for: its food under Restaurants, its things to
+      // do under Shows. One pin however many layers want it.
+      if (bundle != null) {
+        for (final id in sections) {
+          final poi = poiById[id];
+          if (poi == null || pins.any((p) => p.id == id)) continue;
+          final food = _cats.contains(Cat.restaurants) && bundle.restaurants.any((r) => r.insidePoiId == id);
+          final things = bundle.attractions.any((a) => a.insidePoiId == id && keepShow(a.id));
+          if (!food && !things) continue;
+          final p = toXY(poi.lat, poi.lng);
+          final def = kindBy[poi.type];
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, poi.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def?.emoji ?? '🏡', color: parseHex(poi.color, Color(def?.color ?? 0xFF2E7D5B)), title: poi.name, subtitle: insideCount(bundle, poi.id), zone: poi.mapZone));
         }
       }
 
@@ -514,7 +533,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       // ---- search + near you
       final searchIndex = [
         for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? 'Evening show' : 'Show'),
-        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: r.cuisine ?? 'Restaurant'),
+        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? 'Restaurant'),
+        // shops inside a section have no pin of their own, so they are searched by name here
+        for (final s in bundle?.shops ?? <Shop>[])
+          if (s.insidePoiId != null) (id: s.id, name: s.name, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? 'Shop'),
         for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, kind: Cat.facilities, sub: kindBy[p.type]!.label),
       ];
       final q = _searchCtl.text.trim().toLowerCase();
@@ -527,10 +549,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         nearby.add((id: id, kind: kind, title: title, zone: p.mapZone, dist: locationReal ? metresToPlace(gps, p.lat, p.lng) : null));
       }
       for (final a in bundle?.attractions ?? <Attraction>[]) {
-        addNear(a.id, Cat.shows, a.name, a.poiId);
+        addNear(a.id, Cat.shows, a.name, a.placeId);
       }
       for (final r in bundle?.restaurants ?? <Restaurant>[]) {
-        addNear(r.id, Cat.restaurants, r.name, r.poiId);
+        addNear(r.id, Cat.restaurants, r.name, r.placeId);
       }
       nearby.sort((a, b) => a.dist != null && b.dist != null ? a.dist!.compareTo(b.dist!) : 0);
       final nearList = nearby.take(12).toList();
@@ -539,7 +561,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         setState(() {
           _cats.add(kind);
           if (kind == Cat.facilities) _facilityPicked.clear(); // a type chip must not hide the place just asked for
-          _pendingSelect = id;
+          _pendingSelect = bundle == null ? id : mapTargetOf(bundle, id);
           _searchCtl.clear();
         });
         FocusScope.of(context).unfocus();
@@ -561,7 +583,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         nearest('First aid', '⛑️', Cat.facilities, [for (final p in pois) if (p.type == 'FIRST_AID') (id: p.id, poi: p)]);
         nearest('Food', '🍴', Cat.restaurants, [
           for (final r in bundle?.restaurants ?? <Restaurant>[])
-            if (r.poiId != null && poiById[r.poiId] != null) (id: r.id, poi: poiById[r.poiId]!),
+            if (r.placeId != null && poiById[r.placeId] != null) (id: r.id, poi: poiById[r.placeId]!),
         ]);
       }
 
@@ -635,7 +657,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           }
         }
         if (widget.focus != null && _appliedFocus != widget.focus) {
-          final pin = pins.where((p) => p.id == widget.focus).firstOrNull;
+          final pin = pins.where((p) => p.id == focusId).firstOrNull;
           if (pin != null) {
             _appliedFocus = widget.focus;
             _select(pin);

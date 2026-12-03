@@ -10,6 +10,8 @@ import { GalleryEditor } from '../../../../../components/GalleryEditor';
 import { ImportCsvModal } from '../../../../../components/ImportCsvModal';
 import { ImageField } from '../../../../../components/ImageField';
 import { SaveBar } from '../../../../../components/SaveBar';
+import { SectionSelect } from '../../../../../components/SectionSelect';
+import { SECTION_TYPE } from '../../../../../lib/sections';
 import { Drawer } from '../../../../../components/Drawer';
 
 const MENU_IMPORT_COLUMNS = [
@@ -25,11 +27,11 @@ interface MenuItem { id: string; name: string; description: string | null; price
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null; description: string | null;
   priceRange: string; openingHours: string | null; heroImage: string | null; images: string[]; clickCollect: boolean;
-  active: boolean; poiId: string | null; menuItems: MenuItem[];
+  active: boolean; poiId: string | null; insidePoiId?: string | null; menuItems: MenuItem[];
 }
 
 /** The part of a restaurant edited on this page (menu items save on their own), used to tell whether anything changed. */
-const editable = (v: Restaurant) => JSON.stringify([v.name, v.cuisine, v.description, v.priceRange, v.openingHours, v.heroImage, v.images, v.clickCollect, v.active, v.poiId]);
+const editable = (v: Restaurant) => JSON.stringify([v.name, v.cuisine, v.description, v.priceRange, v.openingHours, v.heroImage, v.images, v.clickCollect, v.active, v.poiId, v.insidePoiId ?? null]);
 
 function pounds(cents: number) { return (cents / 100).toFixed(2); }
 
@@ -46,7 +48,7 @@ export default function RestaurantDetail() {
 
   const load = useCallback(() => {
     api<Restaurant>(`/admin/restaurants/${id}`).then((v) => { setR(v); setBase(editable(v)); }).catch(() => setError('Could not load this restaurant.'));
-    api<Poi[]>('/admin/pois').then((p) => setPois(p.filter((x) => x.type === 'RESTAURANT' || !x.type))).catch(() => undefined);
+    api<Poi[]>('/admin/pois').then(setPois).catch(() => undefined);
   }, [id]);
   useEffect(load, [load]);
 
@@ -60,7 +62,7 @@ export default function RestaurantDetail() {
       await apiUpload(`/admin/restaurants/${r.id}`, {
         name: r.name, cuisine: r.cuisine, description: r.description, priceRange: r.priceRange,
         openingHours: r.openingHours, heroImage: r.heroImage, images: r.images, clickCollect: r.clickCollect,
-        active: r.active, poiId: r.poiId || null,
+        active: r.active, poiId: r.poiId || null, insidePoiId: r.insidePoiId || null,
       }, { method: 'PATCH', onProgress: (p) => t.progress(p) });
       t.success('Restaurant saved');
       setBase(editable(r));
@@ -138,11 +140,12 @@ export default function RestaurantDetail() {
           <div className="form-row"><label>Serving times</label><input placeholder="10:00–19:30" value={r.openingHours ?? ''} onChange={(e) => set('openingHours', e.target.value)} /></div>
           <div className="form-row full"><label>Description</label><textarea value={r.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
           <div className="form-row"><label>Map location (POI)</label>
-            <select value={r.poiId ?? ''} onChange={(e) => set('poiId', e.target.value)}>
+            <select value={r.poiId ?? ''} disabled={!!r.insidePoiId} onChange={(e) => set('poiId', e.target.value)}>
               <option value="">— none —</option>
-              {pois.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {pois.filter((p) => p.type === 'RESTAURANT' || !p.type).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
+          <SectionSelect pins={pois} value={r.insidePoiId ?? ''} hasOwnPin={!!r.poiId} onChange={(v) => set('insidePoiId', v || null)} />
           <div className="form-row"><label className="checkline"><input type="checkbox" checked={r.clickCollect} onChange={(e) => set('clickCollect', e.target.checked)} /> Click &amp; Collect</label></div>
           <div className="form-row"><label className="checkline"><input type="checkbox" checked={r.active} onChange={(e) => set('active', e.target.checked)} /> Visible in app</label></div>
         </div>

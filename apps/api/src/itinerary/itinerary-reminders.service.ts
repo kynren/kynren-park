@@ -72,7 +72,7 @@ export class ItineraryRemindersService implements OnModuleInit, OnModuleDestroy 
       where: { reminderSentAt: null, showSession: { date: today } },
       include: {
         itinerary: { select: { userId: true, user: { select: { lastLat: true, lastLng: true, lastSeenAt: true } } } },
-        showSession: { include: { attraction: { select: { name: true, slug: true, poi: { select: { lat: true, lng: true } } } } } },
+        showSession: { include: { attraction: { select: { name: true, slug: true, poi: { select: { lat: true, lng: true } }, insidePoi: { select: { lat: true, lng: true } } } } } },
       },
     });
     if (items.length === 0) return;
@@ -84,7 +84,7 @@ export class ItineraryRemindersService implements OnModuleInit, OnModuleDestroy 
       const minsUntil = (start.getTime() - now.getTime()) / 60_000;
       const u = it.itinerary.user;
       const here = freshPosition({ lat: u?.lastLat ?? null, lng: u?.lastLng ?? null, at: u?.lastSeenAt ?? null }, realNow);
-      const poi = it.showSession.attraction.poi;
+      const poi = it.showSession.attraction.poi ?? it.showSession.attraction.insidePoi;
       const walk = here && poi ? walkMinutes(here, poi, calibration) : null;
       if (reminderDue(minsUntil, it.reminderMins, walk)) due.push({ it, walk });
     }

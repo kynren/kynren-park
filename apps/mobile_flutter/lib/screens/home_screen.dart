@@ -230,7 +230,7 @@ class _HomeScreenState extends State<HomeScreen> {
           final next = mine ?? upcoming.first;
           final startsIn = _start(next).difference(ukNow()).inMinutes;
           final attraction = (bundle?.attractions ?? const <Attraction>[]).where((a) => a.id == next.attractionId).firstOrNull;
-          final leave = isToday ? leaveInfo(next, walkMinsToPoi(gps, attraction?.poiId, bundle?.pois ?? const []), ukNow()) : null;
+          final leave = isToday ? leaveInfo(next, walkMinsToPoi(gps, attraction?.placeId, bundle?.pois ?? const []), ukNow()) : null;
           final crowd = crowdLabel(next.crowd);
           final countdown = startsIn <= 0 ? 'On now' : startsIn < 60 ? '$startsIn min' : '${startsIn ~/ 60} h ${(startsIn % 60).toString().padLeft(2, '0')} min';
           return Padding(
@@ -533,7 +533,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           // The same top bar every other screen has: round menu and bell buttons (with the unread count), and a plain navy
           // band that fades in, with the screen's name, once the page scrolls under it.
-          KTopBar(title: 'Kynren', offset: _offset),
+          KTopBar(title: 'Kynren', offset: _offset, titleAtStart: true),
         ],
       ),
       ),

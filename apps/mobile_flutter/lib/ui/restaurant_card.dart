@@ -1,3 +1,6 @@
+import '../core/sync.dart';
+import '../core/sections.dart';
+import 'package:provider/provider.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/eat_logic.dart';
@@ -27,7 +30,7 @@ class RestaurantCard extends StatelessWidget {
     final canOrder = onlineOrderingOpen && r.clickCollect != false && r.menuItems.isNotEmpty;
     void open() => context.push('/restaurant/${r.slug}');
     final hours = parseHours(r.openingHours);
-    final sub = [r.cuisine, hours != null ? hoursText(hours) : r.openingHours].where((x) => x != null && x.isNotEmpty).join(' · ');
+    final sub = [inSection(context.watch<SyncState>().bundle, r.insidePoiId), r.cuisine, hours != null ? hoursText(hours) : r.openingHours].where((x) => x != null && x.isNotEmpty).join(' · ');
     final diets = dietsOnMenu(r.menuItems);
     final stateColor = switch (state?.kind) {
       OpenKind.open => Tokens.ok,

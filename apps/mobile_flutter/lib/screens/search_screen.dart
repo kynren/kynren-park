@@ -1,3 +1,4 @@
+import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -53,7 +54,7 @@ const _kindTitle = {Kind.show: 'Shows & attractions', Kind.food: 'Food & drink',
 final _kindColor = {Kind.show: featureGradient['programme']![0], Kind.food: featureGradient['restaurants']![0], Kind.shop: const Color(0xFF2F3E52), Kind.facility: const Color(0xFF4B5D73)};
 const _facilityLabel = {
   'RESTROOM': 'Toilets', 'FIRST_AID': 'First aid', 'PARKING': 'Parking', 'ACCESSIBILITY': 'Accessibility',
-  'BABY_CHANGING': 'Baby changing', 'PICNIC': 'Picnic area', 'ENTRANCE': 'Entrance', 'INFO': 'Information',
+  'BABY_CHANGING': 'Baby changing', 'PICNIC': 'Picnic area', 'ENTRANCE': 'Entrance', 'INFO': 'Information', 'AREA': 'Park section',
 };
 const _quick = [
   (label: 'Programme', hint: 'What is on, and when', icon: Icons.calendar_month_rounded, to: '/shows'),
@@ -131,15 +132,15 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final out = <_Result>[];
     for (final a in b?.attractions ?? []) {
-      out.add(_Result('a-${a.id}', Kind.show, a.name, (a.tagline ?? '').isNotEmpty ? a.tagline! : a.category.replaceAll('_', ' ').toLowerCase(), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis}',
-          focus: a.poiId == null ? null : a.id, poiId: a.poiId, saved: favs.contains(a.id), line: runLine(sessionsBy[a.id] ?? const [], now)));
+      out.add(_Result('a-${a.id}', Kind.show, a.name, inSection(b, a.insidePoiId) ?? ((a.tagline ?? '').isNotEmpty ? a.tagline! : a.category.replaceAll('_', ' ').toLowerCase()), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis}',
+          focus: a.placeId == null ? null : a.id, poiId: a.placeId, saved: favs.contains(a.id), line: runLine(sessionsBy[a.id] ?? const [], now)));
     }
     for (final r in b?.restaurants ?? []) {
-      out.add(_Result('r-${r.id}', Kind.food, r.name, (r.cuisine ?? '').isNotEmpty ? r.cuisine! : 'Restaurant', r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => m.name).join(' ')}',
-          focus: r.poiId == null ? null : r.id, poiId: r.poiId, saved: restFavs.contains(r.id)));
+      out.add(_Result('r-${r.id}', Kind.food, r.name, [(r.cuisine ?? '').isNotEmpty ? r.cuisine! : 'Restaurant', ?inSection(b, r.insidePoiId)].join(' · '), r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${inSection(b, r.insidePoiId) ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => m.name).join(' ')}',
+          focus: r.placeId == null ? null : r.id, poiId: r.placeId, saved: restFavs.contains(r.id)));
     }
     for (final s in b?.shops ?? []) {
-      out.add(_Result('s-${s.id}', Kind.shop, s.name, (s.category ?? '').isNotEmpty ? s.category! : 'Shop', s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')}', focus: s.poiId, poiId: s.poiId));
+      out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : 'Shop', ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')}', focus: s.placeId, poiId: s.placeId));
     }
     for (final p in b?.pois ?? []) {
       final label = _facilityLabel[p.type];

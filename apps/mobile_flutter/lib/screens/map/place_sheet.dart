@@ -1,3 +1,4 @@
+import '../../ui/inside_list.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../core/favorites.dart';
 import '../../core/format.dart';
 import '../../core/models.dart';
 import '../../core/restaurant_favs.dart';
+import '../../core/sections.dart';
 import '../../core/shuttle_logic.dart';
 import '../../core/sync.dart';
 import '../../core/theme.dart';
@@ -178,7 +180,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
                     child: (pin.image ?? '').isEmpty
                         ? Cover(
                             color: pinTint(pin),
-                            icon: pin.kind == PinKind.restaurant ? Icons.restaurant_rounded : Icons.calendar_month_rounded,
+                            icon: pin.kind == PinKind.restaurant
+                                ? Icons.restaurant_rounded
+                                : bundle != null && sectionIds(bundle).contains(pin.id)
+                                    ? Icons.storefront_rounded // a park section, not something with times
+                                    : Icons.calendar_month_rounded,
                             height: 96,
                             width: 96,
                             radius: 16,
@@ -300,11 +306,14 @@ class _PlaceSheetState extends State<PlaceSheet> {
 
   List<Widget> _facilityInfo(UIColors c, Bundle? bundle) {
     final poi = bundle?.pois.where((p) => p.id == widget.pin.id).firstOrNull;
-    final desc = poi?.description ?? '';
-    if (desc.isEmpty) return const [];
+    if (poi == null) return const [];
+    final desc = poi.description ?? '';
     return [
-      const SizedBox(height: 12),
-      Text(desc, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+      if (desc.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        Text(desc, maxLines: 4, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+      ],
+      InsideList(bundle: bundle!, section: poi), // a park section: the places in it, each opening its own page
     ];
   }
 }

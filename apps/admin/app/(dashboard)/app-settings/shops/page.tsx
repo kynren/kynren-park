@@ -14,7 +14,7 @@ import { TableToolbar, NoMatches } from '../../../../components/TableToolbar';
 
 interface Shop {
   id: string; name: string; slug: string; category: string | null;
-  heroImage: string | null; active: boolean; poiId: string | null; _count?: { items: number };
+  heroImage: string | null; active: boolean; poiId: string | null; insidePoiId?: string | null; _count?: { items: number };
 }
 
 export default function ShopsAdmin() {
@@ -28,7 +28,7 @@ export default function ShopsAdmin() {
     filters: [
       { key: 'category', label: 'All categories', options: optionsFrom(rows, (s) => s.category), get: (s) => s.category },
       { key: 'status', label: 'Any status', options: [{ value: 'on', label: 'Visible' }, { value: 'off', label: 'Hidden' }], get: (s) => (s.active ? 'on' : 'off') },
-      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (s) => (s.poiId ? 'yes' : 'no') },
+      { key: 'map', label: 'On map or not', options: [{ value: 'yes', label: 'On the map' }, { value: 'no', label: 'Not on the map' }], get: (s) => (s.poiId || s.insidePoiId ? 'yes' : 'no') },
     ],
   });
   const { page, setPage, totalPages, pageRows, total, start, end } = usePaged(tf.rows, 10, tf.key);
@@ -82,7 +82,7 @@ export default function ShopsAdmin() {
               <td><b>{s.name}</b></td>
               <td>{s.category ?? '—'}</td>
               <td>{s._count?.items ?? 0} items</td>
-              <td>{s.poiId ? <span className="tag-on">Placed</span> : <span className="tag-off">—</span>}</td>
+              <td>{s.poiId ? <span className="tag-on">Placed</span> : s.insidePoiId ? <span className="tag-on">In a section</span> : <span className="tag-off">—</span>}</td>
               <td>{s.active ? <span className="tag-on">Active</span> : <span className="tag-off">Hidden</span>}</td>
               <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }} onClick={(e) => e.stopPropagation()}>
                 <QrButton type="shop" id={s.id} label={s.name} />{' '}

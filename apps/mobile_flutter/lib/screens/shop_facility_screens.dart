@@ -1,3 +1,5 @@
+import '../ui/inside_list.dart';
+import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -100,7 +102,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
         if ((!_onlySaved || saved.contains(p.id)) && words.every('${p.name} ${p.description ?? ''}'.toLowerCase().contains)) p,
     ], _order);
 
-    final walk = walkMinsToPoi(gps, shop.poiId, bundle?.pois ?? const <Poi>[]);
+    final walk = walkMinsToPoi(gps, shop.placeId, bundle?.pois ?? const <Poi>[]);
     final range = shopPriceRange(shop);
     final state = shopState(shop, nowMinute());
     final toggle = context.read<SavedDishes>().toggle;
@@ -115,7 +117,14 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
       children: [
         SheetTitle(shop.name),
         _desc(context, shop.description),
-        if ((shop.category ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Wrap(children: [TagChip(icon: '🛍️', label: shop.category!)])),
+        if ((shop.category ?? '').isNotEmpty || shop.insidePoiId != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              if (inSection(bundle, shop.insidePoiId) != null) TagChip(icon: '📍', label: inSection(bundle, shop.insidePoiId)!),
+              if ((shop.category ?? '').isNotEmpty) TagChip(icon: '🛍️', label: shop.category!),
+            ]),
+          ),
         if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 12), child: OpenStatus(state: state, walk: walk)),
         if (priced.isNotEmpty || range != null || walk != null)
           Padding(
@@ -129,7 +138,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
         Padding(
           padding: const EdgeInsets.only(top: 16),
           child: Row(children: [
-            ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${shop.poiId ?? shop.id}')),
+            ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
             if (priced.isNotEmpty) ...[
               const SizedBox(width: 10),
               ActionPill(icon: Icons.ios_share_rounded, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
@@ -255,6 +264,7 @@ class FacilityScreen extends StatelessWidget {
         Padding(padding: const EdgeInsets.only(top: 14), child: Wrap(children: [TagChip(icon: emoji, label: label)])),
         Padding(padding: const EdgeInsets.only(top: 18), child: Row(children: [ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${poi.id}'))])),
         _hours(context, poi.openingHours),
+        InsideList(bundle: bundle!, section: poi),
       ],
     );
   }

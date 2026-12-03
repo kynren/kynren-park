@@ -35,7 +35,7 @@ export class ItineraryService {
         attractionId: s.attractionId,
         attractionName: s.attraction.name,
         category: s.attraction.category,
-        poiId: s.attraction.poiId ?? null,
+        poiId: s.attraction.poiId ?? s.attraction.insidePoiId ?? null,
         start: s.revisedStart ?? s.startTime,
         end: s.endTime,
       }));

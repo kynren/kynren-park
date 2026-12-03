@@ -1,3 +1,4 @@
+import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -63,7 +64,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final favs = context.watch<RestaurantFavs>();
     final saved = context.watch<SavedDishes>();
     final gps = context.watch<LocationState>().gps;
-    final walk = walkMinsToPoi(gps, restaurant.poiId, bundle!.pois);
+    final walk = walkMinsToPoi(gps, restaurant.placeId, bundle!.pois);
     final hours = parseHours(restaurant.openingHours);
     final ukMin = ukNow();
     final state = hours == null ? null : openState(hours, ukMin.hour * 60 + ukMin.minute);
@@ -154,10 +155,11 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
         SheetTitle(restaurant.name),
         if ((restaurant.description ?? '').isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 16), child: Text(restaurant.description!, style: TextStyle(color: c.sub, fontSize: 14.5, height: 21 / 14.5))),
-        if ((restaurant.cuisine ?? '').isNotEmpty || range != null)
+        if (restaurant.insidePoiId != null || (restaurant.cuisine ?? '').isNotEmpty || range != null)
           Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Wrap(spacing: 8, runSpacing: 8, children: [
+              if (inSection(bundle, restaurant.insidePoiId) != null) TagChip(icon: '📍', label: inSection(bundle, restaurant.insidePoiId)!),
               if ((restaurant.cuisine ?? '').isNotEmpty) TagChip(icon: '🍴', label: restaurant.cuisine!),
               if (range != null) TagChip(icon: '£', label: range),
             ]),

@@ -200,6 +200,9 @@ model Attraction {
   // Location on the park map.
   poi                  PointOfInterest?   @relation(fields: [poiId], references: [id])
   poiId                String?            @unique
+  // Or inside a park section (an AREA pin, e.g. Fruma): then it has no pin of its own and is listed under the section's.
+  insidePoi            PointOfInterest?   @relation("AttractionInside", fields: [insidePoiId], references: [id])
+  insidePoiId          String?
   sessions             ShowSession[]
   weeklySessions       WeeklySession[]
   favorites            Favorite[]
@@ -270,6 +273,10 @@ model PointOfInterest {
   restaurant   Restaurant?
   shop         Shop?
   shuttleStops ShuttleStop[]
+  // For a park section pin: the places listed inside it.
+  insideAttractions Attraction[] @relation("AttractionInside")
+  insideRestaurants Restaurant[] @relation("RestaurantInside")
+  insideShops       Shop[]       @relation("ShopInside")
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 
@@ -449,6 +456,8 @@ model Restaurant {
   clickCollect Boolean          @default(true)
   poi          PointOfInterest? @relation(fields: [poiId], references: [id])
   poiId        String?          @unique
+  insidePoi    PointOfInterest? @relation("RestaurantInside", fields: [insidePoiId], references: [id])
+  insidePoiId  String? // inside a park section instead of a pin of its own
   menuItems    MenuItem[]
   orders       Order[]
   active       Boolean          @default(true)
@@ -486,6 +495,8 @@ model Shop {
   openingHours String?
   poi          PointOfInterest? @relation(fields: [poiId], references: [id])
   poiId        String?          @unique
+  insidePoi    PointOfInterest? @relation("ShopInside", fields: [insidePoiId], references: [id])
+  insidePoiId  String? // inside a park section instead of a pin of its own
   items        ShopItem[]
   active       Boolean          @default(true)
   createdAt    DateTime         @default(now())

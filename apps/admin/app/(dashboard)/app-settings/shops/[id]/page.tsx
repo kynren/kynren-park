@@ -10,6 +10,8 @@ import { GalleryEditor } from '../../../../../components/GalleryEditor';
 import { ImportCsvModal } from '../../../../../components/ImportCsvModal';
 import { ImageField } from '../../../../../components/ImageField';
 import { SaveBar } from '../../../../../components/SaveBar';
+import { SectionSelect } from '../../../../../components/SectionSelect';
+import { SECTION_TYPE } from '../../../../../lib/sections';
 import { Drawer } from '../../../../../components/Drawer';
 
 const STOCK_IMPORT_COLUMNS = [
@@ -40,11 +42,11 @@ interface Variant { name: string; priceCents?: number }
 interface ShopItem { id: string; name: string; description: string | null; priceCents: number; image: string | null; variants: Variant[] | null; available: boolean; sortOrder: number }
 interface Shop {
   id: string; name: string; slug: string; category: string | null; description: string | null;
-  openingHours: string | null; heroImage: string | null; images: string[]; active: boolean; poiId: string | null; items: ShopItem[];
+  openingHours: string | null; heroImage: string | null; images: string[]; active: boolean; poiId: string | null; insidePoiId?: string | null; items: ShopItem[];
 }
 
 /** The part of a shop edited on this page (products save on their own), used to tell whether anything changed. */
-const editable = (v: Shop) => JSON.stringify([v.name, v.category, v.description, v.openingHours, v.heroImage, v.images, v.active, v.poiId]);
+const editable = (v: Shop) => JSON.stringify([v.name, v.category, v.description, v.openingHours, v.heroImage, v.images, v.active, v.poiId, v.insidePoiId ?? null]);
 
 function pounds(cents: number) { return (cents / 100).toFixed(2); }
 
@@ -76,7 +78,7 @@ export default function ShopDetail() {
     try {
       await apiUpload(`/admin/shops/${s.id}`, {
         name: s.name, category: s.category, description: s.description,
-        openingHours: s.openingHours, heroImage: s.heroImage, images: s.images, active: s.active, poiId: s.poiId || null,
+        openingHours: s.openingHours, heroImage: s.heroImage, images: s.images, active: s.active, poiId: s.poiId || null, insidePoiId: s.insidePoiId || null,
       }, { method: 'PATCH', onProgress: (p) => t.progress(p) });
       t.success('Shop saved');
       setBase(editable(s));
@@ -155,15 +157,16 @@ export default function ShopDetail() {
           <div className="form-row"><label>Category</label><input placeholder="Gifts, sweets, clothing…" value={s.category ?? ''} onChange={(e) => set('category', e.target.value)} /></div>
           <div className="form-row"><label>Opening hours</label><input placeholder="10:00–18:00" value={s.openingHours ?? ''} onChange={(e) => set('openingHours', e.target.value)} /></div>
           <div className="form-row"><label>Map location (POI)</label>
-            <select value={s.poiId ?? ''} onChange={(e) => set('poiId', e.target.value)}>
+            <select value={s.poiId ?? ''} disabled={!!s.insidePoiId} onChange={(e) => set('poiId', e.target.value)}>
               <option value="">— none —</option>
-              {pois.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              {pois.filter((p) => p.type !== SECTION_TYPE).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
           </div>
+          <SectionSelect pins={pois} value={s.insidePoiId ?? ''} hasOwnPin={!!s.poiId} onChange={(v) => set('insidePoiId', v || null)} />
           <div className="form-row full"><label>Description</label><textarea value={s.description ?? ''} onChange={(e) => set('description', e.target.value)} /></div>
           <div className="form-row"><label className="checkline"><input type="checkbox" checked={s.active} onChange={(e) => set('active', e.target.checked)} /> Visible in app</label></div>
         </div>
-        <p className="hint" style={{ marginTop: 4 }}>Tip: to place this shop on the map, choose a POI here, or drag it onto the map from App Settings → Map &amp; Hotspots.</p>
+        <p className="hint" style={{ marginTop: 4 }}>Tip: to place this shop on the map, choose a POI here or drag it onto the map from App Settings → Map &amp; Hotspots, or list it inside a park section.</p>
       </div>
 
       <div className="page-actions">

@@ -117,7 +117,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     }
   }
 
-  int? _walkTo(Attraction a, Geo? from, List<Poi> pois) => walkMinsToPoi(from, a.poiId, pois);
+  int? _walkTo(Attraction a, Geo? from, List<Poi> pois) => walkMinsToPoi(from, a.placeId, pois);
 
   void _openSession(Session s, Attraction a, {int? walk}) {
     final c = context.ui;

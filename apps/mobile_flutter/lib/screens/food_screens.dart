@@ -55,7 +55,7 @@ class _RestaurantList extends StatelessWidget {
                 faved: favs.ids.contains(restaurants[i].id),
                 onFav: () => favs.toggle(restaurants[i].id),
                 state: restaurantState(restaurants[i], nowMin),
-                walk: walkMinsToPoi(gps, restaurants[i].poiId, pois),
+                walk: walkMinsToPoi(gps, restaurants[i].placeId, pois),
               ),
             ),
           ),
@@ -132,7 +132,7 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
     final pois = bundle?.pois ?? const <Poi>[];
     final nowMin = nowMinute();
 
-    int? walk(Restaurant r) => walkMinsToPoi(gps, r.poiId, pois);
+    int? walk(Restaurant r) => walkMinsToPoi(gps, r.placeId, pois);
     final diets = dietsOnMenu([for (final r in all) ...r.menuItems]);
     final canSort = all.any((r) => walk(r) != null);
     final labels = ['All', 'Open now', if (canSort) 'Nearest', if (favs.isNotEmpty) 'Favourites', ...diets];
