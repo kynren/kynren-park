@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/favorites.dart';
 import '../core/eat_logic.dart';
+import '../core/essentials.dart' show facilityLabel;
 import '../core/format.dart';
 import '../core/location.dart';
 import '../core/models.dart';
@@ -56,6 +57,16 @@ const _facilityLabel = {
   'RESTROOM': 'Toilets', 'FIRST_AID': 'First aid', 'PARKING': 'Parking', 'ACCESSIBILITY': 'Accessibility',
   'BABY_CHANGING': 'Baby changing', 'PICNIC': 'Picnic area', 'ENTRANCE': 'Entrance', 'INFO': 'Information', 'AREA': 'Park section',
 };
+
+/// What search shows under a facility, and the words that find it; null for a type search does not list. Toilets go by
+/// the name set in the admin ("Toilet Facilities") and are still found by "toilets".
+({String label, String words})? facilitySearch(String type) {
+  final builtIn = _facilityLabel[type];
+  if (builtIn == null) return null;
+  final label = type == 'RESTROOM' ? facilityLabel(type) : builtIn;
+  return (label: label, words: label == builtIn ? label : '$label $builtIn');
+}
+
 const _quick = [
   (label: 'Programme', hint: 'What is on, and when', icon: Icons.calendar_month_rounded, to: '/shows'),
   (label: 'My tickets', hint: 'Your QR codes', icon: Icons.confirmation_number_rounded, to: '/tickets'),
@@ -143,9 +154,9 @@ class _SearchScreenState extends State<SearchScreen> {
       out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : 'Shop', ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')}', focus: s.placeId, poiId: s.placeId));
     }
     for (final p in b?.pois ?? []) {
-      final label = _facilityLabel[p.type];
-      if (label == null) continue;
-      out.add(_Result('p-${p.id}', Kind.facility, p.name, label, p.image ?? p.heroImage, '/facility/${p.id}', '${p.name} $label ${p.description ?? ''} ${p.mapZone ?? ''}', focus: p.id, poiId: p.id));
+      final kind = facilitySearch(p.type);
+      if (kind == null) continue;
+      out.add(_Result('p-${p.id}', Kind.facility, p.name, kind.label, p.image ?? p.heroImage, '/facility/${p.id}', '${p.name} ${kind.words} ${p.description ?? ''} ${p.mapZone ?? ''}', focus: p.id, poiId: p.id));
     }
     return out;
   }
