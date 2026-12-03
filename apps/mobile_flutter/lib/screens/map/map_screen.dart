@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../app/shell.dart' show navBarHeight, navHiddenByMap, navHomeRise;
+import '../../core/essentials.dart' show facilityLabel;
 import '../../core/favorites.dart';
 import '../../core/format.dart';
 import '../../core/location.dart';
@@ -579,7 +580,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           if (best != null) quick.add((id: best.id, kind: kind, label: label, emoji: emoji, dist: best.d));
         }
 
-        nearest('Toilets', '🚻', Cat.facilities, [for (final p in pois) if (p.type == 'RESTROOM') (id: p.id, poi: p)]);
+        // toilets go by the name set in the admin ("Toilet Facilities")
+        nearest(facilityLabel('RESTROOM'), '🚻', Cat.facilities, [for (final p in pois) if (p.type == 'RESTROOM') (id: p.id, poi: p)]);
         nearest('First aid', '⛑️', Cat.facilities, [for (final p in pois) if (p.type == 'FIRST_AID') (id: p.id, poi: p)]);
         nearest('Food', '🍴', Cat.restaurants, [
           for (final r in bundle?.restaurants ?? <Restaurant>[])
