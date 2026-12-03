@@ -50,6 +50,10 @@ const _newSections = ['info', 'services'];
 
 DateTime _start(Session s) => DateTime.parse(s.revisedStart ?? s.startTime);
 
+/// Every show of the day that has not finished, soonest first (the ones on now included): none are left off.
+List<Session> upcomingShows(Iterable<Session> sessions, DateTime now) =>
+    sessions.where((s) => DateTime.parse(s.endTime).isAfter(now)).toList()..sort((a, b) => _start(a).compareTo(_start(b)));
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -110,7 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final tickets = context.watch<TicketsState>();
     final isToday = sync.date == ukTodayStr();
     final visiting = isToday && isVisitDay(tickets: [...tickets.booking, ...tickets.park], here: gps, today: ukTodayStr());
-    final upcoming = (sessions.where((s) => DateTime.parse(s.endTime).isAfter(reference)).toList()..sort((a, b) => _start(a).compareTo(_start(b)))).take(6).toList();
+    final upcoming = upcomingShows(sessions, reference);
     final alerts = sessions.where((s) => s.status == 'DELAYED' || s.status == 'CANCELLED').toList();
 
     // "Your favourites": the soonest still-to-come session for each starred show, one row per attraction.

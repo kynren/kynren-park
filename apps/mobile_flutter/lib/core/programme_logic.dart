@@ -115,3 +115,23 @@ String programmeText(String heading, List<({String name, List<Session> sessions}
 /// A guest's own plan as plain text for sharing, in the order it happens.
 String myDayText(String heading, List<Session> ordered) =>
     [heading, for (final s in ordered) '${sessionTimeText(s)}–${_hhmm(s.endTime)}  ${s.attractionName}'].join('\n');
+
+/// Where a show's times go on a time bar [width] wide, given where each would like to start and how wide it is (in
+/// start order). Nothing runs off either edge, so no time is ever hidden; times too close to sit side by side take
+/// another line.
+List<({double x, int line})> fitTimes(List<({double x, double w})> blocks, double width, {double gap = 6}) {
+  final ends = <double>[]; // how far each line is filled
+  final out = <({double x, int line})>[];
+  for (final b in blocks) {
+    final room = width - b.w;
+    final x = b.x < 0 || room < 0 ? 0.0 : (b.x > room ? room : b.x);
+    var line = ends.indexWhere((end) => end + gap <= x);
+    if (line < 0) {
+      line = ends.length;
+      ends.add(0);
+    }
+    ends[line] = x + b.w;
+    out.add((x: x, line: line));
+  }
+  return out;
+}

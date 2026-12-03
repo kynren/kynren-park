@@ -196,9 +196,10 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       ruler = (start: start, end: end, hours: [for (var h = start; h <= end; h += 60) h]);
     }
 
-    // Spread the day across a wide, horizontally scrollable track so every show time is readable (min 2.4px/min).
-    final contentW = (ruler != null ? math.max(trackW, ((ruler.end - ruler.start) * 2.4).roundToDouble()) : trackW) + _tickPad * 2;
-    double pos(int min) => ruler == null ? 0 : _tickPad + ((min - ruler.start) / (ruler.end - ruler.start)) * (contentW - _tickPad * 2);
+    // The whole day fits across the card, so every show time is in view without sliding anything.
+    double pos(int min) => ruler == null ? 0 : _tickPad + ((min - ruler.start) / (ruler.end - ruler.start)) * (trackW - _tickPad * 2);
+    // every hour is named while there is room, else every other one
+    final hourStep = ruler != null && ruler.hours.length > 1 && (trackW - _tickPad * 2) / (ruler.hours.length - 1) < 28 ? 2 : 1;
 
     // Order: day attractions by sortOrder (numbered like the map), then the evening show.
     final dayA = attractions.where((a) => a.category != 'EVENING_SHOW').toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
@@ -305,35 +306,28 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                 const SizedBox(height: 6),
                 SizedBox(
                   height: _rulerH,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: contentW > trackW ? null : const NeverScrollableScrollPhysics(),
-                    child: SizedBox(
-                      width: contentW,
-                      height: _rulerH,
-                      child: Stack(children: [
-                        Positioned(left: 0, right: 0, top: 22, height: 1, child: ColoredBox(color: c.line)),
-                        if (nowMin >= ruler.start && nowMin <= ruler.end)
-                          Positioned(
-                            left: pos(nowMin) - 1,
-                            top: 10,
-                            width: 2,
-                            height: _rulerH - 10,
-                            child: DecoratedBox(decoration: BoxDecoration(color: Tokens.danger, borderRadius: BorderRadius.circular(1))),
-                          ),
-                        for (final h in ruler.hours)
-                          Positioned(
-                            left: pos(h) - 20,
-                            width: 40,
-                            child: Column(children: [
-                              Container(margin: const EdgeInsets.only(top: 14), width: 1, height: 8, color: c.line),
-                              const SizedBox(height: 2),
-                              Text('${h ~/ 60}h', style: TextStyle(fontSize: 11, color: c.sub)),
-                            ]),
-                          ),
-                      ]),
-                    ),
-                  ),
+                  width: double.infinity,
+                  child: Stack(children: [
+                    Positioned(left: 0, right: 0, top: 22, height: 1, child: ColoredBox(color: c.line)),
+                    if (nowMin >= ruler.start && nowMin <= ruler.end)
+                      Positioned(
+                        left: pos(nowMin) - 1,
+                        top: 10,
+                        width: 2,
+                        height: _rulerH - 10,
+                        child: DecoratedBox(decoration: BoxDecoration(color: Tokens.danger, borderRadius: BorderRadius.circular(1))),
+                      ),
+                    for (var i = 0; i < ruler.hours.length; i += hourStep)
+                      Positioned(
+                        left: pos(ruler.hours[i]) - 20,
+                        width: 40,
+                        child: Column(children: [
+                          Container(margin: const EdgeInsets.only(top: 14), width: 1, height: 8, color: c.line),
+                          const SizedBox(height: 2),
+                          Text('${ruler.hours[i] ~/ 60}h', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 11, color: c.sub)),
+                        ]),
+                      ),
+                  ]),
                 ),
               ]),
             ),
@@ -419,7 +413,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                   onTime: (s) => _openSession(s, rows[i].a, walk: _walkTo(rows[i].a, gps, pois)),
                   pos: pos,
                   trackW: trackW,
-                  contentW: contentW,
+                  window: ruler == null ? null : (start: ruler.start, end: ruler.end),
                   onTap: () => context.push('/attraction/${rows[i].a.slug}'),
                   onMap: () => context.go('/map?focus=${rows[i].a.id}'),
                 ),
@@ -441,9 +435,12 @@ class _ProgramRow extends StatelessWidget {
   final VoidCallback onFav;
   final void Function(Session) onTime;
   final double Function(int) pos;
-  final double trackW, contentW;
+  final double trackW;
+
+  /// The hours the time bar spans.
+  final ({int start, int end})? window;
   final VoidCallback onTap, onMap;
-  const _ProgramRow({required this.attraction, required this.badge, required this.sessions, required this.line, required this.mine, required this.walk, required this.fav, required this.onFav, required this.onTime, required this.pos, required this.trackW, required this.contentW, required this.onTap, required this.onMap});
+  const _ProgramRow({required this.attraction, required this.badge, required this.sessions, required this.line, required this.mine, required this.walk, required this.fav, required this.onFav, required this.onTime, required this.pos, required this.trackW, required this.window, required this.onTap, required this.onMap});
 
   @override
   Widget build(BuildContext context) {
@@ -459,49 +456,59 @@ class _ProgramRow extends StatelessWidget {
                 ? ('Delayed', Tokens.warn)
                 : null;
 
-    Widget timeLabel(String text, Color color) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(text, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)));
+    Widget timeLabel(String text, Color color) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(text, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)));
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final lineH = 22 * scale + 18;
+
+    /// One show time: its time over a bar, tappable.
+    Widget block(Session s, double barW) {
+      final dead = s.status == 'CANCELLED';
+      final picked = mine.contains(s.id);
+      return Tap(
+        onTap: () => onTime(s),
+        label: '${fmtTime(s.revisedStart ?? s.startTime)}, ${picked ? 'in your day' : 'details'}',
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          timeLabel('${picked ? '✓ ' : ''}${fmtTime(s.revisedStart ?? s.startTime)}', dead ? Tokens.danger : c.text),
+          Opacity(opacity: dead ? 0.5 : 1, child: Container(width: barW, height: 11, decoration: BoxDecoration(color: dead ? Tokens.danger : picked ? Tokens.gold : c.primary, borderRadius: BorderRadius.circular(6)))),
+        ]),
+      );
+    }
+
+    // A time outside the hours the bar spans (the evening show) has no place on it: those are listed side by side.
+    final offBar = window == null || sessions.any((s) => _mins(s.revisedStart ?? s.startTime) < window!.start || _mins(s.revisedStart ?? s.startTime) > window!.end);
 
     Widget track;
     if (continuous) {
       final a = sessions.first, b = sessions.last;
-      final left = math.max(0.0, pos(_mins(a.revisedStart ?? a.startTime)));
-      final width = math.max(40.0, pos(_mins(b.endTime)) - left);
-      track = Stack(children: [
-        Positioned(
-          left: left,
-          child: Tap(
-            onTap: () => onTime(line?.session ?? a),
-            label: 'Details for ${attraction.name}',
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              timeLabel('From ${fmtTime(a.startTime)} to ${fmtTime(b.endTime)}', c.text),
-              Container(width: width, height: 11, decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(6))),
-            ]),
-          ),
+      final text = 'From ${fmtTime(a.startTime)} to ${fmtTime(b.endTime)}';
+      final left = math.max(0.0, math.min(pos(_mins(a.revisedStart ?? a.startTime)), trackW - 150 * scale));
+      final width = math.max(40.0, math.min(pos(_mins(b.endTime)), trackW) - left);
+      track = Padding(
+        padding: EdgeInsets.only(left: offBar ? 0 : left),
+        child: Tap(
+          onTap: () => onTime(line?.session ?? a),
+          label: 'Details for ${attraction.name}',
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            timeLabel(text, c.text),
+            Container(width: offBar ? trackW : width, height: 11, decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(6))),
+          ]),
         ),
-      ]);
+      );
+    } else if (offBar) {
+      track = Wrap(spacing: 14, runSpacing: 10, children: [for (final s in sessions) block(s, 56)]);
     } else {
-      track = Stack(children: [
-        for (final s in sessions)
-          () {
-            final startMin = _mins(s.revisedStart ?? s.startTime);
-            final durSpan = math.max(10, _mins(s.endTime) - startMin);
-            final x = pos(startMin);
-            final pw = math.max(30.0, math.min(pos(startMin + durSpan) - x, 120.0));
-            final dead = s.status == 'CANCELLED';
-            final picked = mine.contains(s.id);
-            return Positioned(
-              left: math.max(0.0, x),
-              child: Tap(
-                onTap: () => onTime(s),
-                label: '${fmtTime(s.revisedStart ?? s.startTime)}, ${picked ? 'in your day' : 'details'}',
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  timeLabel('${picked ? '✓ ' : ''}${fmtTime(s.revisedStart ?? s.startTime)}', dead ? Tokens.danger : c.text),
-                  Opacity(opacity: dead ? 0.5 : 1, child: Container(width: pw, height: 11, decoration: BoxDecoration(color: dead ? Tokens.danger : picked ? Tokens.gold : c.primary, borderRadius: BorderRadius.circular(6)))),
-                ]),
-              ),
-            );
-          }(),
-      ]);
+      final bars = [for (final s in sessions) math.max(30.0, math.min(pos(_mins(s.endTime)) - pos(_mins(s.revisedStart ?? s.startTime)), 120.0))];
+      final places = fitTimes([
+        for (var i = 0; i < sessions.length; i++) (x: pos(_mins(sessions[i].revisedStart ?? sessions[i].startTime)), w: math.max(bars[i], (mine.contains(sessions[i].id) ? 52 : 38) * scale)),
+      ], trackW);
+      final lines = places.fold(0, (n, p) => math.max(n, p.line + 1));
+      track = SizedBox(
+        width: trackW,
+        height: lines * lineH,
+        child: Stack(children: [
+          for (var i = 0; i < sessions.length; i++) Positioned(left: places[i].x, top: places[i].line * lineH, child: block(sessions[i], bars[i])),
+        ]),
+      );
     }
 
     return KCard(
@@ -563,18 +570,8 @@ class _ProgramRow extends StatelessWidget {
             ),
           ]),
         ),
-        // Timeline track: horizontally scrollable; the show picture above stays put.
-        Padding(
-          padding: const EdgeInsets.all(_cardPad),
-          child: SizedBox(
-            height: 40,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: contentW > trackW ? null : const NeverScrollableScrollPhysics(),
-              child: SizedBox(width: contentW, height: 40, child: track),
-            ),
-          ),
-        ),
+        // The time bar: always whole, with every time in view.
+        Padding(padding: const EdgeInsets.all(_cardPad), child: SizedBox(width: double.infinity, child: track)),
       ]),
     );
   }

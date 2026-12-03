@@ -134,4 +134,18 @@ void main() {
       expect(sessionMins(session('a', '10:00', '10:30')), 30);
     });
   });
+
+  group('fitting show times on the time bar', () {
+    test('none runs off the card, and times too close together take another line', () {
+      final places = fitTimes([(x: -5, w: 40), (x: 100, w: 40), (x: 120, w: 40), (x: 280, w: 40)], 300);
+      expect(places.map((p) => p.x), [0, 100, 120, 260]);
+      expect(places.map((p) => p.line), [0, 0, 1, 0]);
+    });
+    test('many close times each stay in view', () {
+      final places = fitTimes([for (var i = 0; i < 6; i++) (x: 250.0 + i * 5, w: 40)], 300);
+      expect(places.every((p) => p.x >= 0 && p.x + 40 <= 300), isTrue);
+      expect(places.map((p) => p.line).toSet().length, 6);
+    });
+  });
 }
+
