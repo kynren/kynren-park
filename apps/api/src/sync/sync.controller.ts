@@ -77,14 +77,19 @@ export class SyncController {
     const programWeekdays = new Set(
       (await this.prisma.weeklySession.findMany({ select: { dayOfWeek: true }, distinct: ['dayOfWeek'] })).map((r) => r.dayOfWeek),
     );
+    // special days override their weekday: one with shows counts, one without is a day off
+    const specials = new Map(
+      (await this.prisma.specialDay.findMany({ where: { date: { gt: start } }, include: { _count: { select: { slots: true } } } })).map((d) => [d.date.toISOString().slice(0, 10), d._count.slots > 0]),
+    );
     let nextProgramDate: string | null = null;
-    if (programWeekdays.size > 0) {
+    if (programWeekdays.size > 0 || [...specials.values()].some(Boolean)) {
       const cursor = new Date(`${day}T00:00:00.000Z`);
       cursor.setUTCDate(cursor.getUTCDate() + 1); // always a later day, never today
       const seasonOpens = branding?.seasonOpens && /^\d{4}-\d{2}-\d{2}$/.test(branding.seasonOpens) ? new Date(`${branding.seasonOpens}T00:00:00.000Z`) : null;
       if (seasonOpens && cursor < seasonOpens) cursor.setTime(seasonOpens.getTime());
       for (let i = 0; i < 366; i++) {
-        if (programWeekdays.has(cursor.getUTCDay())) { nextProgramDate = cursor.toISOString().slice(0, 10); break; }
+        const ymd = cursor.toISOString().slice(0, 10);
+        if (specials.get(ymd) ?? programWeekdays.has(cursor.getUTCDay())) { nextProgramDate = ymd; break; }
         cursor.setUTCDate(cursor.getUTCDate() + 1);
       }
     }

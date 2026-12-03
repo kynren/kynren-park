@@ -52,6 +52,8 @@ export const CONTENT_TABLES: ContentTable[] = [
     uniques: [{ column: 'slug', nullable: false }, { column: 'poiId', nullable: true }],
   },
   { name: 'WeeklySession', label: 'Weekly programme', pk: 'id', mode: 'replace', title: [] },
+  { name: 'SpecialDay', label: 'Special days', pk: 'date', mode: 'replace', title: ['label', 'date'] },
+  { name: 'DaySlot', label: 'Special day shows', pk: 'id', mode: 'replace', title: [] },
   {
     name: 'Restaurant', label: 'Restaurants', pk: 'id', mode: 'merge', title: ['name', 'slug'],
     guestRefs: [{ table: 'Order', column: 'restaurantId' }],

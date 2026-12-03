@@ -207,6 +207,7 @@ model Attraction {
   insidePoiId          String?
   sessions             ShowSession[]
   weeklySessions       WeeklySession[]
+  daySlots             DaySlot[]
   favorites            Favorite[]
   seen                 AttractionSeen[]
   sortOrder            Int                @default(0)
@@ -241,6 +242,33 @@ model ShowSession {
 // The weekly programme: a show runs on a given weekday at a given time. This is
 // the source of truth for scheduling (the park repeats a weekly pattern across
 // the season), so admins pick days of the week — not calendar dates.
+/// A date with a programme of its own (a special day): on it the weekly programme is not used, only these slots.
+/// With no slots, there are no shows that day.
+model SpecialDay {
+  date      DateTime  @id @db.Date
+  label     String? // e.g. "Bank holiday"
+  slots     DaySlot[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+/// One show time on a special day. Like a WeeklySession, but for one date.
+model DaySlot {
+  id           String        @id @default(cuid())
+  day          SpecialDay    @relation(fields: [date], references: [date], onDelete: Cascade)
+  date         DateTime      @db.Date
+  attraction   Attraction    @relation(fields: [attractionId], references: [id], onDelete: Cascade)
+  attractionId String
+  start        String // "HH:MM" park time
+  end          String // "HH:MM" park time
+  status       SessionStatus @default(SCHEDULED)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([date, attractionId, start])
+  @@index([attractionId])
+}
+
 model WeeklySession {
   id           String        @id @default(cuid())
   attraction   Attraction    @relation(fields: [attractionId], references: [id], onDelete: Cascade)

@@ -68,7 +68,12 @@ export class ScheduleService {
     // resolveOrCreateSession below — so merge any such overrides in, matched
     // to their weekly slot by (attractionId, startTime), and fall back to the
     // synthetic `${weeklySessionId}:${date}` id for slots nobody has touched.
-    const [weekly, overrides] = await Promise.all([
+    const [special, usual, overrides] = await Promise.all([
+      // a special day has its own programme, used instead of the weekly one
+      this.prisma.specialDay.findUnique({
+        where: { date: start },
+        include: { slots: { orderBy: { start: 'asc' }, include: { attraction: { select: { id: true, slug: true, name: true, category: true, poiId: true, insidePoiId: true, canOverlap: true } } } } },
+      }),
       this.prisma.weeklySession.findMany({
         where: { dayOfWeek },
         orderBy: { start: 'asc' },
@@ -79,7 +84,9 @@ export class ScheduleService {
         include: { attraction: { select: { id: true, slug: true, name: true, category: true, poiId: true, insidePoiId: true, canOverlap: true } } },
       }),
     ]);
-    const overrideByKey = new Map(overrides.map((o) => [`${o.attractionId}:${o.startTime.toISOString()}`, o]));
+    const keyOf = (attractionId: string, time: Date) => `${attractionId}:${time.toISOString()}`;
+    const weekly = special ? special.slots : usual;
+    const overrideByKey = new Map(overrides.map((o) => [keyOf(o.attractionId, o.startTime), o]));
     const usedOverrideIds = new Set<string>();
     const merged = weekly.map((w) => {
       const startTime = new Date(`${dateStr}T${w.start}:00.000Z`);
@@ -101,7 +108,9 @@ export class ScheduleService {
     });
     // A one-off show added for just this date won't match any weekly slot —
     // it still needs to appear.
-    for (const o of overrides) if (!usedOverrideIds.has(o.id)) merged.push(o);
+    // On a special day, a row left over from a usual weekly time the day does not have stays hidden.
+    const replaced = new Set(special ? usual.map((w) => keyOf(w.attractionId, new Date(`${dateStr}T${w.start}:00.000Z`))) : []);
+    for (const o of overrides) if (!usedOverrideIds.has(o.id) && !replaced.has(keyOf(o.attractionId, o.startTime))) merged.push(o);
     return merged;
   }
 
@@ -129,7 +138,10 @@ export class ScheduleService {
     const weeklyId = id.slice(0, sep);
     const dateStr = id.slice(sep + 1);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) throw new NotFoundException('Session not found');
-    const weekly = await this.prisma.weeklySession.findUnique({ where: { id: weeklyId } });
+    // the id of a weekly slot, or of a slot on a special day
+    const weekly =
+      (await this.prisma.weeklySession.findUnique({ where: { id: weeklyId } })) ??
+      (await this.prisma.daySlot.findFirst({ where: { id: weeklyId, date: new Date(`${dateStr}T00:00:00.000Z`) } }));
     if (!weekly) throw new NotFoundException('Session not found');
     const startTime = new Date(`${dateStr}T${weekly.start}:00.000Z`);
     const already = await this.prisma.showSession.findFirst({
