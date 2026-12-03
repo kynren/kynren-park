@@ -501,7 +501,7 @@ class _ProgramRow extends StatelessWidget {
       final places = fitTimes([
         for (var i = 0; i < sessions.length; i++) (x: pos(_mins(sessions[i].revisedStart ?? sessions[i].startTime)), w: math.max(bars[i], (mine.contains(sessions[i].id) ? 52 : 38) * scale)),
       ], trackW);
-      final lines = places.fold(0, (n, p) => math.max(n, p.line + 1));
+      final lines = places.fold(0, (n, p) => math.max(n, p.line + 1)); // one, unless they cannot sit side by side
       track = SizedBox(
         width: trackW,
         height: lines * lineH,

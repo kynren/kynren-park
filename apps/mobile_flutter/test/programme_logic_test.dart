@@ -136,16 +136,23 @@ void main() {
   });
 
   group('fitting show times on the time bar', () {
-    test('none runs off the card, and times too close together take another line', () {
+    test('close times sit side by side on one line, and none runs off the card', () {
       final places = fitTimes([(x: -5, w: 40), (x: 100, w: 40), (x: 120, w: 40), (x: 280, w: 40)], 300);
-      expect(places.map((p) => p.x), [0, 100, 120, 260]);
-      expect(places.map((p) => p.line), [0, 0, 1, 0]);
+      expect(places.map((p) => p.x), [0, 100, 146, 260]);
+      expect(places.map((p) => p.line).toSet(), {0});
     });
-    test('many close times each stay in view', () {
-      final places = fitTimes([for (var i = 0; i < 6; i++) (x: 250.0 + i * 5, w: 40)], 300);
+    test('two times at the very end are pulled back to fit, still in order', () {
+      final places = fitTimes([(x: 255, w: 40), (x: 272, w: 40)], 300);
+      expect(places.map((p) => p.x), [214, 260]);
+      expect(places.map((p) => p.line), [0, 0]);
+    });
+    test('only more than can sit side by side starts another line, with every time in view', () {
+      final places = fitTimes([for (var i = 0; i < 8; i++) (x: 200.0 + i * 5, w: 40)], 300);
+      expect(places.map((p) => p.line), [0, 0, 0, 0, 0, 0, 1, 1]);
       expect(places.every((p) => p.x >= 0 && p.x + 40 <= 300), isTrue);
-      expect(places.map((p) => p.line).toSet().length, 6);
+      for (var i = 1; i < places.length; i++) {
+        if (places[i].line == places[i - 1].line) expect(places[i].x - places[i - 1].x, greaterThanOrEqualTo(46));
+      }
     });
   });
 }
-
