@@ -145,11 +145,11 @@ void main() {
       expect(soonestFirst(shows.keys.toList(), (id) => shows[id]!, now), ['on', 'soon', 'later', 'evening', 'off']);
     });
 
-    test('Home lifts Next up and Coming up under the shortcuts, only while shows are still to come', () {
-      const order = ['quick', 'offline', 'actions', 'welcome', 'nextUp', 'rightNow', 'today', 'info', 'comingUp', 'favourites'];
-      expect(upcomingOnTop([...order], true), ['quick', 'offline', 'nextUp', 'comingUp', 'actions', 'welcome', 'rightNow', 'today', 'info', 'favourites']);
-      expect(upcomingOnTop([...order], false), order);
-      expect(upcomingOnTop(['quick', 'offline', 'welcome', 'nextUp'], true), ['quick', 'offline', 'nextUp', 'welcome'], reason: 'a section staff hid stays hidden');
+    test('Home leads with the greeting, then the next show, and the shows to come while there are any', () {
+      const admin = ['actions', 'welcome', 'info', 'services', 'alerts', 'comingUp', 'favourites'];
+      expect(homeOrder([...admin], hasUpcoming: true), ['welcome', 'offline', 'search', 'nextUp', 'quick', 'alerts', 'comingUp', 'rightNow', 'today', 'actions', 'info', 'services', 'favourites']);
+      expect(homeOrder([...admin], hasUpcoming: false), ['welcome', 'offline', 'search', 'nextUp', 'quick', 'alerts', 'rightNow', 'today', 'actions', 'info', 'services', 'comingUp', 'favourites']);
+      expect(homeOrder(['services'], hasUpcoming: true), ['offline', 'search', 'nextUp', 'quick', 'rightNow', 'today', 'services'], reason: 'a section staff hid stays hidden');
     });
   });
 

@@ -9,6 +9,7 @@ import 'controls.dart';
 import 'cover.dart';
 import 'skeleton.dart';
 import 'tap.dart';
+import 'grouped_list.dart';
 
 Future<List<Session>> _fetchDay(String date) async => [for (final j in await api('/schedule?date=$date') as List) Session.fromJson(j as Map<String, dynamic>)];
 
@@ -91,15 +92,14 @@ class _NextDayProgrammeState extends State<NextDayProgramme> {
       else ...[
         note('Tap a time to add it to your calendar.'),
         const SizedBox(height: 14),
-        for (final id in shows)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _DayShow(
+        GroupedList(rows: [
+          for (final id in shows)
+            _DayShow(
               attraction: known[id],
               sessions: byShow[id]!..sort((a, b) => (a.revisedStart ?? a.startTime).compareTo(b.revisedStart ?? b.startTime)),
               onCalendar: widget.onCalendar,
             ),
-          ),
+        ]),
       ],
     ]);
   }
@@ -118,17 +118,16 @@ class _DayShow extends StatelessWidget {
     final first = sessions.first;
     final name = attraction?.name ?? first.attractionName;
     final slug = attraction?.slug ?? first.attractionSlug;
-    return KCard(
+    return ListLine(
       onTap: () => context.push('/attraction/$slug'),
-      padding: const EdgeInsets.all(12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: Icons.calendar_month_rounded),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(name, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, height: 20 / 15.5, color: c.text)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 6, runSpacing: 6, children: [
+      alignTop: true,
+      chevron: false,
+      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: Icons.calendar_month_rounded),
+      title: name,
+      lines: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(spacing: 6, runSpacing: 6, children: [
               for (final s in sessions)
                 if (s.status == 'CANCELLED')
                   Container(
@@ -147,9 +146,8 @@ class _DayShow extends StatelessWidget {
                     ),
                   ),
             ]),
-          ]),
         ),
-      ]),
+      ],
     );
   }
 }

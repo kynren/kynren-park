@@ -3,8 +3,8 @@ import '../core/format.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../core/visit.dart' show crowdLabel;
-import 'controls.dart';
 import 'cover.dart';
+import 'grouped_list.dart';
 
 const timeBadge = Color(0xFFE8861A);
 
@@ -42,23 +42,12 @@ class ShowRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ui;
     final live = session.status != 'SCHEDULED';
-    return KCard(
+    return ListLine(
       onTap: onTap,
-      padding: const EdgeInsets.all(10),
-      child: Row(
-        children: [
-          RowPicture(image: image, color: _catColor(session), icon: Icons.calendar_month_rounded),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(session.attractionName, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
-                const SizedBox(height: 5),
-                _TimePill(fmtTime(session.revisedStart ?? session.startTime)),
-              ],
-            ),
-          ),
+      leading: RowPicture(image: image, color: _catColor(session), icon: Icons.calendar_month_rounded),
+      title: session.attractionName,
+      lines: [Padding(padding: const EdgeInsets.only(top: 5), child: _TimePill(fmtTime(session.revisedStart ?? session.startTime)))],
+      actions: [
           if (live) ...[
             const SizedBox(width: 8),
             Container(
@@ -74,10 +63,8 @@ class ShowRow extends StatelessWidget {
               child: Text(note, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
           ],
-          const SizedBox(width: 8),
-          Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-        ],
-      ),
+          const SizedBox(width: 4),
+      ],
     );
   }
 }

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
-import '../app/shell.dart' show navClearance;
+import '../app/shell.dart' show navClearance, navHomeRise;
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../core/favorites.dart';
@@ -22,8 +22,6 @@ import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/controls.dart';
-import '../ui/cover.dart';
-import '../ui/feature_tile.dart';
 import '../ui/hero_art.dart';
 import '../ui/kimage.dart';
 import '../ui/thumb_row.dart';
@@ -35,6 +33,8 @@ import '../ui/show_widgets.dart';
 import '../ui/tap.dart';
 import '../ui/today_panel.dart';
 import '../ui/top_bar.dart';
+import '../ui/grouped_list.dart';
+import '../ui/screen_header.dart' show bannerHeaders;
 
 // Open-Meteo WMO weather codes, grouped to a small icon set.
 const _weatherIcon = {
@@ -72,14 +72,20 @@ DateTime _start(Session s) => DateTime.parse(s.revisedStart ?? s.startTime);
 List<Session> upcomingShows(Iterable<Session> sessions, DateTime now) =>
     sessions.where((s) => DateTime.parse(s.endTime).isAfter(now)).toList()..sort((a, b) => _start(a).compareTo(_start(b)));
 
-/// The order of Home's parts. While shows are still to come, "Next up" and "Coming up" move to the top, under the
-/// search and the shortcuts; the rest keep the order they had.
-List<String> upcomingOnTop(List<String> order, bool hasUpcoming) {
-  if (!hasUpcoming) return order;
-  const lifted = ['nextUp', 'comingUp'];
-  final rest = order.where((k) => !lifted.contains(k)).toList();
-  final after = rest.lastIndexWhere((k) => k == 'quick' || k == 'offline');
-  return rest..insertAll(after + 1, lifted.where(order.contains));
+/// The order of Home's parts. The greeting leads, then the search, the next show, the shortcuts and today's changes; while
+/// shows are still to come the rest of them follow. Below that, what staff arranged in the admin keeps their order. A part
+/// staff hid stays hidden ([admin] lists only what is visible).
+List<String> homeOrder(List<String> admin, {required bool hasUpcoming}) {
+  final head = [
+    if (admin.contains('welcome')) 'welcome',
+    'offline',
+    'search',
+    'nextUp',
+    'quick',
+    if (admin.contains('alerts')) 'alerts',
+    if (hasUpcoming && admin.contains('comingUp')) 'comingUp',
+  ];
+  return [...head, 'rightNow', 'today', ...admin.where((k) => !head.contains(k))];
 }
 
 class HomeScreen extends StatefulWidget {
@@ -171,11 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final order = saved != null
         ? [...saved.where((s) => s.visible).map((s) => s.key), ..._newSections.where((k) => !saved.any((s) => s.key == k))]
         : _defaultSections;
-    // Quick actions sit right under the search, and the next show right after the welcome, whatever layout admin saved.
-    final fullOrder = ['quick', for (final k in order) ...[k, if (k == 'welcome') ...['nextUp', 'rightNow', 'today']]];
-    if (!order.contains('welcome')) fullOrder.insertAll(1, ['nextUp', 'rightNow', 'today']);
-    fullOrder.insert(1, 'offline');
-    final parts = upcomingOnTop(fullOrder, upcoming.isNotEmpty);
+    final parts = homeOrder(order, hasUpcoming: upcoming.isNotEmpty);
     // Pictures for the promo cards come from the park's own content, so they stay current.
     String? firstImage(Iterable<String?> xs) => xs.firstWhere((x) => x != null && x.isNotEmpty, orElse: () => null);
     final showImage = firstImage((bundle?.attractions ?? []).where((a) => a.category == 'EVENING_SHOW').map((a) => a.heroImage));
@@ -188,9 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Widget showList(List<Session> list) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Column(children: [
-            for (final s in list) Padding(padding: const EdgeInsets.only(bottom: 10), child: ShowRow(session: s, image: imageById[s.attractionId], onTap: () => go('/attraction/${s.attractionSlug}'))),
-          ]),
+          child: GroupedList(rows: [for (final s in list) ShowRow(session: s, image: imageById[s.attractionId], onTap: () => go('/attraction/${s.attractionSlug}'))]),
         );
 
     Widget? section(String key) {
@@ -208,26 +208,31 @@ class _HomeScreenState extends State<HomeScreen> {
           ];
           // Four to a row, so every shortcut is in view without sliding.
           return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: LayoutBuilder(builder: (context, box) {
-              return Wrap(runSpacing: 16, children: [
-                for (final a in actions)
-                  SizedBox(
-                    width: (box.maxWidth / 4).floorToDouble(),
-                    child: Tap(
-                      onTap: () => a.tab ? context.go(a.to) : go(a.to),
-                      label: a.label,
-                      child: Column(children: [
-                        Container(width: 58, height: 58, decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(20)), child: Icon(a.icon, color: c.link, size: 26)),
-                        const SizedBox(height: 8),
-                        // shrinks rather than being cut off when the phone's text is set large
-                        FittedBox(fit: BoxFit.scaleDown, child: Text(a.label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text))),
-                      ]),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+            child: KCard(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 16),
+              child: LayoutBuilder(builder: (context, box) {
+                return Wrap(runSpacing: 16, children: [
+                  for (final a in actions)
+                    SizedBox(
+                      width: (box.maxWidth / 4).floorToDouble(),
+                      child: Tap(
+                        onTap: () => a.tab ? context.go(a.to) : go(a.to),
+                        label: a.label,
+                        child: Column(children: [
+                          Container(width: 50, height: 50, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(a.icon, color: c.link, size: 23)),
+                          const SizedBox(height: 7),
+                          // shrinks rather than being cut off when the phone's text is set large
+                          FittedBox(fit: BoxFit.scaleDown, child: Text(a.label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text))),
+                        ]),
+                      ),
                     ),
-                  ),
-              ]);
-            }),
+                ]);
+              }),
+            ),
           );
+        case 'search':
+          return Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: SearchPill(placeholder: 'Find everything here', onTap: () => context.go('/search')));
         case 'offline':
           if (sync.online) return null;
           return Padding(
@@ -253,44 +258,48 @@ class _HomeScreenState extends State<HomeScreen> {
           final crowd = crowdLabel(next.crowd);
           final countdown = startsIn <= 0 ? 'On now' : startsIn < 60 ? '$startsIn min' : '${startsIn ~/ 60} h ${(startsIn % 60).toString().padLeft(2, '0')} min';
           return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Tap(
               onTap: () => go('/attraction/${next.attractionSlug}'),
-              label: '${next.attractionName}, $countdown',
+              label: '${next.attractionName}, ${startsIn <= 0 ? 'on now' : 'in $countdown'}',
               child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(22), border: context.isDark ? Border.all(color: c.line) : null),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    Text(startsIn <= 0 ? 'HAPPENING NOW' : mine != null ? 'YOUR NEXT SHOW' : 'NEXT UP', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xB3FFFFFF))),
-                    if (crowd != null && next.status != 'FULL') ...[
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
-                        child: Text(crowd, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
-                      ),
-                    ],
-                  ]),
-                  const SizedBox(height: 4),
-                  Text(startsIn <= 0 ? next.attractionName : countdown, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 30, height: 1.1, fontWeight: FontWeight.w800, color: Colors.white)),
-                  const SizedBox(height: 4),
-                  Text(startsIn <= 0 ? 'Started at ${fmtTime(next.revisedStart ?? next.startTime)}' : '${next.attractionName} at ${fmtTime(next.revisedStart ?? next.startTime)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, color: Color(0xCCFFFFFF))),
-                  if (leave != null && startsIn > 0) ...[
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Icon(Icons.directions_walk_rounded, size: 18, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          '${leave.text} · ${leave.walk} min walk',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
-                        ),
-                      ),
+                padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
+                decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(Tokens.radiusCard), border: context.isDark ? Border.all(color: c.line) : null),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text(startsIn <= 0 ? 'HAPPENING NOW' : mine != null ? 'YOUR NEXT SHOW' : 'NEXT UP', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Color(0xB3FFFFFF))),
+                        if (crowd != null && next.status != 'FULL') ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+                            child: Text(crowd, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                          ),
+                        ],
+                      ]),
+                      const SizedBox(height: 5),
+                      Text(next.attractionName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 20, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                      const SizedBox(height: 3),
+                      Text(startsIn <= 0 ? 'Started at ${fmtTime(next.revisedStart ?? next.startTime)}' : 'In $countdown · ${fmtTime(next.revisedStart ?? next.startTime)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xCCFFFFFF))),
+                      if (leave != null && startsIn > 0) ...[
+                        const SizedBox(height: 7),
+                        Row(children: [
+                          Icon(Icons.directions_walk_rounded, size: 17, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              '${leave.text} · ${leave.walk} min walk',
+                              style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
+                            ),
+                          ),
+                        ]),
+                      ],
                     ]),
-                  ],
-                  const SizedBox(height: 14),
-                  KButton(user != null ? 'Show my tickets' : 'View the shows', full: true, onPressed: () => go(user != null ? '/tickets' : '/shows')),
+                  ),
+                  const SizedBox(width: 12),
+                  Container(width: 42, height: 42, decoration: const BoxDecoration(color: Tokens.accent, shape: BoxShape.circle), child: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 26)),
                 ]),
               ),
             ),
@@ -325,61 +334,68 @@ class _HomeScreenState extends State<HomeScreen> {
             onCar: (s) => setState(() => _car = s),
           );
         case 'welcome':
+          final temp = (_weather?['current'] as Map?)?['temperature_2m'] as num?;
+          final code = (_weather?['current'] as Map?)?['weather_code'] as num?;
           return Padding(
-            padding: const EdgeInsets.fromLTRB(22, 24, 22, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 21, fontWeight: FontWeight.w800, color: c.text)),
-              const SizedBox(height: 6),
-              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Container(width: 10, height: 10, decoration: BoxDecoration(color: parseHex(home?.accentColor, Tokens.ok), shape: BoxShape.circle)),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    (home?.greetingSub?.isNotEmpty ?? false)
-                        ? home!.greetingSub!
-                        : hoursOpen != null
-                            ? 'Today, the park will be open from $hoursOpen to $hoursClose'
-                            : 'Plan your day at Kynren – The Storied Lands',
-                    style: TextStyle(fontSize: 14.5, height: 21 / 14.5, color: c.sub),
+            padding: const EdgeInsets.fromLTRB(22, 18, 20, 0),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 26, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.text)),
+                  const SizedBox(height: 6),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle)),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        (home?.greetingSub?.isNotEmpty ?? false)
+                            ? home!.greetingSub!
+                            : hoursOpen != null
+                                ? 'Today, the park will be open from $hoursOpen to $hoursClose'
+                                : 'Plan your day at Kynren – The Storied Lands',
+                        style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub),
+                      ),
+                    ),
+                  ]),
+                ]),
+              ),
+              // the sky, when the forecast is in and staff have the weather switched on
+              if (temp != null && order.contains('info')) ...[
+                const SizedBox(width: 12),
+                Semantics(
+                  label: '${temp.round()} degrees, ${weatherWords(code?.toInt())}',
+                  excludeSemantics: true,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: softShadow(context.isDark)),
+                    child: Column(children: [
+                      Text('${_weatherIcon[code?.toInt() ?? 0] ?? '🌤️'} ${temp.round()}°C', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                      const SizedBox(height: 1),
+                      Text(weatherWords(code?.toInt()), style: TextStyle(fontSize: 11, color: c.sub)),
+                    ]),
                   ),
                 ),
-              ]),
+              ],
             ]),
           );
         case 'actions':
-          // One under the other, so neither hides off the side of the screen.
           return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
-            child: Column(children: [
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
+            child: GroupedList(rows: [
               user != null
-                  ? _PromoCard(image: showImage, icon: Icons.confirmation_number_rounded, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', action: 'Open', onTap: () => go('/tickets'))
-                  : _PromoCard(image: showImage, icon: Icons.person_rounded, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', action: 'Sign in', onTap: () => go('/auth')),
-              const SizedBox(height: 14),
-              _PromoCard(image: foodImage, icon: Icons.restaurant_rounded, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', action: onlineOrderingOpen ? 'Order now' : 'See menus', onTap: () => context.go('/food')),
+                  ? ThumbRow(image: showImage, icon: Icons.confirmation_number_rounded, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', onTap: () => go('/tickets'))
+                  : ThumbRow(image: showImage, icon: Icons.person_rounded, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', onTap: () => go('/auth')),
+              // the services list below has its own way to the food, so it is only offered here without that list
+              if (!order.contains('services'))
+                ThumbRow(image: foodImage, icon: Icons.restaurant_rounded, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', onTap: () => context.go('/food')),
             ]),
-          );
-        case 'info':
-          final temp = (_weather?['current'] as Map?)?['temperature_2m'] as num?;
-          final code = (_weather?['current'] as Map?)?['weather_code'] as num?;
-          final nextBus = soonestShuttle(_shuttles ?? const [], ukNow());
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: IntrinsicHeight(
-              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Expanded(child: FeatureTile(compact: true, color: const Color(0xFFE8A21A), emoji: _weatherIcon[code?.toInt() ?? 0] ?? '🌤️', title: temp != null ? '${temp.round()}°C' : 'Weather', sub: weatherWords(code?.toInt()))),
-                const SizedBox(width: 12),
-                Expanded(child: FeatureTile(compact: true, color: const Color(0xFF1E8E7E), icon: Icons.directions_bus_rounded, title: 'Shuttle', sub: nextBus != null ? 'Next ${nextBus.time}' : 'Timetable', onTap: () => go('/shuttle'))),
-                const SizedBox(width: 12),
-                Expanded(child: FeatureTile(compact: true, color: const Color(0xFF6D5DF6), icon: Icons.accessible_rounded, title: 'Access', sub: 'Step-free help', onTap: () => go('/accessibility'))),
-              ]),
-            ),
           );
         case 'services':
           Widget tile(String title, String text, String? image, Color color, IconData icon, VoidCallback onTap) =>
-              Padding(padding: const EdgeInsets.only(bottom: 10), child: ThumbRow(title: title, text: text, image: image, color: color, icon: icon, onTap: onTap));
+              ThumbRow(title: title, text: text, image: image, color: color, icon: icon, onTap: onTap);
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(children: [
@@ -387,7 +403,7 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(children: [
+                child: GroupedList(rows: [
                   tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], Icons.calendar_month_rounded, () => go('/shows')),
                   tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, Icons.place_rounded, () => context.go('/map')),
                   tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Icons.restaurant_rounded, () => context.go('/food')),
@@ -399,57 +415,41 @@ class _HomeScreenState extends State<HomeScreen> {
         case 'visit':
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-            child: KCard(
-              onTap: () => go('/plan'),
-              padding: const EdgeInsets.all(16),
-              child: Row(children: [
-                _Round(icon: Icons.calendar_month_rounded, size: 24),
-                const SizedBox(width: 14),
-                Expanded(child: _TitleSub('Plan your perfect visit', 'Pick the shows you don’t want to miss')),
-                Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-              ]),
-            ),
+            child: GroupedList(indent: symbolIndent, rows: [
+              ListLine(onTap: () => go('/plan'), leading: const ListSymbol(icon: Icons.calendar_month_rounded), title: 'Plan your perfect visit', sub: 'Pick the shows you don’t want to miss'),
+            ]),
           );
         case 'announcement':
           final a = bundle?.announcements.isEmpty ?? true ? null : bundle!.announcements.first;
           if (a == null) return null;
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
-            child: KCard(
-              padding: const EdgeInsets.all(16),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const _Round(icon: Icons.notifications_rounded, size: 22),
-                const SizedBox(width: 14),
-                Expanded(child: _TitleSub(a.title, a.body)),
-              ]),
-            ),
+            child: GroupedList(indent: symbolIndent, rows: [
+              ListLine(
+                onTap: () => go('/notifications'),
+                alignTop: true,
+                leading: const ListSymbol(icon: Icons.notifications_rounded),
+                title: a.title,
+                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.body, style: listSubStyle(context)))],
+              ),
+            ]),
           );
         case 'alerts':
           if (alerts.isEmpty) return null;
           return Padding(
-            padding: const EdgeInsets.only(top: 26),
+            padding: const EdgeInsets.only(top: 22),
             child: Column(children: [
               const SectionHeader('Today’s changes'),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(children: [
+                child: GroupedList(indent: symbolIndent, rows: [
                   for (final s in alerts)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: KCard(
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(border: Border(left: BorderSide(color: statusColor[s.status] ?? c.sub, width: 5))),
-                          child: SizedBox(
-                            width: double.infinity,
-                            child: _TitleSub(
-                              s.attractionName,
-                              '${s.status == 'CANCELLED' ? 'Cancelled' : 'Delayed to ${fmtTime(s.revisedStart ?? s.startTime)}'}${s.note != null ? ' · ${s.note}' : ''}',
-                            ),
-                          ),
-                        ),
-                      ),
+                    ListLine(
+                      onTap: () => go('/attraction/${s.attractionSlug}'),
+                      leading: ListSymbol(icon: Icons.warning_amber_rounded, color: statusColor[s.status] ?? c.sub),
+                      title: s.attractionName,
+                      sub: '${s.status == 'CANCELLED' ? 'Cancelled' : 'Delayed to ${fmtTime(s.revisedStart ?? s.startTime)}'}${s.note != null ? ' · ${s.note}' : ''}',
                     ),
                 ]),
               ),
@@ -485,6 +485,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final bandHeight = top + 270;
+    final barHeight = top + KTitleBar.height;
 
     return StatusBarIcons(
       light: true,
@@ -493,38 +494,38 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          const PageBackdrop('home'),
+          if (bannerHeaders) const PageBackdrop('home'),
           Positioned.fill(
+            top: bannerHeaders ? 0 : barHeight,
             child: RefreshIndicator(
               onRefresh: sync.refresh,
               child: ListView(
                 controller: _scroll,
-                padding: const EdgeInsets.only(bottom: navClearance),
+                padding: const EdgeInsets.only(bottom: navClearance + navHomeRise),
                 children: [
-                  // The sky band: admin media (image / GIF / video) or the built-in illustration, under the menu bar
-                  SizedBox(
-                    height: bandHeight,
-                    child: ClipRRect(
-                      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-                      child: Stack(fit: StackFit.expand, children: [
-                        const ColoredBox(color: Tokens.bandTo),
-                        _Hero(home: home),
-                        const DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC0B1428), Color(0x000B1428), Color(0x00000000), Color(0xB30A1226)], stops: [0, 0.5, 0.5, 1]),
+                  // With the pictures switched on: admin media (image / GIF / video) or the built-in illustration
+                  if (bannerHeaders)
+                    SizedBox(
+                      height: bandHeight,
+                      child: ClipRRect(
+                        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+                        child: Stack(fit: StackFit.expand, children: [
+                          const ColoredBox(color: Tokens.bandTo),
+                          _Hero(home: home),
+                          const DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xCC0B1428), Color(0x000B1428), Color(0x00000000), Color(0xB30A1226)], stops: [0, 0.5, 0.5, 1]),
+                            ),
                           ),
-                        ),
-                        Positioned(
-                          left: 22,
-                          right: 22,
-                          bottom: 24,
-                          child: Text(tagline, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 32 / 28, shadows: [Shadow(color: Color(0x59000000), blurRadius: 8)])),
-                        ),
-                      ]),
+                          Positioned(
+                            left: 22,
+                            right: 22,
+                            bottom: 24,
+                            child: Text(tagline, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 28, fontWeight: FontWeight.w800, height: 32 / 28, shadows: [Shadow(color: Color(0x59000000), blurRadius: 8)])),
+                          ),
+                        ]),
+                      ),
                     ),
-                  ),
-                  // The search sits on its own below the hero, clear of the picture.
-                  Padding(padding: const EdgeInsets.fromLTRB(20, 16, 20, 20), child: SearchPill(placeholder: 'Find everything here', onTap: () => context.go('/search'))),
                   for (var i = 0; i < parts.length; i++) ...[
                     if (section(parts[i]) case final w?) Reveal(key: ValueKey(parts[i]), index: i, child: w),
                   ],
@@ -532,9 +533,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          // The same top bar every other screen has: round menu and bell buttons (with the unread count), and a plain navy
-          // band that fades in, with the screen's name, once the page scrolls under it.
-          KTopBar(title: 'Kynren', offset: _offset, titleAtStart: true),
+          if (bannerHeaders)
+            KTopBar(title: 'Kynren', offset: _offset, titleAtStart: true)
+          else
+            const Positioned(top: 0, left: 0, right: 0, child: KTitleBar(title: 'Kynren')),
         ],
       ),
       ),
@@ -604,38 +606,6 @@ class _HeroState extends State<_Hero> {
   }
 }
 
-/// An invitation: its small picture (or symbol) beside the words and the button.
-class _PromoCard extends StatelessWidget {
-  final String? image;
-  final IconData icon;
-  final Color color;
-  final String title, text, action;
-  final VoidCallback onTap;
-  const _PromoCard({required this.image, required this.icon, required this.color, required this.title, required this.text, required this.action, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return KCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        RowPicture(image: image, color: color, icon: icon),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, color: c.text)),
-            const SizedBox(height: 2),
-            Text(text, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
-            const SizedBox(height: 10),
-            KButton(action, small: true, onPressed: onTap),
-          ]),
-        ),
-      ]),
-    );
-  }
-}
-
 class _NowTile extends StatelessWidget {
   final IconData icon;
   final String label, big, sub;
@@ -660,30 +630,5 @@ class _NowTile extends StatelessWidget {
         Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: c.sub)),
       ]),
     );
-  }
-}
-
-class _Round extends StatelessWidget {
-  final IconData icon;
-  final double size;
-  const _Round({required this.icon, required this.size});
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return Container(width: 48, height: 48, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(icon, color: c.link, size: size));
-  }
-}
-
-class _TitleSub extends StatelessWidget {
-  final String title, sub;
-  const _TitleSub(this.title, this.sub);
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(title, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
-      const SizedBox(height: 2),
-      Text(sub, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
-    ]);
   }
 }

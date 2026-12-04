@@ -15,6 +15,7 @@ import '../ui/minute_tick.dart';
 import '../ui/screen.dart';
 import '../ui/skeleton.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 typedef _Json = Map<String, dynamic>;
 
@@ -88,26 +89,29 @@ class _OrdersScreenState extends State<OrdersScreen> {
       children: [
         if (_orders.isEmpty)
           const EmptyState(icon: Icons.receipt_long_rounded, title: 'No orders yet', body: 'Order ahead from the Restaurants tab and follow it here, from kitchen to collection.'),
-        for (final o in _orders)
-          KCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Expanded(child: Text((o['restaurant'] as _Json)['name'] as String, maxLines: 2, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.text))),
-                const SizedBox(width: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-                  decoration: BoxDecoration(color: colors[o['status']] ?? c.sub, borderRadius: BorderRadius.circular(999)),
-                  child: Text(_statusLabel[o['status']] ?? _statusLabel['PENDING']!, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
-                ),
+        if (_orders.isNotEmpty)
+          GroupedList(indent: 16, rows: [
+          for (final o in _orders)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text((o['restaurant'] as _Json)['name'] as String, maxLines: 2, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.text))),
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                    decoration: BoxDecoration(color: colors[o['status']] ?? c.sub, borderRadius: BorderRadius.circular(999)),
+                    child: Text(_statusLabel[o['status']] ?? _statusLabel['PENDING']!, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                  ),
+                ]),
+                const SizedBox(height: 4),
+                Text('Pickup at ${fmtTimeUK(DateTime.parse(o['pickupSlot'] as String))}', style: TextStyle(fontSize: 14, color: c.sub)),
+                for (final it in o['items'] as List)
+                  Padding(padding: const EdgeInsets.only(top: 4), child: Text('${(it as _Json)['quantity']}× ${(it['menuItem'] as _Json)['name']}', style: TextStyle(fontSize: 14.5, color: c.text))),
+                Padding(padding: const EdgeInsets.only(top: 10), child: Text(poundsFromCents((o['totalCents'] as num).toInt()), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.link))),
               ]),
-              const SizedBox(height: 4),
-              Text('Pickup at ${fmtTimeUK(DateTime.parse(o['pickupSlot'] as String))}', style: TextStyle(fontSize: 14, color: c.sub)),
-              for (final it in o['items'] as List)
-                Padding(padding: const EdgeInsets.only(top: 4), child: Text('${(it as _Json)['quantity']}× ${(it['menuItem'] as _Json)['name']}', style: TextStyle(fontSize: 14.5, color: c.text))),
-              Padding(padding: const EdgeInsets.only(top: 10), child: Text(poundsFromCents((o['totalCents'] as num).toInt()), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.link))),
-            ]),
-          ),
+            ),
+          ]),
       ],
     );
   }

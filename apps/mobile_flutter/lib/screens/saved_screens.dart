@@ -11,6 +11,7 @@ import '../ui/controls.dart';
 import '../ui/cover.dart';
 import '../ui/managed_image.dart';
 import '../ui/screen.dart';
+import '../ui/grouped_list.dart';
 
 /// A list of attractions the guest has saved (favourites, or ones they have done), or its empty state.
 class AttractionListScreen extends StatelessWidget {
@@ -30,23 +31,16 @@ class AttractionListScreen extends StatelessWidget {
       colors: featureGradient['programme'],
       children: [
         if (items.isNotEmpty)
-          for (final a in items)
-            KCard(
-              onTap: () => context.push('/attraction/${a.slug}'),
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Icons.star_rounded),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: c.text)),
-                    if ((a.tagline ?? '').isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: Text(a.tagline!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.sub))),
-                    Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.category.replaceAll('_', ' ').toLowerCase(), style: TextStyle(fontSize: 11.5, color: c.sub))),
-                  ]),
-                ),
-                Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-              ]),
-            )
+          GroupedList(rows: [
+            for (final a in items)
+              ListLine(
+                onTap: () => context.push('/attraction/${a.slug}'),
+                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Icons.star_rounded),
+                title: a.name,
+                sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
+                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.category.replaceAll('_', ' ').toLowerCase(), style: TextStyle(fontSize: 11.5, color: c.sub)))],
+              ),
+          ])
         else
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 48, 18, 0),

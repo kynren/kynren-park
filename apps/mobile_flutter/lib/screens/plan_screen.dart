@@ -10,6 +10,7 @@ import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 class _Stop {
   final String showSessionId, attractionId, attractionName, category, startTime, endTime;
@@ -129,31 +130,26 @@ class _PlanScreenState extends State<PlanScreen> {
             ]),
           ),
           if (bundle == null) const LinearProgressIndicator(minHeight: 2),
-          for (final a in attractions)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: KCard(
+          GroupedList(indent: 36, rows: [
+            for (final a in attractions)
+              ListLine(
                 color: _selected.contains(a.id) ? c.tint : null,
                 onTap: () => setState(() => _selected.contains(a.id) ? _selected.remove(a.id) : _selected.add(a.id)),
-                padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  Container(width: 10, height: 10, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle)),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(a.name, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.text)),
-                      Padding(padding: const EdgeInsets.only(top: 2), child: Text('${a.category.toLowerCase().replaceAll('_', ' ')} · ${a.durationMins} min', style: TextStyle(fontSize: 12.5, color: c.sub))),
-                    ]),
-                  ),
+                chevron: false,
+                leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle)),
+                title: a.name,
+                sub: '${a.category.toLowerCase().replaceAll('_', ' ')} · ${a.durationMins} min',
+                actions: [
                   Container(
                     width: 30,
                     height: 30,
+                    margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(color: _selected.contains(a.id) ? c.primary : c.tint, shape: BoxShape.circle),
                     child: Icon(_selected.contains(a.id) ? Icons.check_rounded : Icons.star_border_rounded, color: _selected.contains(a.id) ? Colors.white : c.link, size: 16),
                   ),
-                ]),
+                ],
               ),
-            ),
+          ]),
         ]),
         KButton('${t('plan.optimise')}${_selected.isNotEmpty ? ' (${_selected.length})' : ''}', full: true, loading: _loading, variant: ButtonVariant.soft, onPressed: _selected.isEmpty ? null : () => _optimize(sync.date)),
         if (attractions.isNotEmpty)

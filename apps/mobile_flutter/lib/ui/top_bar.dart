@@ -10,7 +10,10 @@ import 'tap.dart';
 /// The notifications bell, with the unread count.
 class BellButton extends StatelessWidget {
   final bool onDark;
-  const BellButton({super.key, this.onDark = true});
+
+  /// Just the symbol, without the frosted circle that lets it sit on a picture.
+  final bool plain;
+  const BellButton({super.key, this.onDark = true, this.plain = false});
 
   @override
   Widget build(BuildContext context) {
@@ -21,6 +24,7 @@ class BellButton extends StatelessWidget {
       label: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
       child: _RoundIcon(
         onDark: onDark,
+        plain: plain,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
           const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 23),
           if (unread > 0)
@@ -43,15 +47,62 @@ class BellButton extends StatelessWidget {
 
 class _RoundIcon extends StatelessWidget {
   final Widget child;
-  final bool onDark;
-  const _RoundIcon({required this.child, required this.onDark});
+  final bool onDark, plain;
+  const _RoundIcon({required this.child, required this.onDark, this.plain = false});
   @override
-  Widget build(BuildContext context) => ClipOval(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-          child: Container(width: 42, height: 42, color: const Color(0x38FFFFFF), alignment: Alignment.center, child: child),
+  Widget build(BuildContext context) => plain
+      ? SizedBox(width: 42, height: 42, child: Center(child: child))
+      : ClipOval(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+            child: Container(width: 42, height: 42, color: const Color(0x38FFFFFF), alignment: Alignment.center, child: child),
+          ),
+        );
+}
+
+/// The regular title bar: a plain navy strip with the back arrow, the screen's name and the bell. It stays put while the
+/// page scrolls under it. [titleOpacity] lets a page that already shows its name in large letters bring it in on scroll.
+class KTitleBar extends StatelessWidget {
+  static const height = 56.0;
+  final String title;
+  final bool back;
+  final VoidCallback? onBack;
+  final Widget? right;
+  final bool showBell;
+  final double titleOpacity;
+  const KTitleBar({super.key, required this.title, this.back = false, this.onBack, this.right, this.showBell = true, this.titleOpacity = 1});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    final leading = back || sideMenuEnabled;
+    return Container(
+      height: top + height,
+      color: context.isDark ? Tokens.bandFrom : Tokens.brand,
+      padding: EdgeInsets.fromLTRB(leading ? 8 : 20, top, 10, 0),
+      child: Row(children: [
+        if (leading) ...[
+          Tap(
+            onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
+            label: back ? 'Go back' : 'Open menu',
+            child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? Icons.arrow_back_rounded : Icons.menu_rounded, color: Colors.white, size: 24)),
+          ),
+          const SizedBox(width: 6),
+        ],
+        Expanded(
+          child: Opacity(
+            opacity: titleOpacity,
+            child: Semantics(
+              header: true,
+              child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+            ),
+          ),
         ),
-      );
+        const SizedBox(width: 8),
+        if (right != null) Padding(padding: const EdgeInsets.only(right: 8), child: right!) else if (showBell) const BellButton(plain: true),
+      ]),
+    );
+  }
 }
 
 /// The one top bar every screen shares: menu or back on the left, the notifications bell (or your own action) on the

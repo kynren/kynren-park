@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:storiedlands/app/router.dart';
 import 'package:storiedlands/core/format.dart';
 import 'package:storiedlands/main.dart';
+import 'package:storiedlands/ui/shop_widgets.dart';
 import 'package:storiedlands/ui/tap.dart';
 
 class _FakePathProvider extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
@@ -55,7 +56,7 @@ void main() {
     expect(find.text('The Bird Shop'), findsOneWidget);
     expect(find.text('The Kynren Shop'), findsOneWidget);
     expect(find.text('Viking Shop'), findsOneWidget);
-    expect(find.text('See products'), findsNWidgets(3));
+    expect(find.byType(ShopCard), findsNWidgets(3));
     expect(find.textContaining('open now'), findsNothing);
     expect(find.text('Open now'), findsNothing);
 

@@ -6,6 +6,7 @@ import 'flat_art.dart';
 import 'header_art.dart';
 import 'kimage.dart';
 import 'tap.dart';
+import 'screen_header.dart' show bannerHeaders;
 import 'status_bar.dart';
 import 'top_bar.dart';
 
@@ -112,6 +113,27 @@ class _DetailPageState extends State<DetailPage> {
     final images = widget.images, colors = widget.colors;
     final hasPhoto = images.isNotEmpty;
     final heroH = hasPhoto ? detailHeroHeight : top + 230;
+    // a page with no photo has nothing to show above its name, so it gets the regular title bar
+    if (!hasPhoto && !bannerHeaders) {
+      return StatusBarIcons(
+        light: true,
+        child: Scaffold(
+          backgroundColor: c.screen,
+          body: Stack(fit: StackFit.expand, children: [
+            Positioned.fill(
+              top: top + KTitleBar.height,
+              child: ListView(
+                controller: _scroll,
+                padding: EdgeInsets.fromLTRB(20, 20, 20, widget.bottomPadding),
+                children: [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: widget.children)],
+              ),
+            ),
+            Positioned(top: 0, left: 0, right: 0, child: KTitleBar(title: widget.title, back: true, titleOpacity: ((_offset - 30) / 40).clamp(0.0, 1.0))),
+            if (widget.bottom != null) Positioned(left: 16, right: 16, bottom: MediaQuery.paddingOf(context).bottom + 12, child: widget.bottom!),
+          ]),
+        ),
+      );
+    }
     return StatusBarIcons(
       light: true,
       child: Scaffold(

@@ -17,6 +17,7 @@ import '../ui/screen.dart';
 import '../ui/shop_widgets.dart';
 import '../ui/skeleton.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
+import '../ui/grouped_list.dart';
 
 /// What a guest can spend, in pence, for the "Under £5" kind of filter.
 const _budgets = {'Under £5': 500, 'Under £10': 1000, 'Under £20': 2000};
@@ -76,12 +77,8 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
     Widget cards(List<Shop> list, String empty) {
       if (list.isEmpty && bundle == null) return _padded(const Column(children: [SkeletonCard(imageHeight: 132), SizedBox(height: 20), SkeletonCard(imageHeight: 132)]));
       if (list.isEmpty) return _note(context, empty);
-      return _padded(Column(children: [
-        for (var i = 0; i < list.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Reveal(index: i, child: ShopCard(shop: list[i], state: shopState(list[i], nowMin), walk: walk(list[i]))),
-          ),
+      return _padded(GroupedList(rows: [
+        for (var i = 0; i < list.length; i++) Reveal(index: i, child: ShopCard(shop: list[i], state: shopState(list[i], nowMin), walk: walk(list[i]))),
       ]));
     }
 

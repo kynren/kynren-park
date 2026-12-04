@@ -9,9 +9,9 @@ import '../core/models.dart';
 import '../core/notifications.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
-import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 class _Item {
   final String id;
@@ -141,46 +141,49 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       onRefresh: _load,
       children: [
         if (items.isEmpty) Text('No notifications yet. Park announcements and your show reminders will appear here.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
-        for (final item in items)
-          if (item.personal != null)
-            KCard(
-              onTap: item.personal!.deepLink != null ? () => context.push(item.personal!.deepLink!) : null,
-              padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                head(_typeIcon(item.personal!.type), item.personal!.title),
-                Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when(item.personal!.createdAt), style: TextStyle(fontSize: 12, color: c.sub))),
-                Padding(padding: const EdgeInsets.only(top: 6), child: Text(item.personal!.body, style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
-              ]),
-            )
-          else
-            () {
-              final a = item.announcement!;
-              final id = a['id'] as String;
-              final speaking = _speakingId == id;
-              return KCard(
-                padding: const EdgeInsets.all(16),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  head(Icons.notifications_rounded, a['title'] as String, live: _isLive(a, now)),
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when((a['sentAt'] ?? a['createdAt']) as String), style: TextStyle(fontSize: 12, color: c.sub))),
-                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(a['body'] as String? ?? '', style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Tap(
-                        onTap: () => _toggleSpeak(id, '${a['title']}. ${a['body']}'),
-                        label: speaking ? 'Stop reading aloud' : 'Listen to this announcement',
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                          decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
-                          child: Text(speaking ? '■ Stop' : '🔊 Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: speaking ? Colors.white : c.link)),
+        if (items.isNotEmpty)
+          GroupedList(indent: 16, rows: [
+          for (final item in items)
+            if (item.personal != null)
+              Tap(
+                onTap: item.personal!.deepLink != null ? () => context.push(item.personal!.deepLink!) : null,
+                scaleTo: 0.985,
+                child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  head(_typeIcon(item.personal!.type), item.personal!.title),
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when(item.personal!.createdAt), style: TextStyle(fontSize: 12, color: c.sub))),
+                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(item.personal!.body, style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
+                ])),
+              )
+            else
+              () {
+                final a = item.announcement!;
+                final id = a['id'] as String;
+                final speaking = _speakingId == id;
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    head(Icons.notifications_rounded, a['title'] as String, live: _isLive(a, now)),
+                    Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when((a['sentAt'] ?? a['createdAt']) as String), style: TextStyle(fontSize: 12, color: c.sub))),
+                    Padding(padding: const EdgeInsets.only(top: 6), child: Text(a['body'] as String? ?? '', style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Tap(
+                          onTap: () => _toggleSpeak(id, '${a['title']}. ${a['body']}'),
+                          label: speaking ? 'Stop reading aloud' : 'Listen to this announcement',
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                            decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
+                            child: Text(speaking ? '■ Stop' : '🔊 Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: speaking ? Colors.white : c.link)),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ]),
-              );
-            }(),
+                  ]),
+                );
+              }(),
+          ]),
       ],
     );
   }

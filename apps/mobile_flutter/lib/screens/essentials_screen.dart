@@ -11,6 +11,7 @@ import '../ui/screen.dart';
 import '../ui/shop_widgets.dart' show DividedCard;
 import '../ui/skeleton.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 const _icons = {
   'RESTROOM': Icons.wc_rounded,
@@ -85,7 +86,7 @@ class EssentialsScreen extends StatelessWidget {
           Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(g.spots.length > 1 ? '${g.label} · ${g.spots.length}' : g.label)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: DividedCard(rows: [for (final s in g.spots) _SpotRow(spot: s, type: g.type)]),
+            child: DividedCard(indent: symbolIndent, rows: [for (final s in g.spots) _SpotRow(spot: s, type: g.type)]),
           ),
         ],
         const SizedBox(height: 8),
@@ -132,27 +133,14 @@ class _SpotRow extends StatelessWidget {
     final c = context.ui;
     final poi = spot.poi;
     final detail = [if ((poi.mapZone ?? '').isNotEmpty) poi.mapZone!, ?spot.distanceText].join(' · ');
-    return Tap(
+    return ListLine(
       onTap: () => context.push('/facility/${poi.id}'),
       label: poi.name,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-        child: Row(children: [
-          Container(width: 42, height: 42, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(_iconFor(type), size: 21, color: c.link)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(poi.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.text)),
-              if (detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: spot.distanceText != null ? c.link : c.sub))),
-            ]),
-          ),
-          Tap(
-            onTap: () => context.go('/map?focus=${poi.id}'),
-            label: 'Show ${poi.name} on the map',
-            child: Padding(padding: const EdgeInsets.all(10), child: Icon(Icons.place_outlined, size: 22, color: c.link)),
-          ),
-        ]),
-      ),
+      chevron: false,
+      leading: ListSymbol(icon: _iconFor(type)),
+      title: poi.name,
+      lines: [if (detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: spot.distanceText != null ? c.link : c.sub)))],
+      actions: [ListAction(icon: Icons.place_outlined, label: 'Show ${poi.name} on the map', onTap: () => context.go('/map?focus=${poi.id}'))],
     );
   }
 }

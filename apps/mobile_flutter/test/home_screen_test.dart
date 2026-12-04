@@ -64,13 +64,13 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 2));
     expect(tester.takeException(), isNull);
-    // with a show still to come, it leads the page; the welcome follows further down
+    // the greeting leads, then the next show and the ones still to come
+    expect(find.text('Welcome'), findsOneWidget);
     expect(find.text('NEXT UP'), findsOneWidget);
-    expect(find.text('Coming up'), findsOneWidget);
     expect(find.textContaining('Land of the Vikings'), findsWidgets);
-    expect(find.text('Welcome'), findsNothing);
+    expect(tester.getTopLeft(find.text('Welcome')).dy, lessThan(tester.getTopLeft(find.text('NEXT UP')).dy));
     await tester.drag(find.byType(Scrollable).first, const Offset(0, -320));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Welcome'), findsOneWidget);
+    expect(find.text('Coming up'), findsOneWidget);
   });
 }

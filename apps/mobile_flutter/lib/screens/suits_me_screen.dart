@@ -8,6 +8,7 @@ import '../core/theme.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 const _amber = Color(0xFFD99A0B);
 
@@ -68,30 +69,19 @@ class SuitsMeScreen extends StatelessWidget {
           Text('No attractions have been added yet.', style: TextStyle(fontSize: 13.5, color: c.sub))
         else ...[
           Text(needs.isEmpty ? 'ATTRACTIONS' : 'HOW THEY FIT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
-          for (final f in fits)
-            () {
-              final l = look(f);
-              return KCard(
-                onTap: () => context.push('/attraction/${f.attraction.slug}'),
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(color: l.color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(l.icon, size: 20, color: l.color),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(f.attraction.name, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.text)),
-                      if (l.label.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(l.label, style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub))),
-                    ]),
-                  ),
-                  if (f.fit != Fit.unknown) Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-                ]),
-              );
-            }(),
+          GroupedList(indent: symbolIndent, rows: [
+            for (final f in fits)
+              () {
+                final l = look(f);
+                return ListLine(
+                  onTap: () => context.push('/attraction/${f.attraction.slug}'),
+                  chevron: f.fit != Fit.unknown,
+                  leading: ListSymbol(icon: l.icon, color: l.color),
+                  title: f.attraction.name,
+                  sub: l.label,
+                );
+              }(),
+          ]),
           Text('Based on what the park has listed for each attraction. If something matters to you, check with a steward on the day.', style: TextStyle(fontSize: 12, height: 17 / 12, color: c.sub)),
         ],
       ],

@@ -14,6 +14,7 @@ import '../ui/controls.dart';
 import '../ui/kimage.dart';
 import '../ui/managed_image.dart';
 import '../ui/screen.dart';
+import '../ui/grouped_list.dart';
 
 /// The photo a guest picked, as an image provider that works on phone and web.
 ImageProvider? profilePhoto(String? uri) {
@@ -47,21 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final first = profile.firstName(user, context.watch<TicketsState>().tickets);
     final photo = profilePhoto(profile.saved['photoUri'] as String?);
 
-    Widget row(IconData icon, String title, String sub, String to) => KCard(
-          onTap: () => context.push(to),
-          padding: const EdgeInsets.all(14),
-          child: Row(children: [
-            Container(width: 44, height: 44, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(icon, color: c.link, size: 22)),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
-                Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, style: TextStyle(fontSize: 12.5, color: c.sub))),
-              ]),
-            ),
-            Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-          ]),
-        );
+    Widget row(IconData icon, String title, String sub, String to) => ListLine(onTap: () => context.push(to), leading: ListSymbol(icon: icon), title: title, sub: sub);
 
     Widget check(String text) => Row(children: [
           Container(width: 20, height: 20, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle), child: const Icon(Icons.check_rounded, color: Colors.white, size: 13)),
@@ -134,10 +121,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(width: 12),
           tile(Icons.calendar_month_rounded, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
         ]),
-        row(Icons.favorite_rounded, 'My favourites', 'Your saved shows and activities', '/favorites'),
-        row(Icons.check_rounded, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
-        if (onlineOrderingOpen) row(Icons.restaurant_rounded, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
-        if (user != null) row(Icons.tune_rounded, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
+        GroupedList(indent: symbolIndent, rows: [
+          row(Icons.favorite_rounded, 'My favourites', 'Your saved shows and activities', '/favorites'),
+          row(Icons.check_rounded, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
+          if (onlineOrderingOpen) row(Icons.restaurant_rounded, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
+          if (user != null) row(Icons.tune_rounded, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
+        ]),
         if (user != null)
           KButton('Log out', full: true, variant: ButtonVariant.soft, onPressed: () async {
             final router = GoRouter.of(context);

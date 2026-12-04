@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:storiedlands/app/router.dart';
 import 'package:storiedlands/core/format.dart';
 import 'package:storiedlands/main.dart';
+import 'package:storiedlands/ui/restaurant_card.dart';
 import 'package:storiedlands/ui/tap.dart';
 
 class _FakePathProvider extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
@@ -55,7 +56,7 @@ void main() {
     expect(find.text('Click & Collect'), findsNothing);
     expect(find.text('Order now'), findsNothing);
     expect(find.text('Order food'), findsNothing);
-    expect(find.text('See menu'), findsWidgets);
+    expect(find.byType(RestaurantCard), findsWidgets);
 
     // the filters the menus support are offered, and one narrows the list: only one place has a vegan dish
     expect(find.text('Open now'), findsOneWidget);

@@ -24,6 +24,7 @@ import '../ui/skeleton.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
+import '../ui/grouped_list.dart';
 
 // Screen edge, then the card's own padding: the ruler and every show's timeline sit inside identical
 // cards, so their hours line up.
@@ -160,7 +161,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     final bundle = context.watch<SyncState>().bundle;
     final gps = context.watch<LocationState>().gps;
     final user = context.watch<AuthState>().user;
-    final unread = context.watch<UnreadNotifications>().count;
     final today = ukTodayStr();
     final trackW = MediaQuery.sizeOf(context).width - (_edge + _cardPad) * 2;
 
@@ -238,25 +238,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       page: 'programme',
       colors: featureGradient['programme'],
       padded: false,
-      right: Tap(
-        onTap: () => context.push('/notifications'),
-        label: 'Notifications',
-        child: Stack(clipBehavior: Clip.none, children: [
-          const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 24),
-          if (unread > 0)
-            Positioned(
-              top: -4,
-              right: -4,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 16),
-                height: 16,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                decoration: BoxDecoration(color: const Color(0xFFD9453D), borderRadius: BorderRadius.circular(8), border: Border.all(color: c.screen, width: 1.5)),
-                child: Center(child: Text(unread > 9 ? '9+' : '$unread', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800))),
-              ),
-            ),
-        ]),
-      ),
       children: [
         if (upNext != null && upAttraction != null)
           Padding(
@@ -403,13 +384,14 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               ),
             ]),
           ),
-        if (bundle != null)
-          for (var i = 0; i < rows.length; i++)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, 14),
-              child: Reveal(
-                index: i,
-                child: _ProgramRow(
+        if (bundle != null && rows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, 14),
+            child: GroupedList(indent: _cardPad, rows: [
+              for (var i = 0; i < rows.length; i++)
+                Reveal(
+                  index: i,
+                  child: _ProgramRow(
                   attraction: rows[i].a,
                   sessions: byAttraction[rows[i].a.id] ?? const [],
                   line: lines[rows[i].a.id],
@@ -424,8 +406,9 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                   onTap: () => context.push('/attraction/${rows[i].a.slug}'),
                   onMap: () => context.go('/map?focus=${rows[i].a.id}'),
                 ),
-              ),
-            ),
+                ),
+            ]),
+          ),
       ],
     );
   }
@@ -517,10 +500,9 @@ class _ProgramRow extends StatelessWidget {
       );
     }
 
-    return KCard(
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(_cardPad, _cardPad, _cardPad, 0),
+          padding: const EdgeInsets.fromLTRB(_cardPad, _cardPad, 6, 0),
           child: Row(children: [
             Tap(
               onTap: onTap,
@@ -559,24 +541,14 @@ class _ProgramRow extends StatelessWidget {
                 ]),
               ),
             ),
-            const SizedBox(width: 12),
-            Tap(
-              onTap: onFav,
-              label: fav ? 'Remove ${attraction.name} from your favourites' : 'Add ${attraction.name} to your favourites',
-              child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: fav ? Tokens.danger : c.link, size: 19)),
-            ),
-            const SizedBox(width: 8),
-            Tap(
-              onTap: onMap,
-              label: 'Show ${attraction.name} on the map',
-              child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.place_outlined, color: c.link, size: 19)),
-            ),
+            const SizedBox(width: 4),
+            ListAction(icon: fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: fav ? Tokens.danger : c.link, label: fav ? 'Remove ${attraction.name} from your favourites' : 'Add ${attraction.name} to your favourites', onTap: onFav),
+            ListAction(icon: Icons.place_outlined, label: 'Show ${attraction.name} on the map', onTap: onMap),
           ]),
         ),
         // The time bar: always whole, with every time in view.
         Padding(padding: const EdgeInsets.all(_cardPad), child: SizedBox(width: double.infinity, child: track)),
-      ]),
-    );
+    ]);
   }
 }
 

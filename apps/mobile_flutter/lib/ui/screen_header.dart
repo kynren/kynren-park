@@ -2,7 +2,11 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'managed_image.dart';
 
-/// The top of every screen: a tall band in the feature's colour with the screen's name large beneath the shared top bar
+/// The tall banner headers (and the admin's `header.<page>` pictures on them) are switched off for now: every screen
+/// has the regular title bar ([KTitleBar]) instead. Set to true to bring the banners back.
+const bool bannerHeaders = false;
+
+/// The banner top of a screen, when [bannerHeaders] is on: a tall band in the feature's colour with the screen's name large beneath the shared top bar
 /// (see [KTopBar], which floats over it). [below] (a search pill, usually) sits on the page just under the band.
 class ScreenHeader extends StatelessWidget {
   final String title;

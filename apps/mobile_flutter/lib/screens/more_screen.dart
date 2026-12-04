@@ -7,8 +7,8 @@ import '../core/theme.dart';
 import '../core/tickets.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
-import '../ui/tap.dart';
 import 'menu_screen.dart' show menuGroups;
+import '../ui/grouped_list.dart';
 
 /// The More tab: who the guest is signed in as, and everything the park app offers beyond the other tabs, in groups.
 class MoreScreen extends StatelessWidget {
@@ -56,26 +56,10 @@ class MoreScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
                 child: Semantics(header: true, child: Text(g.title.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: c.sub))),
               ),
-              KCard(
-                padding: EdgeInsets.zero,
-                child: Column(children: [
-                  for (final (i, e) in g.entries.where((e) => !e.personal || user != null).indexed)
-                    Tap(
-                      onTap: () => context.push(e.to),
-                      label: e.label,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        decoration: BoxDecoration(border: i == 0 ? null : Border(top: BorderSide(color: c.line, width: 0.5))),
-                        child: Row(children: [
-                          Container(width: 40, height: 40, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(e.icon, color: c.link, size: 21)),
-                          const SizedBox(width: 14),
-                          Expanded(child: Text(e.label, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: c.text))),
-                          Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 22),
-                        ]),
-                      ),
-                    ),
-                ]),
-              ),
+              GroupedList(indent: symbolIndent, rows: [
+                for (final e in g.entries.where((e) => !e.personal || user != null))
+                  ListLine(onTap: () => context.push(e.to), label: e.label, leading: ListSymbol(icon: e.icon), title: e.label),
+              ]),
             ]),
       ],
     );

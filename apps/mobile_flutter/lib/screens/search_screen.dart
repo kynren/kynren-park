@@ -20,8 +20,8 @@ import '../ui/cover.dart';
 import '../ui/thumb_row.dart';
 import '../ui/reveal.dart';
 import '../ui/screen.dart';
-import '../ui/tap.dart';
 import 'map/map_logic.dart' show fmtDist, halfMileM;
+import '../ui/grouped_list.dart';
 
 enum Kind { show, food, shop, facility }
 
@@ -262,45 +262,24 @@ class _SearchScreenState extends State<SearchScreen> {
           const Padding(padding: EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Browse the park')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(children: [
+            child: GroupedList(rows: [
               for (final t in tiles)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: ThumbRow(
-                    title: _tileTitle[t.kind]!,
-                    text: '${t.count} ${t.count == 1 ? 'place' : 'places'}',
-                    image: t.image,
-                    color: _kindColor[t.kind]!,
-                    icon: _kindIcon[t.kind]!,
-                    label: '${_kindTitle[t.kind]}, ${t.count}',
-                    onTap: () => setState(() => _chosen = t.kind.name),
-                  ),
+                ThumbRow(
+                  title: _tileTitle[t.kind]!,
+                  text: '${t.count} ${t.count == 1 ? 'place' : 'places'}',
+                  image: t.image,
+                  color: _kindColor[t.kind]!,
+                  icon: _kindIcon[t.kind]!,
+                  label: '${_kindTitle[t.kind]}, ${t.count}',
+                  onTap: () => setState(() => _chosen = t.kind.name),
                 ),
             ]),
           ),
           const Padding(padding: EdgeInsets.only(top: 14, bottom: 12), child: SectionHeader('Quick links')),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(children: [
-              for (final item in _quick)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: KCard(
-                    onTap: () => context.push(item.to),
-                    padding: const EdgeInsets.all(14),
-                    child: Row(children: [
-                      Container(width: 48, height: 48, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(item.icon, color: c.link, size: 22)),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(item.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text)),
-                          Padding(padding: const EdgeInsets.only(top: 2), child: Text(item.hint, style: TextStyle(fontSize: 12.5, color: c.sub))),
-                        ]),
-                      ),
-                      Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-                    ]),
-                  ),
-                ),
+            child: GroupedList(indent: symbolIndent, rows: [
+              for (final item in _quick) ListLine(onTap: () => context.push(item.to), leading: ListSymbol(icon: item.icon), title: item.label, sub: item.hint),
             ]),
           ),
         ] else ...[
@@ -308,28 +287,17 @@ class _SearchScreenState extends State<SearchScreen> {
             const Padding(padding: EdgeInsets.only(top: 4, bottom: 10), child: SectionHeader('Go to')),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: Column(children: [
+              child: GroupedList(indent: symbolIndent, rows: [
                 for (final p in pages)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: KCard(
-                      onTap: () {
-                        _remember(_query);
-                        p.tab ? context.go(p.to) : context.push(p.to);
-                      },
-                      padding: const EdgeInsets.all(12),
-                      child: Row(children: [
-                        Container(width: 40, height: 40, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(p.icon, color: c.link, size: 20)),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            _marked(p.label, words, TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text), c.link),
-                            Padding(padding: const EdgeInsets.only(top: 1), child: Text(p.hint, style: TextStyle(fontSize: 12.5, color: c.sub))),
-                          ]),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
-                      ]),
-                    ),
+                  ListLine(
+                    onTap: () {
+                      _remember(_query);
+                      p.tab ? context.go(p.to) : context.push(p.to);
+                    },
+                    leading: ListSymbol(icon: p.icon),
+                    title: p.label,
+                    heading: _marked(p.label, words, listTitleStyle(context), c.link),
+                    sub: p.hint,
                   ),
               ]),
             ),
@@ -373,15 +341,8 @@ class _SearchScreenState extends State<SearchScreen> {
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: Column(children: [
-                    for (var i = 0; i < g.items.length; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: Reveal(
-                          index: i,
-                          child: _row(context, g.items[i], words, dists[g.items[i].key]),
-                        ),
-                      ),
+                  child: GroupedList(rows: [
+                    for (var i = 0; i < g.items.length; i++) Reveal(index: i, child: _row(context, g.items[i], words, dists[g.items[i].key])),
                   ]),
                 ),
               ]),
@@ -395,43 +356,30 @@ class _SearchScreenState extends State<SearchScreen> {
     final c = context.ui;
     final live = r.line != null && (r.line!.live || r.line!.soon);
     final sub = dist == null ? r.subtitle : '${r.subtitle} · ${fmtDist(dist)}';
-    return KCard(
+    return ListLine(
       onTap: () {
         _remember(_query);
         context.push(r.to);
       },
-      padding: const EdgeInsets.all(14),
-      child: Row(children: [
-        RowPicture(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Flexible(child: _marked(r.title, words, TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text), c.link)),
-              if (r.saved) ...[const SizedBox(width: 6), Icon(Icons.favorite_rounded, size: 14, color: c.link)],
-            ]),
-            Padding(padding: const EdgeInsets.only(top: 2), child: _marked(sub, words, TextStyle(fontSize: 12.5, color: c.sub), c.link)),
-            if (live)
-              Padding(
-                padding: const EdgeInsets.only(top: 3),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Container(width: 7, height: 7, decoration: BoxDecoration(color: r.line!.live ? Tokens.danger : Tokens.warn, shape: BoxShape.circle)),
-                  const SizedBox(width: 6),
-                  Flexible(child: Text(r.line!.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: r.line!.live ? Tokens.danger : c.text))),
-                ]),
-              ),
-          ]),
-        ),
-        if (r.focus != null) ...[
-          const SizedBox(width: 8),
-          Tap(
-            onTap: () => context.go('/map?focus=${r.focus}'),
-            label: 'Show ${r.title} on the map',
-            child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.place_outlined, color: c.link, size: 19)),
-          ),
-        ],
-        Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
+      leading: RowPicture(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!),
+      title: r.title,
+      heading: Row(children: [
+        Flexible(child: _marked(r.title, words, listTitleStyle(context), c.link)),
+        if (r.saved) ...[const SizedBox(width: 6), Icon(Icons.favorite_rounded, size: 14, color: c.link)],
       ]),
+      lines: [
+        Padding(padding: const EdgeInsets.only(top: 2), child: _marked(sub, words, listSubStyle(context), c.link)),
+        if (live)
+          Padding(
+            padding: const EdgeInsets.only(top: 3),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Container(width: 7, height: 7, decoration: BoxDecoration(color: r.line!.live ? Tokens.danger : Tokens.warn, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Flexible(child: Text(r.line!.text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: r.line!.live ? Tokens.danger : c.text))),
+            ]),
+          ),
+      ],
+      actions: [if (r.focus != null) ListAction(icon: Icons.place_outlined, label: 'Show ${r.title} on the map', onTap: () => context.go('/map?focus=${r.focus}'))],
     );
   }
 }

@@ -16,8 +16,8 @@ Color parseHex(String? hex, Color fallback) {
 }
 
 /// The size and corners of the small square picture that leads every row in the app.
-const thumbSize = 58.0;
-const thumbRadius = 14.0;
+const thumbSize = 52.0;
+const thumbRadius = 13.0;
 
 /// A small square in the thing's colour with its symbol: stands in for a picture where there is none.
 class IconSquare extends StatelessWidget {
@@ -33,7 +33,7 @@ class IconSquare extends StatelessWidget {
           borderRadius: BorderRadius.circular(thumbRadius),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(color, -0.3), shade(color, 0.12)]),
         ),
-        child: Icon(icon, color: Colors.white, size: 26),
+        child: Icon(icon, color: Colors.white, size: 24),
       );
 }
 

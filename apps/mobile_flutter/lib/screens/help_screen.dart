@@ -12,6 +12,7 @@ import '../ui/controls.dart';
 import '../ui/meeting_card.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/grouped_list.dart';
 
 /// The kinds of place where a guest finds staff, nearest first.
 const helpTypes = ['INFO', 'HELP', 'FIRST_AID'];
@@ -132,27 +133,17 @@ class HelpScreen extends StatelessWidget {
           const Padding(padding: EdgeInsets.only(top: 22), child: SectionHeader('Nearest help')),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-            child: Column(children: [
+            child: GroupedList(indent: symbolIndent, rows: [
               for (final g in points)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: KCard(
-                    onTap: () => context.go('/map?focus=${g.nearest.poi.id}'),
-                    padding: const EdgeInsets.all(14),
-                    child: Row(children: [
-                      Text(facilityEmoji(g.type), style: const TextStyle(fontSize: 24)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(g.label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
-                          Text(g.nearest.poi.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
-                        ]),
-                      ),
-                      if (g.nearest.distanceText case final d?) Text(d, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.link)),
-                      const SizedBox(width: 4),
-                      Icon(Icons.chevron_right_rounded, color: c.placeholder),
-                    ]),
-                  ),
+                ListLine(
+                  onTap: () => context.go('/map?focus=${g.nearest.poi.id}'),
+                  leading: ListSymbol(emoji: facilityEmoji(g.type)),
+                  title: g.nearest.poi.name,
+                  heading: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(g.label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
+                    Text(g.nearest.poi.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: listTitleStyle(context)),
+                  ]),
+                  actions: [if (g.nearest.distanceText case final d?) Text(d, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.link))],
                 ),
             ]),
           ),

@@ -4,8 +4,8 @@ import '../core/eat_logic.dart';
 import '../core/models.dart';
 import '../core/shop_logic.dart';
 import '../core/theme.dart';
-import 'controls.dart';
 import 'cover.dart';
+import 'grouped_list.dart';
 import 'tap.dart';
 
 /// Open or shut right now, and how far to walk: the line under a shop's name. Nothing at all when neither is known.
@@ -116,22 +116,11 @@ class ProductRow extends StatelessWidget {
 /// A run of rows in one card, each set off by a hairline.
 class DividedCard extends StatelessWidget {
   final List<Widget> rows;
-  const DividedCard({super.key, required this.rows});
+  final double indent;
+  const DividedCard({super.key, required this.rows, this.indent = 16});
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    return Container(
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: softShadow(context.isDark)),
-      clipBehavior: Clip.antiAlias,
-      child: Column(children: [
-        for (var i = 0; i < rows.length; i++) ...[
-          if (i > 0) Divider(height: 0.5, thickness: 0.5, indent: 16, color: c.line),
-          rows[i],
-        ],
-      ]),
-    );
-  }
+  Widget build(BuildContext context) => GroupedList(rows: rows, indent: indent);
 }
 
 /// One shop in the list: its small picture (or the shop square), name, what it sells, whether it is open, how far it is, and the way in.
@@ -143,7 +132,6 @@ class ShopCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ui;
     void open() => context.push('/shop/${shop.slug}');
     final count = productCount(shop);
     final range = shopPriceRange(shop);
@@ -153,37 +141,14 @@ class ShopCard extends StatelessWidget {
       ?range,
     ].join(' · ');
     final picture = shop.heroImage ?? (shop.images.isNotEmpty ? shop.images.first : null);
-    final heading = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(shop.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, height: 22 / 17, color: c.text)),
-      if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
-    ]);
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(20), boxShadow: softShadow(context.isDark)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Tap(
-              onTap: open,
-              scaleTo: 1.02,
-              label: shop.name,
-              child: Row(children: [RowPicture(image: picture, color: featureGradient['shops']![0], icon: Icons.storefront_rounded), const SizedBox(width: 14), Expanded(child: heading)]),
-            ),
-            if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 6), child: OpenStatus(state: state, walk: walk)),
-            const SizedBox(height: 12),
-            Row(children: [
-              KButton('See products', small: true, variant: ButtonVariant.soft, onPressed: open),
-              const Spacer(),
-              Tap(
-                onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'),
-                label: 'Show ${shop.name} on the map',
-                child: Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.place_outlined, color: c.link, size: 19)),
-              ),
-            ]),
-          ]),
-        ),
-      ]),
+    return ListLine(
+      onTap: open,
+      label: shop.name,
+      leading: RowPicture(image: picture, color: featureGradient['shops']![0], icon: Icons.storefront_rounded),
+      title: shop.name,
+      sub: sub,
+      lines: [if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 4), child: OpenStatus(state: state, walk: walk))],
+      actions: [ListAction(icon: Icons.place_outlined, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
     );
   }
 }
