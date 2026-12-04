@@ -12,6 +12,7 @@ Controller: **[CONFIRM: legal entity, ICO registration number, data protection c
 | System | Where it runs | Personal data held |
 |---|---|---|
 | **Park API and database** (`apps/api`, Postgres `kynren-park-postgres`) | Self-hosted server in the office, UK | Guest accounts: email, name, password hash, language, accessibility preferences (may reveal health information, which is special-category data: **[CONFIRM] basis and wording of the consent**), app preferences, last known location, notification tokens, bookings, itineraries, favourites, notifications, links to Smeetz orders |
+| **Gift Ticket** (same database, `TicketGift`) | same | The email address a guest gifts a ticket to (who may have no account), who sent it, and when it was collected or taken back |
 | **Smeetz order mirror** (same database) | same | For **every ticket buyer**, not only app users: email, name, company, phone, address (`SmeetzBuyer`); order lines with ticket attendee names and QR payloads (`SmeetzOrderLine`) |
 | **Admin console** (`apps/admin`) | same server | Staff accounts |
 | **Group-booking app** (`Kynren Group Booking`, container `kynren-groups`, SQLite under `/var/lib/kynren`) | same server | Companies and their contacts (names, emails, phones, billing addresses), bookings, payments and instalments, chat and email history, attachments, an activity log including IP addresses |
@@ -42,6 +43,7 @@ Controller: **[CONFIRM: legal entity, ICO registration number, data protection c
 | Account deleted by the guest | Anonymised straight away: name, email, password hash, preferences, location, notification tokens, order links | `DELETE /me`. Booking and order rows stay, with no identity |
 
 **Not defined, and needs a decision:**
+- **Gift Ticket rows** are deleted when the sending or receiving account is deleted; there is no age limit yet. Removing rows some months after the ticket's night would be enough.
 - **`SmeetzBuyer` and the order mirror** are kept indefinitely, include people who never installed the app, and are **not touched when an app account is deleted**. Deleting the rows is not enough on its own, because the next sync reads the order again and recreates them, so erasure needs a suppression list. A retention rule (for example only buyers with an order in the last N years, or a visit still to come) would also shrink the exposure.
 - Notifications and anonymised bookings and orders: **[CONFIRM] period**, matching the accounting retention in the privacy policy.
 - Group-booking customer records after the season.

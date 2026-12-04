@@ -3,16 +3,17 @@
 **Effective date:** [CONFIRM — e.g. 1 July 2026]
 **Last updated:** [CONFIRM]
 
-> ⚠️ **Before publishing:** confirm the bracketed items — legal entity name, registered address,
-> ICO registration number, and the contact email — with whoever owns data protection for Kynren,
+> ⚠️ **Before publishing:** confirm the bracketed items — ICO registration number, dates and the
+> others marked below — with whoever owns data protection for Kynren (company name, registered office,
+> company number and contact email are copied from the policy published on kynren.com),
 > and host this page at **https://kynren.com/privacy** (the URL declared to the App Store and Play
 > Store). This is a solid, accurate starting draft based on what the app actually collects; have it
 > reviewed by someone qualified before you rely on it.
 
 This policy explains how the **Kynren – The Storied Lands** mobile app ("the app", "we", "us")
-handles your information. The app is provided by **[Eleven Arches Limited, trading as Kynren]**
-("the controller"), registered in England & Wales at **[registered address]**, ICO registration
-**[number]**.
+handles your information. The app is provided by **11Arches Trading Ltd** ("the controller"),
+company number 09404279, registered office Flatts Farm, Bishop Auckland, County Durham, DL14 7SF,
+ICO registration **[number]**.
 
 We built the app to be **offline-first** and to collect as little as possible. You can plan a day,
 view the map and browse show times **without an account** and **without sharing your location**.
@@ -28,12 +29,20 @@ view the map and browse show times **without an account** and **without sharing 
 | **In-park presence (your coordinates sent to us)** | Only when signed in **and** location is granted | Let park staff see approximate live footfall for safety and crowd management | Consent (you can decline location) |
 | **Push notification token** | If you allow notifications | Send show reminders and important park alerts | Consent |
 | **Bookings & tickets** (ticket type, visit date, party size, QR token) | When you hold or add a ticket, or link a ticket order to your email address | Provide and validate your digital ticket | Performance of a contract |
+| **The email address you gift a ticket to** | When you use Gift Ticket | So that person can collect the ticket; we email them to tell them, naming you | Performance of a contract (your request); legitimate interests for the recipient |
 | **Locale & accessibility preferences** | When you set them | Show the right language and accessibility information | Legitimate interests |
 | **Aggregated usage** (e.g. which attractions are popular) | While using the app | Improve the app and plan operations — not used to identify you | Legitimate interests |
 
 **Stored only on your device (never sent to us):** your favourites, your "seen" list, cached map,
 schedule and ticket data for offline use. This lives in the app's local storage and is removed when
 you delete the app.
+
+### If someone gifts you a ticket
+
+The person who booked can give one of their tickets to your email address. We store that address and
+email you once to tell you, with the name on their account. The ticket appears in your app only after
+you confirm the address with a code we send you. If you were not expecting it, you can ignore the
+email, or ask us to delete your address using the contact details below.
 
 ## 2. What we do **not** do
 
@@ -71,6 +80,9 @@ International Data Transfer Addendum, from Google's current terms]**.
   required to keep transaction records **[CONFIRM: period]**, after which it is deleted or anonymised.
   Deleting your account in the app removes your name, email, preferences, notification tokens and the
   links to your ticket orders straight away, and keeps only anonymous booking records.
+- **Gift Ticket:** the email address a ticket was gifted to, and the record of the gift (including one
+  taken back), are kept until the account that sent it or the account that received it is deleted, or
+  until you ask us to remove them.
 - **Location/presence:** the last position the app sent us is cleared automatically, by a job that runs
   every 15 minutes, once it is more than 6 hours old, so it does not outlast your visit. It is only used to
   show staff roughly how many guests are in the park. Apart from that, your location stays on your phone.
@@ -83,7 +95,7 @@ International Data Transfer Addendum, from Google's current terms]**.
 Under UK GDPR you have the right to access, correct, delete, restrict or object to our use of your
 personal data, to data portability, and to withdraw consent at any time (for example by turning off
 location or notification permissions in your device settings). To exercise any right, contact us at
-**[privacy@kynren.com]**. You also have the right to complain to the UK **Information Commissioner's
+**privacy@kynren.com**. You also have the right to complain to the UK **Information Commissioner's
 Office** (ico.org.uk).
 
 ## 7. Children
@@ -98,6 +110,6 @@ notify you in the app.
 
 ## 9. Contact
 
-**[Eleven Arches Limited, trading as Kynren]**
-[registered address]
-Email: **[privacy@kynren.com]**
+**11Arches Trading Ltd**
+Flatts Farm, Bishop Auckland, County Durham, DL14 7SF
+Email: **privacy@kynren.com**
