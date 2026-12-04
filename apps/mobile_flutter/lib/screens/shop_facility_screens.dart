@@ -66,21 +66,6 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
     super.dispose();
   }
 
-  Widget _stat(BuildContext context, String value, String label) {
-    final c = context.ui;
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-        decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), boxShadow: softShadow(context.isDark)),
-        child: Column(children: [
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w800, color: c.text)),
-          const SizedBox(height: 2),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.sub)),
-        ]),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.ui;
@@ -117,32 +102,21 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
       children: [
         SheetTitle(shop.name),
         _desc(context, shop.description),
-        if ((shop.category ?? '').isNotEmpty || shop.insidePoiId != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              if (inSection(bundle, shop.insidePoiId) != null) TagChip(icon: '📍', label: inSection(bundle, shop.insidePoiId)!),
-              if ((shop.category ?? '').isNotEmpty) TagChip(icon: '🛍️', label: shop.category!),
-            ]),
-          ),
         if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 12), child: OpenStatus(state: state, walk: walk)),
-        if (priced.isNotEmpty || range != null || walk != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 16),
-            child: Row(children: [
-              if (priced.isNotEmpty) _stat(context, '${priced.length}', priced.length == 1 ? 'product' : 'products'),
-              if (range != null) ...[if (priced.isNotEmpty) const SizedBox(width: 10), _stat(context, range, 'prices')],
-              if (walk != null) ...[const SizedBox(width: 10), _stat(context, '$walk min', 'walk')],
-            ]),
-          ),
         Padding(
-          padding: const EdgeInsets.only(top: 16),
-          child: Row(children: [
-            ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
-            if (priced.isNotEmpty) ...[
-              const SizedBox(width: 10),
-              ActionPill(icon: Icons.ios_share_rounded, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
-            ],
+          padding: const EdgeInsets.only(top: 18),
+          child: ActionBar(actions: [
+            PlaceAction(icon: Icons.navigation_rounded, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
+            if (priced.isNotEmpty) PlaceAction(icon: Icons.ios_share_rounded, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: FactCard(facts: [
+            if (inSection(bundle, shop.insidePoiId) != null) (icon: Icons.place_outlined, value: inSection(bundle, shop.insidePoiId)!, caption: 'Where'),
+            if ((shop.category ?? '').isNotEmpty) (icon: Icons.storefront_rounded, value: shop.category!, caption: 'Shop'),
+            if (priced.isNotEmpty) (icon: Icons.card_giftcard_rounded, value: '${priced.length}', caption: priced.length == 1 ? 'Product' : 'Products'),
+            if (range != null) (icon: Icons.receipt_long_rounded, value: range, caption: 'Prices'),
           ]),
         ),
         _hours(context, shop.openingHours),
@@ -253,16 +227,15 @@ class FacilityScreen extends StatelessWidget {
     if (poi == null) return NotFound('Place not found.', loading: bundle == null);
     final images = poi.images.isNotEmpty ? poi.images : (poi.heroImage != null ? [poi.heroImage!] : <String>[]);
     final label = facilityLabel(poi.type);
-    final emoji = (poi.icon ?? '').isNotEmpty ? poi.icon! : facilityEmoji(poi.type);
     return DetailPage(
       images: images,
       colors: const [Tokens.bandFrom, Tokens.bandTo],
       title: poi.name,
       children: [
-        SheetTitle(poi.name),
+        // the kind of place, unless that is already its name
+        SheetTitle(poi.name, subtitle: label == poi.name ? null : label),
         _desc(context, poi.description),
-        Padding(padding: const EdgeInsets.only(top: 14), child: Wrap(children: [TagChip(icon: emoji, label: label)])),
-        Padding(padding: const EdgeInsets.only(top: 18), child: Row(children: [ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${poi.id}'))])),
+        Padding(padding: const EdgeInsets.only(top: 18), child: ActionBar(actions: [PlaceAction(icon: Icons.navigation_rounded, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${poi.id}'))])),
         _hours(context, poi.openingHours),
         InsideList(bundle: bundle!, section: poi),
       ],

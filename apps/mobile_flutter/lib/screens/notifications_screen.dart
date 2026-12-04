@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/api.dart';
 import '../core/auth.dart';
+import '../core/format.dart';
 import '../core/models.dart';
 import '../core/notifications.dart';
 import '../core/sync.dart';
@@ -36,8 +36,6 @@ IconData _typeIcon(String type) => switch (type) {
       'order' => Icons.restaurant_rounded,
       _ => Icons.notifications_rounded,
     };
-
-String _when(String iso) => DateFormat('dd/MM/yyyy, HH:mm:ss').format(DateTime.parse(iso).toLocal());
 
 /// A single feed merging park-wide announcements (public, from the offline bundle) with this guest's own
 /// delay / order / reminder history (personal, sign-in required), sorted together by when each happened.
@@ -122,17 +120,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       for (final n in _personal) _Item.personal('n:${n.id}', DateTime.parse(n.createdAt), n),
     ]..sort((x, y) => y.at.compareTo(x.at));
 
-    Widget head(IconData icon, String title, {bool live = false}) => Row(children: [
-          Container(width: 34, height: 34, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(icon, color: c.link, size: 18)),
-          const SizedBox(width: 10),
-          Expanded(child: Text(title, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: c.text))),
-          if (live)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(999)),
-              child: const Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.6)),
+    // one message: its symbol, what it is about and when, then what it says
+    Widget entry({required IconData icon, required String title, required DateTime at, required String body, bool live = false, Widget? footer}) => Padding(
+          padding: const EdgeInsets.fromLTRB(12, 13, 14, 13),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ListSymbol(icon: icon, color: live ? c.accent : null),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Expanded(child: Text(title, style: listTitleStyle(context))),
+                  const SizedBox(width: 8),
+                  if (live) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(999)),
+                      child: const Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.6)),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Text(fmtTimeUK(at), style: TextStyle(fontSize: 12, height: 20 / 12, fontWeight: FontWeight.w600, color: c.sub)),
+                ]),
+                if (body.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 3), child: Text(body, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+                ?footer,
+              ]),
             ),
-        ]);
+          ]),
+        );
+
+    Widget listen(String id, String text) {
+      final speaking = _speakingId == id;
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Tap(
+          onTap: () => _toggleSpeak(id, text),
+          label: speaking ? 'Stop reading aloud' : 'Listen to this announcement',
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
+            decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(speaking ? Icons.stop_rounded : Icons.volume_up_rounded, size: 16, color: speaking ? Colors.white : c.link),
+              const SizedBox(width: 6),
+              Text(speaking ? 'Stop' : 'Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: speaking ? Colors.white : c.link)),
+            ]),
+          ),
+        ),
+      );
+    }
+
+    Widget row(_Item item) {
+      final mine = item.personal;
+      if (mine != null) {
+        final content = entry(icon: _typeIcon(mine.type), title: mine.title, at: item.at, body: mine.body);
+        return mine.deepLink == null ? content : Tap(onTap: () => context.push(mine.deepLink!), scaleTo: 0.985, child: content);
+      }
+      final a = item.announcement!;
+      final title = a['title'] as String, body = a['body'] as String? ?? '';
+      return entry(icon: Icons.notifications_rounded, title: title, at: item.at, body: body, live: _isLive(a, now), footer: listen(a['id'] as String, '$title. $body'));
+    }
+
+    final today = ukTodayStr();
 
     return KScreen(
       title: 'Notifications',
@@ -141,48 +188,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       onRefresh: _load,
       children: [
         if (items.isEmpty) Text('No notifications yet. Park announcements and your show reminders will appear here.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
-        if (items.isNotEmpty)
-          GroupedList(indent: 16, rows: [
-          for (final item in items)
-            if (item.personal != null)
-              Tap(
-                onTap: item.personal!.deepLink != null ? () => context.push(item.personal!.deepLink!) : null,
-                scaleTo: 0.985,
-                child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  head(_typeIcon(item.personal!.type), item.personal!.title),
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when(item.personal!.createdAt), style: TextStyle(fontSize: 12, color: c.sub))),
-                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(item.personal!.body, style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
-                ])),
-              )
-            else
-              () {
-                final a = item.announcement!;
-                final id = a['id'] as String;
-                final speaking = _speakingId == id;
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    head(Icons.notifications_rounded, a['title'] as String, live: _isLive(a, now)),
-                    Padding(padding: const EdgeInsets.only(top: 8), child: Text(_when((a['sentAt'] ?? a['createdAt']) as String), style: TextStyle(fontSize: 12, color: c.sub))),
-                    Padding(padding: const EdgeInsets.only(top: 6), child: Text(a['body'] as String? ?? '', style: TextStyle(height: 21 / 14.5, fontSize: 14.5, color: c.text))),
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: Tap(
-                          onTap: () => _toggleSpeak(id, '${a['title']}. ${a['body']}'),
-                          label: speaking ? 'Stop reading aloud' : 'Listen to this announcement',
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
-                            decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
-                            child: Text(speaking ? '■ Stop' : '🔊 Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: speaking ? Colors.white : c.link)),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ]),
-                );
-              }(),
+        // newest day first, each under its date
+        for (final section in byDay(items, (i) => i.at))
+          Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+              child: Semantics(header: true, child: Text(sentHeading(section.day, today), style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.text))),
+            ),
+            GroupedList(indent: symbolIndent, rows: [for (final item in section.items) row(item)]),
           ]),
       ],
     );

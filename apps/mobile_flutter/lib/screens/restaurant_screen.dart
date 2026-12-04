@@ -155,15 +155,6 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
         SheetTitle(restaurant.name),
         if ((restaurant.description ?? '').isNotEmpty)
           Padding(padding: const EdgeInsets.only(top: 16), child: Text(restaurant.description!, style: TextStyle(color: c.sub, fontSize: 14.5, height: 21 / 14.5))),
-        if (restaurant.insidePoiId != null || (restaurant.cuisine ?? '').isNotEmpty || range != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 14),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              if (inSection(bundle, restaurant.insidePoiId) != null) TagChip(icon: '📍', label: inSection(bundle, restaurant.insidePoiId)!),
-              if ((restaurant.cuisine ?? '').isNotEmpty) TagChip(icon: '🍴', label: restaurant.cuisine!),
-              if (range != null) TagChip(icon: '£', label: range),
-            ]),
-          ),
         if (state != null || walk != null)
           Padding(
             padding: const EdgeInsets.only(top: 14),
@@ -176,47 +167,41 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
               if (walk != null) Text('${state != null ? ' · ' : ''}$walk min walk', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.sub)),
             ]),
           ),
-        // ActionPill fills its share of a row, so the four actions sit two to a row
         Padding(
           padding: const EdgeInsets.only(top: 18),
-          child: Row(children: [
-            ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${restaurant.id}')),
-            const SizedBox(width: 10),
-            ActionPill(icon: Icons.restaurant_menu_rounded, label: 'Menu', onTap: () {
-              final ctx = _menuKey.currentContext;
-              if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
-            }),
-          ]),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(top: 10),
-          child: Row(children: [
-            ActionPill(
-              icon: favs.ids.contains(restaurant.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              label: favs.ids.contains(restaurant.id) ? 'Saved' : 'Save',
-              onTap: () => favs.toggle(restaurant.id),
-            ),
-            const SizedBox(width: 10),
-            if (restaurant.menuItems.isNotEmpty) ActionPill(icon: Icons.ios_share_rounded, label: 'Share menu', onTap: () => _shareMenu(restaurant)) else const Expanded(child: SizedBox()),
-          ]),
-        ),
-        // Rated on the day of a visit: a ticket for today, or being in the park.
-        if (isVisitDay(tickets: [...context.watch<TicketsState>().booking, ...context.watch<TicketsState>().park], here: context.watch<LocationState>().gps, today: ukTodayStr()))
-          Builder(builder: (context) {
-            final rated = context.watch<RatingsState>().isDone('restaurant', restaurant.id);
-            return Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Row(children: [
-                ActionPill(
+          child: Builder(builder: (context) {
+            final saved = favs.ids.contains(restaurant.id);
+            // Rated on the day of a visit: a ticket for today, or being in the park.
+            final tickets = context.watch<TicketsState>();
+            final canRate = isVisitDay(tickets: [...tickets.booking, ...tickets.park], here: context.watch<LocationState>().gps, today: ukTodayStr());
+            final rated = canRate && context.watch<RatingsState>().isDone('restaurant', restaurant.id);
+            return ActionBar(actions: [
+              PlaceAction(icon: Icons.navigation_rounded, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
+              PlaceAction(icon: Icons.restaurant_menu_rounded, label: 'Menu', onTap: () {
+                final ctx = _menuKey.currentContext;
+                if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
+              }),
+              PlaceAction(icon: saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: saved ? 'Saved' : 'Save', on: saved, onTap: () => favs.toggle(restaurant.id)),
+              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: Icons.ios_share_rounded, label: 'Share', spoken: 'Share menu', onTap: () => _shareMenu(restaurant)),
+              if (canRate)
+                PlaceAction(
                   icon: rated ? Icons.star_rounded : Icons.star_border_rounded,
-                  label: rated ? 'Rated, thank you' : 'Rate it',
+                  label: rated ? 'Rated' : 'Rate it',
+                  on: rated,
                   onTap: rated ? () {} : () => showRatingSheet(context, kind: 'restaurant', targetId: restaurant.id, title: 'How was ${restaurant.name}?'),
                 ),
-                const SizedBox(width: 10),
-                const Expanded(child: SizedBox()),
-              ]),
-            );
+            ]);
           }),
+        ),
+        if (restaurant.insidePoiId != null || (restaurant.cuisine ?? '').isNotEmpty || range != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: FactCard(facts: [
+              if (inSection(bundle, restaurant.insidePoiId) != null) (icon: Icons.place_outlined, value: inSection(bundle, restaurant.insidePoiId)!, caption: 'Where'),
+              if ((restaurant.cuisine ?? '').isNotEmpty) (icon: Icons.restaurant_rounded, value: restaurant.cuisine!, caption: 'Food'),
+              if (range != null) (icon: Icons.receipt_long_rounded, value: range, caption: 'Prices'),
+            ]),
+          ),
         if ((restaurant.openingHours ?? '').isNotEmpty) ...[
           const SectionLabel('Schedules'),
           Align(

@@ -16,6 +16,8 @@ import '../ui/rating_sheet.dart';
 import '../ui/show_widgets.dart' show crowdNote, crowdColor;
 import '../ui/detail_kit.dart';
 import '../ui/tap.dart';
+import '../ui/controls.dart';
+import '../ui/grouped_list.dart';
 
 class AttractionScreen extends StatefulWidget {
   final String slug;
@@ -59,12 +61,18 @@ class _AttractionScreenState extends State<AttractionScreen> {
     final rated = ratings.isDone('attraction', attraction.id);
     final sensory = sensoryTag(attraction.sensoryLevel);
 
-    final access = <(String, String)>[
-      if (attraction.wheelchairAccessible) ('♿', 'Step-free access'),
-      if (attraction.hasAudioDescription) ('🔊', 'Audio described'),
-      if (attraction.hasCaptioning) ('💬', 'Captioned performances'),
-      if (attraction.hasBSL) ('🤟', 'BSL interpreted'),
+    final access = <Feature>[
+      if (attraction.wheelchairAccessible) (icon: Icons.accessible_rounded, label: 'Step-free access'),
+      if (attraction.hasAudioDescription) (icon: Icons.volume_up_rounded, label: 'Audio described'),
+      if (attraction.hasCaptioning) (icon: Icons.closed_caption_rounded, label: 'Captioned performances'),
+      if (attraction.hasBSL) (icon: Icons.hearing_rounded, label: 'BSL interpreted'),
     ];
+    final features = <Feature>[
+      ...access,
+      if (sensory != null) (icon: Icons.volume_down_rounded, label: sensory.$2),
+      if (attraction.covered) (icon: Icons.deck_rounded, label: 'Under cover'),
+    ];
+    final kind = attraction.category.replaceAll('_', ' ').toLowerCase();
 
     Future<void> markSeen() async {
       if (user == null) {
@@ -95,43 +103,36 @@ class _AttractionScreenState extends State<AttractionScreen> {
             ),
           ),
         Padding(
-          padding: const EdgeInsets.only(top: 14),
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            TagChip(icon: '🎭', label: attraction.category.replaceAll('_', ' ').toLowerCase()),
-            TagChip(icon: '⏱️', label: '${attraction.durationMins} min'),
-            for (final a in access) TagChip(icon: a.$1, label: a.$2),
-            if (sensory != null) TagChip(icon: sensory.$1, label: sensory.$2),
-            if (attraction.covered) const TagChip(icon: '☂️', label: 'Under cover'),
+          padding: const EdgeInsets.only(top: 18),
+          child: ActionBar(actions: [
+            PlaceAction(icon: Icons.navigation_rounded, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${attraction.id}')),
+            PlaceAction(
+              icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              label: favorite ? 'Favourited' : 'Favourite',
+              on: favorite,
+              onTap: () => user == null ? context.push('/auth') : favs.toggle(attraction.id),
+            ),
+            PlaceAction(icon: Icons.check_rounded, label: _seen ? 'Seen it' : 'I did it', on: _seen, onTap: markSeen),
+            if (attraction.category == 'EVENING_SHOW') PlaceAction(icon: Icons.nights_stay_outlined, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
+            if (canRate)
+              PlaceAction(
+                icon: rated ? Icons.star_rounded : Icons.star_border_rounded,
+                label: rated ? 'Rated' : 'Rate it',
+                on: rated,
+                onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: 'How was ${attraction.name}?'),
+              ),
           ]),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 18),
-          child: Row(children: [
-            ActionPill(icon: Icons.map_outlined, label: 'Go to', onTap: () => context.go('/map?focus=${attraction.id}')),
-            const SizedBox(width: 10),
-            ActionPill(
-              icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-              label: favorite ? 'Favourited' : 'Favourites',
-              onTap: () => user == null ? context.push('/auth') : favs.toggle(attraction.id),
-            ),
-            const SizedBox(width: 10),
-            ActionPill(icon: Icons.check_rounded, label: _seen ? 'Seen it' : 'I did it', onTap: markSeen),
-          ]),
-        ),
-        if (attraction.category == 'EVENING_SHOW' || canRate)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(children: [
-              if (attraction.category == 'EVENING_SHOW') ActionPill(icon: Icons.nights_stay_outlined, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
-              if (attraction.category == 'EVENING_SHOW' && canRate) const SizedBox(width: 10),
-              if (canRate)
-                ActionPill(
-                  icon: rated ? Icons.star_rounded : Icons.star_border_rounded,
-                  label: rated ? 'Rated, thank you' : 'Rate it',
-                  onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: 'How was ${attraction.name}?'),
-                ),
-            ]),
+          padding: const EdgeInsets.only(top: 12),
+          child: FactCard(
+            facts: [
+              (icon: attraction.category == 'EVENING_SHOW' ? Icons.nights_stay_outlined : Icons.explore_outlined, value: kind.isEmpty ? 'Show' : '${kind[0].toUpperCase()}${kind.substring(1)}', caption: 'Type'),
+              (icon: Icons.schedule_rounded, value: '${attraction.durationMins} min', caption: 'Duration'),
+            ],
+            features: features,
           ),
+        ),
         const SectionLabel('Schedules'),
         Transform.translate(offset: const Offset(0, -4), child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(sessions.isEmpty ? dateLong : '$dateLong  ·  tap a time to add it to your calendar', style: TextStyle(color: c.sub, fontSize: 12.5)))),
         if (sessions.isEmpty)
@@ -165,34 +166,50 @@ class _AttractionScreenState extends State<AttractionScreen> {
                 ),
               ),
           ]),
-        Container(
-          margin: const EdgeInsets.only(top: 24),
-          decoration: BoxDecoration(border: Border(top: BorderSide(color: c.line))),
-          child: Tap(
-            onTap: () => setState(() => _showAccess = !_showAccess),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 18),
-              child: Row(children: [
-                Expanded(child: Text('Accessibility & Other Information', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700, color: c.link))),
-                Icon(_showAccess ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: c.link),
-              ]),
-            ),
-          ),
-        ),
-        if (_showAccess)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              if (access.isNotEmpty)
-                for (final a in access) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text('${a.$1}  ${a.$2}', style: TextStyle(fontSize: 14.5, color: c.text)))
-              else
-                const Muted('No specific accessibility features listed.'),
-              if (attraction.sensoryNotes != null)
-                Padding(padding: const EdgeInsets.only(top: 4), child: Text('Sensory: ${attraction.sensoryNotes}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
-              if (attraction.loudMoments != null)
-                Padding(padding: const EdgeInsets.only(top: 4), child: Text('🔊 Loud moments: ${attraction.loudMoments}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+        Padding(
+          padding: const EdgeInsets.only(top: 24),
+          child: KCard(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Tap(
+                onTap: () => setState(() => _showAccess = !_showAccess),
+                scaleTo: 0.99,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  child: Row(children: [
+                    const ListSymbol(icon: Icons.info_outline_rounded),
+                    const SizedBox(width: 14),
+                    Expanded(child: Text('Accessibility & Other Information', style: listTitleStyle(context))),
+                    Icon(_showAccess ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, color: c.placeholder),
+                  ]),
+                ),
+              ),
+              if (_showAccess) ...[
+                Divider(height: 1, thickness: 1, color: c.line.withValues(alpha: 0.7)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (access.isNotEmpty)
+                      for (final a in access)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          child: Row(children: [
+                            Icon(a.icon, size: 18, color: Tokens.ok),
+                            const SizedBox(width: 10),
+                            Expanded(child: Text(a.label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text))),
+                          ]),
+                        )
+                    else
+                      const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Muted('No specific accessibility features listed.')),
+                    if (attraction.sensoryNotes != null)
+                      Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sensory: ${attraction.sensoryNotes}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+                    if (attraction.loudMoments != null)
+                      Padding(padding: const EdgeInsets.only(top: 6), child: Text('Loud moments: ${attraction.loudMoments}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+                  ]),
+                ),
+              ],
             ]),
           ),
+        ),
       ],
     );
   }

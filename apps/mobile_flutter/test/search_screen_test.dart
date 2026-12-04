@@ -48,11 +48,30 @@ void main() {
 
     final box = find.byType(TextField).first;
 
+    // The box is there from the start, with the recent searches under it.
+    expect(find.text('Recent searches'), findsOneWidget);
+    expect(find.text('Nothing yet'), findsOneWidget);
+
     // A real name finds the place, with the typed part picked out, and says how many there are.
     await tester.enterText(box, 'vikings');
     await _settle(tester);
     expect(find.textContaining('result'), findsWidgets);
     expect(find.textContaining('Land of the', findRichText: true), findsWidgets);
+
+    // Clearing the box keeps the search among the recent ones; tapping it searches again.
+    await tester.tap(find.bySemanticsLabel('Clear search'));
+    await _settle(tester);
+    expect(find.text('vikings'), findsOneWidget);
+    expect(find.text('Nothing yet'), findsNothing);
+    final boxTop = tester.getTopLeft(box).dy;
+    await tester.drag(find.text('Recent searches'), const Offset(0, -500));
+    await _settle(tester);
+    expect(tester.getTopLeft(box).dy, boxTop, reason: 'the box stays put while the page scrolls');
+    await tester.ensureVisible(find.text('vikings', skipOffstage: false));
+    await _settle(tester);
+    await tester.tap(find.text('vikings'));
+    await _settle(tester);
+    expect(find.textContaining('result'), findsWidgets);
 
     // A word for a screen offers that screen.
     await tester.enterText(box, 'bus');

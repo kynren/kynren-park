@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
+import 'controls.dart';
 import 'flat_art.dart';
 import 'header_art.dart';
 import 'kimage.dart';
@@ -224,46 +225,135 @@ class SheetTitle extends StatelessWidget {
   }
 }
 
-class TagChip extends StatelessWidget {
-  final String icon, label;
-  const TagChip({super.key, required this.icon, required this.label});
+/// One thing to know about a place: a symbol, the answer, and what it is the answer to.
+typedef Fact = ({IconData icon, String value, String caption});
+
+/// One thing a place offers ("Step-free access").
+typedef Feature = ({IconData icon, String label});
+
+/// What a guest needs to know about a place, in one quiet panel: the facts side by side (three to a row), and under them
+/// what it offers, two to a row.
+class FactCard extends StatelessWidget {
+  final List<Fact> facts;
+  final List<Feature> features;
+  const FactCard({super.key, this.facts = const [], this.features = const []});
+
   @override
   Widget build(BuildContext context) {
+    if (facts.isEmpty && features.isEmpty) return const SizedBox.shrink();
     final c = context.ui;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 13),
-      decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(999)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Text(icon, style: const TextStyle(fontSize: 13)),
-        const SizedBox(width: 6),
-        Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.sub)),
+    final line = c.line.withValues(alpha: 0.8);
+
+    Widget fact(Fact f) => Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 13),
+            child: Column(children: [
+              Icon(f.icon, size: 20, color: c.link),
+              const SizedBox(height: 7),
+              // shrinks rather than being cut off: a price range is long
+              FittedBox(fit: BoxFit.scaleDown, child: Text(f.value, maxLines: 1, style: TextStyle(fontFamily: Tokens.display, fontSize: 14.5, fontWeight: FontWeight.w800, color: c.text))),
+              const SizedBox(height: 1),
+              Text(f.caption, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: c.sub)),
+            ]),
+          ),
+        );
+
+    return KCard(
+      child: Column(children: [
+        for (var start = 0; start < facts.length; start += 3) ...[
+          if (start > 0) Divider(height: 1, thickness: 1, color: line),
+          IntrinsicHeight(
+            child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              for (var i = start; i < start + 3 && i < facts.length; i++) ...[
+                if (i > start) VerticalDivider(width: 1, thickness: 1, indent: 12, endIndent: 12, color: line),
+                fact(facts[i]),
+              ],
+            ]),
+          ),
+        ],
+        if (features.isNotEmpty) ...[
+          if (facts.isNotEmpty) Divider(height: 1, thickness: 1, color: line),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+            child: LayoutBuilder(builder: (context, box) {
+              // one to a row on a narrow phone or with large text, otherwise two
+              final two = box.maxWidth >= 280 && MediaQuery.textScalerOf(context).scale(13) <= 15;
+              return Wrap(children: [
+                for (final f in features)
+                  SizedBox(
+                    width: two ? (box.maxWidth / 2).floorToDouble() : box.maxWidth,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(children: [
+                        Icon(f.icon, size: 18, color: Tokens.ok),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(f.label, style: TextStyle(fontSize: 13, height: 17 / 13, fontWeight: FontWeight.w600, color: c.text))),
+                      ]),
+                    ),
+                  ),
+              ]);
+            }),
+          ),
+        ],
       ]),
     );
   }
 }
 
-class ActionPill extends StatelessWidget {
+/// Something a guest can do with a place. [primary] is the main thing (the way there); [on] shows it is already done
+/// (saved, rated). [spoken] is read out instead of the short label, where that says too little.
+class PlaceAction {
   final IconData icon;
   final String label;
+  final String? spoken;
+  final bool primary, on;
   final VoidCallback onTap;
-  const ActionPill({super.key, required this.icon, required this.label, required this.onTap});
+  const PlaceAction({required this.icon, required this.label, required this.onTap, this.spoken, this.primary = false, this.on = false});
+}
+
+/// The things to do with a place, side by side in one panel: round buttons with their names beneath. A single action is
+/// one wide button.
+class ActionBar extends StatelessWidget {
+  final List<PlaceAction> actions;
+  const ActionBar({super.key, required this.actions});
+
   @override
   Widget build(BuildContext context) {
+    if (actions.isEmpty) return const SizedBox.shrink();
     final c = context.ui;
-    return Expanded(
-      child: Tap(
-        onTap: onTap,
-        label: label,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-          decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(20)),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 22, color: c.link),
-            const SizedBox(height: 6),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: c.link)),
-          ]),
-        ),
-      ),
+    if (actions.length == 1) {
+      final a = actions.first;
+      return KButton(a.label, full: true, icon: a.icon, onPressed: a.onTap);
+    }
+    return KCard(
+      padding: const EdgeInsets.fromLTRB(4, 14, 4, 12),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (final a in actions)
+          Expanded(
+            child: Tap(
+              onTap: a.onTap,
+              scaleTo: 0.92,
+              label: a.spoken ?? a.label,
+              child: Column(children: [
+                Container(
+                  width: 50,
+                  height: 50,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: a.primary ? Tokens.accent : a.on ? c.accent.withValues(alpha: 0.13) : c.tint,
+                    boxShadow: a.primary ? [BoxShadow(color: Tokens.accent.withValues(alpha: 0.32), blurRadius: 10, offset: const Offset(0, 4))] : null,
+                  ),
+                  child: Icon(a.icon, size: 23, color: a.primary ? Colors.white : a.on ? c.accent : c.link),
+                ),
+                const SizedBox(height: 7),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: Text(a.label, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 15 / 12, fontWeight: FontWeight.w700, color: a.on ? c.accent : c.text)),
+                ),
+              ]),
+            ),
+          ),
+      ]),
     );
   }
 }

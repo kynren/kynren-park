@@ -21,6 +21,26 @@ String shortDay(String ymd) => DateFormat('EEE d MMM').format(_dayOf(ymd));
 String dayHeading(String ymd, String today) =>
     _dayOf(ymd).difference(_dayOf(today)).inDays == 1 ? 'Tomorrow · ${longDay(ymd)}' : longDay(ymd);
 
+/// The day, in the park, on which something really happened ("2026-12-04" for a message sent then).
+String ukDayOf(DateTime instant) => DateFormat('yyyy-MM-dd').format(_londonWallClock(instant.toUtc()));
+
+/// The heading over the messages of [ymd]: "Today", "Yesterday", the day's name, and the year once it is not this one.
+String sentHeading(String ymd, String today) {
+  final ago = _dayOf(today).difference(_dayOf(ymd)).inDays;
+  if (ago == 0) return 'Today';
+  if (ago == 1) return 'Yesterday';
+  return ymd.substring(0, 4) == today.substring(0, 4) ? longDay(ymd) : '${longDay(ymd)} ${ymd.substring(0, 4)}';
+}
+
+/// Things in the order given, cut into the days they happened: each day once, in the order it first appears.
+List<({String day, List<T> items})> byDay<T>(Iterable<T> things, DateTime Function(T) at) {
+  final days = <String, List<T>>{};
+  for (final thing in things) {
+    (days[ukDayOf(at(thing))] ??= []).add(thing);
+  }
+  return [for (final e in days.entries) (day: e.key, items: e.value)];
+}
+
 /// "Now" expressed as UK wall-clock digits wearing a UTC label, comparable with stored times.
 DateTime ukNow() {
   final london = _londonWallClock(DateTime.now().toUtc());

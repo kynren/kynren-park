@@ -113,9 +113,20 @@ class _SearchScreenState extends State<SearchScreen> {
   /// Remember a search the guest acted on: newest first, no repeats, six at most.
   void _remember(String q) {
     final t = q.trim();
-    if (t.isEmpty) return;
+    if (t.length < 2) return;
     setState(() => _recent = [t, ..._recent.where((r) => r.toLowerCase() != t.toLowerCase())].take(6).toList());
     SharedPreferences.getInstance().then((p) => p.setStringList(_recentKey, _recent));
+  }
+
+  void _forget(String q) {
+    setState(() => _recent = _recent.where((r) => r != q).toList());
+    SharedPreferences.getInstance().then((p) => p.setStringList(_recentKey, _recent));
+  }
+
+  /// Empty the box, keeping what was in it among the recent searches.
+  void _clearBox() {
+    _remember(_query);
+    _setQuery('');
   }
 
   void _clearRecent() {
@@ -235,11 +246,18 @@ class _SearchScreenState extends State<SearchScreen> {
 
     return KScreen(
       title: 'Search',
-      subtitle: 'Shows, food, shops and facilities',
       page: 'search',
       back: false,
       padded: false,
-      below: SearchPill(placeholder: 'Find everything here', controller: _controller, onChanged: (t) => setState(() => _query = t), onSubmitted: _remember),
+      pinned: SearchPill(
+        placeholder: 'Shows, food, shops and facilities',
+        controller: _controller,
+        onChanged: (t) => setState(() => _query = t),
+        onSubmitted: _remember,
+        onFilter: _query.isEmpty ? null : _clearBox,
+        filterIcon: Icons.close_rounded,
+        filterLabel: 'Clear search',
+      ),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -249,12 +267,25 @@ class _SearchScreenState extends State<SearchScreen> {
             if (inPark) KChip('Nearest first', active: _nearest, onTap: () => setState(() => _nearest = !_nearest)),
           ]),
         ),
-        if (browsing && _recent.isNotEmpty) ...[
-          Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Recent searches', action: 'Clear', onAction: _clearRecent)),
+        if (browsing) ...[
+          Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Recent searches', action: _recent.isEmpty ? null : 'Clear', onAction: _clearRecent)),
           Padding(
-            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 10),
-            child: Wrap(spacing: 8, runSpacing: 8, children: [
-              for (final r in _recent) KChip(r, onTap: () => _setQuery(r)),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+            child: GroupedList(indent: symbolIndent, rows: [
+              if (_recent.isEmpty)
+                const ListLine(leading: ListSymbol(icon: Icons.schedule_rounded), title: 'Nothing yet', sub: 'What you search for is kept here, on your phone.')
+              else
+                for (final r in _recent)
+                  ListLine(
+                    onTap: () {
+                      _setQuery(r);
+                      _remember(r);
+                    },
+                    chevron: false,
+                    leading: const ListSymbol(icon: Icons.schedule_rounded),
+                    title: r,
+                    actions: [ListAction(icon: Icons.close_rounded, color: c.sub, label: 'Remove $r from recent searches', onTap: () => _forget(r))],
+                  ),
             ]),
           ),
         ],
@@ -379,7 +410,17 @@ class _SearchScreenState extends State<SearchScreen> {
             ]),
           ),
       ],
-      actions: [if (r.focus != null) ListAction(icon: Icons.place_outlined, label: 'Show ${r.title} on the map', onTap: () => context.go('/map?focus=${r.focus}'))],
+      actions: [
+        if (r.focus != null)
+          ListAction(
+            icon: Icons.place_outlined,
+            label: 'Show ${r.title} on the map',
+            onTap: () {
+              _remember(_query);
+              context.go('/map?focus=${r.focus}');
+            },
+          ),
+      ],
     );
   }
 }

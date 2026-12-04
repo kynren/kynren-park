@@ -45,6 +45,8 @@ class KScreen extends StatefulWidget {
   final bool back;
   /// Sits on the page just under the header band (a search pill, usually).
   final Widget? below;
+  /// Stays put under the title bar while the page scrolls beneath it (the Search screen's box).
+  final Widget? pinned;
   const KScreen({
     super.key,
     required this.title,
@@ -58,6 +60,7 @@ class KScreen extends StatefulWidget {
     this.padded = true,
     this.back = true,
     this.below,
+    this.pinned,
   });
 
   @override
@@ -104,6 +107,8 @@ class _KScreenState extends State<KScreen> {
             ),
           if (w.below != null) Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: w.below),
         ],
+        // the banner headers have no room to hold it still, so there it scrolls with the page
+        if (bannerHeaders && w.pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: w.pinned),
         Padding(
           padding: w.padded ? EdgeInsets.fromLTRB(20, bannerHeaders || subtitle.isEmpty ? 20 : 16, 20, w.back ? 40 : navClearance) : EdgeInsets.only(bottom: w.back ? 40 : navClearance),
           child: Column(
@@ -126,11 +131,18 @@ class _KScreenState extends State<KScreen> {
         backgroundColor: c.screen,
         body: Stack(fit: StackFit.expand, children: [
           if (w.page != null) PageBackdrop(w.page!),
-          Positioned.fill(top: bannerHeaders ? 0 : barHeight, child: list),
-          if (bannerHeaders)
-            KTopBar(title: w.title, offset: _offset, back: w.back, onBack: w.onBack, right: w.right, showBell: showBell)
-          else
-            Positioned(top: 0, left: 0, right: 0, child: KTitleBar(title: w.title, back: w.back, onBack: w.onBack, right: w.right, showBell: showBell)),
+          if (bannerHeaders) ...[
+            Positioned.fill(child: list),
+            KTopBar(title: w.title, offset: _offset, back: w.back, onBack: w.onBack, right: w.right, showBell: showBell),
+          ] else
+            Positioned.fill(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                SizedBox(height: barHeight),
+                if (w.pinned != null) Padding(padding: const EdgeInsets.fromLTRB(20, 12, 20, 10), child: w.pinned),
+                Expanded(child: list),
+              ]),
+            ),
+          if (!bannerHeaders) Positioned(top: 0, left: 0, right: 0, child: KTitleBar(title: w.title, back: w.back, onBack: w.onBack, right: w.right, showBell: showBell)),
         ]),
       ),
     );
