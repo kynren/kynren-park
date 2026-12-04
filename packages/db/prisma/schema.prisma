@@ -108,6 +108,8 @@ model User {
   notifications      Notification[]
   smeetzLinkedOrders SmeetzLinkedOrder[]
   emailVerifications EmailVerification[]
+  giftsGiven         TicketGift[]        @relation("giftsGiven")
+  giftsReceived      TicketGift[]        @relation("giftsReceived")
   createdAt          DateTime            @default(now())
   updatedAt          DateTime            @updatedAt
 }
@@ -451,6 +453,29 @@ model SmeetzLinkedOrder {
 
   @@unique([userId, orderReference])
   @@index([userId])
+}
+
+// One ticket a booker has handed to someone else in the app ("Gift Ticket"). Smeetz is read-only to us, so nothing
+// changes there: this decides whose app is sent the ticket's code. A gift taken back keeps its row (revokedAt) so the
+// number of emails one ticket can cause stays counted.
+model TicketGift {
+  id             String    @id @default(cuid())
+  fromUser       User      @relation("giftsGiven", fields: [fromUserId], references: [id], onDelete: Cascade)
+  fromUserId     String
+  toEmail        String
+  toUser         User?     @relation("giftsReceived", fields: [toUserId], references: [id], onDelete: SetNull)
+  toUserId       String?
+  orderReference String
+  barcode        String
+  sends          Int       @default(1)
+  createdAt      DateTime  @default(now())
+  claimedAt      DateTime?
+  revokedAt      DateTime?
+
+  @@unique([orderReference, barcode])
+  @@index([fromUserId])
+  @@index([toEmail])
+  @@index([toUserId])
 }
 
 // A one-time code emailed to prove a guest controls an address before orders

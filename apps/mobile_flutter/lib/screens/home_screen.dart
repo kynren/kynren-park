@@ -14,6 +14,7 @@ import '../core/my_day.dart';
 import '../core/parking.dart';
 import '../core/tickets.dart';
 import '../core/visit.dart';
+import '../core/weather_tips.dart' show hourly;
 import '../screens/map/map_logic.dart' show walkMinsToPoi;
 import '../core/models.dart';
 import '../core/offline.dart';
@@ -27,6 +28,7 @@ import '../ui/kimage.dart';
 import '../ui/thumb_row.dart';
 import '../ui/reveal.dart';
 import '../ui/skeleton.dart';
+import '../ui/sky_card.dart';
 import '../ui/status_bar.dart';
 import '../ui/screen.dart';
 import '../ui/show_widgets.dart';
@@ -36,14 +38,6 @@ import '../ui/top_bar.dart';
 import '../ui/grouped_list.dart';
 import '../ui/screen_header.dart' show bannerHeaders;
 import '../ui/ph.dart';
-
-// Open-Meteo WMO weather codes, grouped to a small icon set.
-const _weatherIcon = {
-  0: '☀️', 1: '🌤️', 2: '⛅', 3: '☁️', 45: '🌫️', 48: '🌫️',
-  51: '🌦️', 53: '🌦️', 55: '🌦️', 61: '🌧️', 63: '🌧️', 65: '🌧️',
-  71: '🌨️', 73: '🌨️', 75: '🌨️', 80: '🌦️', 81: '🌧️', 82: '⛈️',
-  95: '⛈️', 96: '⛈️', 99: '⛈️',
-};
 
 /// The sky in a word or two, for the weather tile; what the park is doing today when the forecast is not in.
 String weatherWords(int? code) => switch (code) {
@@ -337,49 +331,33 @@ class _HomeScreenState extends State<HomeScreen> {
         case 'welcome':
           final temp = (_weather?['current'] as Map?)?['temperature_2m'] as num?;
           final code = (_weather?['current'] as Map?)?['weather_code'] as num?;
+          final opening = (home?.greetingSub?.isNotEmpty ?? false)
+              ? home!.greetingSub!
+              : hoursOpen != null
+                  ? 'Today, the park will be open from $hoursOpen to $hoursClose'
+                  : 'Plan your day at Kynren – The Storied Lands';
+          final clock = ukNow();
+          final rainNow = hourly(_weather).where((h) => h.at.hour == clock.hour).firstOrNull?.rain;
+          // the welcome and the sky in one card, when the forecast is in and staff have the weather switched on
+          if (temp != null && order.contains('info')) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+              child: SkyCard(greeting: greeting, line: opening, temperature: temp.toDouble(), words: weatherWords(code?.toInt()), code: code?.toInt(), rain: rainNow, night: clock.hour < 7 || clock.hour >= 18),
+            );
+          }
           return Padding(
             padding: const EdgeInsets.fromLTRB(22, 18, 20, 0),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text)),
-                  const SizedBox(height: 6),
-                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle)),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        (home?.greetingSub?.isNotEmpty ?? false)
-                            ? home!.greetingSub!
-                            : hoursOpen != null
-                                ? 'Today, the park will be open from $hoursOpen to $hoursClose'
-                                : 'Plan your day at Kynren – The Storied Lands',
-                        style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub),
-                      ),
-                    ),
-                  ]),
-                ]),
-              ),
-              // the sky, when the forecast is in and staff have the weather switched on
-              if (temp != null && order.contains('info')) ...[
-                const SizedBox(width: 12),
-                Semantics(
-                  label: '${temp.round()} degrees, ${weatherWords(code?.toInt())}',
-                  excludeSemantics: true,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                    decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: softShadow(context.isDark)),
-                    child: Column(children: [
-                      Text('${_weatherIcon[code?.toInt() ?? 0] ?? '🌤️'} ${temp.round()}°C', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
-                      const SizedBox(height: 1),
-                      Text(weatherWords(code?.toInt()), style: TextStyle(fontSize: 11, color: c.sub)),
-                    ]),
-                  ),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text)),
+              const SizedBox(height: 6),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Container(width: 8, height: 8, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle)),
                 ),
-              ],
+                const SizedBox(width: 8),
+                Expanded(child: Text(opening, style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub))),
+              ]),
             ]),
           );
         case 'actions':

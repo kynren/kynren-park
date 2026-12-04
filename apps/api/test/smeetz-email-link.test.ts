@@ -64,6 +64,8 @@ let orders: Record<string, any[]>;
 let groupsDown: boolean;
 let buyers: Record<string, { name: string | null; phone: string | null; address: string | null }>;
 let filled: string[];
+let waiting: Record<string, number>;
+let claimed: [string, string][];
 let svc: SmeetzEmailLinkService;
 
 beforeEach(() => {
@@ -73,6 +75,8 @@ beforeEach(() => {
   groupsDown = false;
   buyers = {};
   filled = [];
+  waiting = {};
+  claimed = [];
   const mail = { send: async (to: string, subject: string, html: string) => (sent.push({ to, subject, html }), { sent: true }) };
   const groups = {
     ordersForEmail: async (email: string) => {
@@ -87,7 +91,11 @@ beforeEach(() => {
       return { orders: orders[email] ?? [], buyer: buyers[email] ?? null };
     },
   };
-  svc = new (SmeetzEmailLinkService as any)(state.prisma, mail, groups);
+  const gifts = {
+    pendingFor: async (email: string) => waiting[email] ?? 0,
+    claim: async (userId: string, email: string) => (claimed.push([userId, email]), waiting[email] ?? 0),
+  };
+  svc = new (SmeetzEmailLinkService as any)(state.prisma, mail, groups, gifts);
 });
 
 const deliver = (email: string, user = 'u1') => (svc as any).deliver(user, email);
@@ -112,6 +120,16 @@ test('an address with bookings gets a six-digit code; only its hash is kept', as
   assert.match(code, /^\d{6}$/);
   assert.notEqual(state.verifications[0].codeHash, code);
   assert.equal(state.verifications[0].codeHash, hashCode(state.verifications[0].id, code));
+});
+
+test('an address with no bookings but a gift waiting gets a code, and proving it claims the gift', async () => {
+  waiting['sam@example.org'] = 1;
+  await deliver('sam@example.org', 'u7');
+  assert.equal(sent.length, 1);
+  const result = await svc.verify('u7', 'sam@example.org', lastCode());
+  assert.equal(result.linked, 0);
+  assert.equal(result.gifts, 1);
+  assert.deepEqual(claimed, [['u7', 'sam@example.org']]);
 });
 
 test('a bad address is refused up front, and a user is limited to five requests an hour', async () => {

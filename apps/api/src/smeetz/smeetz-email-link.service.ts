@@ -4,6 +4,7 @@ import { Prisma } from '@kynren/db';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MailService } from '../mail/mail.service.js';
 import { SmeetzOrderDirectory } from './order-directory.service.js';
+import { TicketGiftService } from './ticket-gifts.service.js';
 import { normaliseEmail, type GuestBuyer, type GuestOrder } from './order-shape.js';
 
 export { normaliseEmail };
@@ -36,7 +37,7 @@ function codeEmail(code: string): string {
   return `
     <div style="font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:520px;margin:0 auto;color:#22314a">
       <h2 style="color:#8f1d21">Kynren — The Storied Lands</h2>
-      <p>Use this code in the Kynren app to add your bookings to your account:</p>
+      <p>Use this code in the Kynren app to add your bookings and tickets to your account:</p>
       <p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:16px 0">${code}</p>
       <p style="color:#8a94a6;font-size:13px">The code works for 10 minutes. If you didn't ask for it, you can ignore this email — nothing has been shared.</p>
     </div>`;
@@ -46,7 +47,8 @@ function codeEmail(code: string): string {
  * Pulls the orders bought with an email address into a guest's account, once they prove they own the address.
  *
  * Two things are kept deliberately blind: the request for a code always answers the same way (so nobody can use it to
- * learn which addresses have bookings), and a code is only ever emailed to an address that has some.
+ * learn which addresses have bookings), and a code is only ever emailed to an address that has some, or a gifted ticket
+ * waiting for it.
  */
 @Injectable()
 export class SmeetzEmailLinkService {
@@ -56,6 +58,7 @@ export class SmeetzEmailLinkService {
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly groups: SmeetzOrderDirectory,
+    private readonly gifts: TicketGiftService,
   ) {}
 
   private tooMany(message: string): never {
@@ -89,7 +92,7 @@ export class SmeetzEmailLinkService {
     if ((failed._sum.attempts ?? 0) >= MAX_FAILED_GUESSES_PER_EMAIL_PER_DAY) return;
 
     const orders = await this.groups.ordersForEmail(email);
-    if (orders.length === 0) return;
+    if (orders.length === 0 && (await this.gifts.pendingFor(email)) === 0) return;
 
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const id = randomUUID();
@@ -101,7 +104,7 @@ export class SmeetzEmailLinkService {
     if (!sent) this.logger.warn(`A verification code could not be emailed (id ${id}).`);
   }
 
-  async verify(userId: string, rawEmail: string, rawCode: string): Promise<{ linked: number; orders: GuestOrder[] }> {
+  async verify(userId: string, rawEmail: string, rawCode: string): Promise<{ linked: number; gifts: number; orders: GuestOrder[] }> {
     const email = normaliseEmail(rawEmail);
     const code = String(rawCode ?? '').replace(/\s+/g, '');
     if (!email || !/^\d{6}$/.test(code)) throw new BadRequestException('Enter the 6-digit code from the email');
@@ -133,7 +136,8 @@ export class SmeetzEmailLinkService {
 
     await this.prisma.emailVerification.update({ where: { id: row.id }, data: { consumedAt: new Date() } });
     await this.store(userId, email, orders);
-    return { linked: orders.length, orders };
+    const gifts = await this.gifts.claim(userId, email);
+    return { linked: orders.length, gifts, orders };
   }
 
   /** Looks again, for every address this guest has proved they own: bookings made since are picked up. */

@@ -1,9 +1,10 @@
-import { BadRequestException, Body, Controller, ForbiddenException, Get, Post } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Post } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SmeetzService } from './smeetz.service.js';
 import { SmeetzEmailLinkService } from './smeetz-email-link.service.js';
+import { TicketGiftService } from './ticket-gifts.service.js';
 import { CurrentUser } from '../common/decorators.js';
 import type { AuthPrincipal } from '../common/decorators.js';
 
@@ -24,6 +25,7 @@ export class SmeetzController {
     private readonly prisma: PrismaService,
     private readonly smeetz: SmeetzService,
     private readonly emailLink: SmeetzEmailLinkService,
+    private readonly gifts: TicketGiftService,
   ) {}
 
   @Post('link')
@@ -42,7 +44,8 @@ export class SmeetzController {
       create: { userId, orderReference: reference },
       update: {},
     });
-    return order;
+    const [shown] = await this.gifts.hideGifted(userId, [{ reference, order: order as unknown }]);
+    return shown.order;
   }
 
   /** Asks for a code to be emailed. Answers the same way whether or not the address has any bookings. */
@@ -56,7 +59,10 @@ export class SmeetzController {
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('email/verify')
   async verifyCode(@CurrentUser() user: AuthPrincipal, @Body() body: { email?: string; code?: string }) {
-    return this.emailLink.verify(guestId(user), String(body?.email ?? ''), String(body?.code ?? ''));
+    const userId = guestId(user);
+    const done = await this.emailLink.verify(userId, String(body?.email ?? ''), String(body?.code ?? ''));
+    const shown = await this.gifts.hideGifted(userId, done.orders.map((order) => ({ reference: order.reference, order: order as unknown })));
+    return { ...done, orders: shown.map((b) => b.order) };
   }
 
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -72,23 +78,28 @@ export class SmeetzController {
     return this.emailLink.profile(guestId(user));
   }
 
+  /** The guest's bookings, without the codes of tickets they have gifted, followed by the tickets gifted to them. */
   @Get('my-orders')
   async myOrders(@CurrentUser() user: AuthPrincipal) {
-    const userId = guestId(user);
-    const linked = await this.prisma.smeetzLinkedOrder.findMany({
-      where: { userId },
-      orderBy: { linkedAt: 'desc' },
-    });
-    return Promise.all(
-      linked.map(async (l) => {
-        // Orders linked by a verified email carry what the customer index held when they were last looked up;
-        // ones linked by reference are read from Smeetz as before.
-        const order =
-          l.source === 'email'
-            ? (l.snapshot as Record<string, unknown> | null)
-            : await this.smeetz.getOrderByReference(l.orderReference).catch(() => null);
-        return { reference: l.orderReference, source: l.source, linkedAt: l.linkedAt, order };
-      }),
-    );
+    return this.gifts.bookingsOf(guestId(user));
+  }
+
+  /** Gift Ticket: hands one ticket of the guest's own booking to another email address. */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('gifts')
+  async give(@CurrentUser() user: AuthPrincipal, @Body() body: { reference?: string; ticket?: string; email?: string }) {
+    return this.gifts.give(guestId(user), body ?? {});
+  }
+
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Delete('gifts/:id')
+  async takeBack(@CurrentUser() user: AuthPrincipal, @Param('id') id: string) {
+    return this.gifts.takeBack(guestId(user), id);
+  }
+
+  /** How many gifts wait for the address on this account, until it is proved with a code. */
+  @Get('gifts/waiting')
+  async waiting(@CurrentUser() user: AuthPrincipal) {
+    return this.gifts.waiting(guestId(user));
   }
 }

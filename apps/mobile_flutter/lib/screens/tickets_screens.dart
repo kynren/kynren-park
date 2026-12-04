@@ -13,6 +13,7 @@ import '../core/theme.dart';
 import '../core/ticket_share.dart';
 import '../core/tickets.dart';
 import '../ui/controls.dart';
+import '../ui/gift_ticket.dart';
 import '../ui/pass_card.dart';
 import '../ui/reveal.dart';
 import '../ui/screen.dart';
@@ -112,6 +113,7 @@ class _TicketRow extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(ticket.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 16, fontWeight: FontWeight.w700, height: 21 / 16, color: c.text)),
             if (meta.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(meta, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub))),
+            if (ticket.giftedBy != null) Padding(padding: const EdgeInsets.only(top: 4), child: GiftLine('Gifted by ${ticket.giftedBy}')),
           ]),
         ),
         if (used) ...[
@@ -259,7 +261,12 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
             ]),
           ),
         ),
-        if (tickets.isEmpty)
+        if (user != null && state.giftsWaiting > 0)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: GiftWaitingCard(count: state.giftsWaiting, onCollect: () => context.push('/find-bookings?email=${Uri.encodeQueryComponent(state.giftsEmail ?? '')}')),
+          ),
+        if (tickets.isEmpty && state.given.isEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
             child: KCard(
@@ -304,6 +311,12 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
             const SizedBox(height: 12),
             if (_showPast) list(past),
           ],
+        ],
+        if (user != null && state.given.any((x) => !ticketIsOver(x))) ...[
+          const SizedBox(height: 26),
+          SectionHeader('Gifted · ${state.given.where((x) => !ticketIsOver(x)).length}'),
+          const SizedBox(height: 12),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: GiftedList(tickets: [for (final x in state.given) if (!ticketIsOver(x)) x])),
         ],
         if (user != null) ...[
           const SizedBox(height: 28),
@@ -359,7 +372,7 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
             ('Type', ticket.priceName),
             ('Date', ticketDay(ticket.date)),
             ('Name', state.holderFor(ticket) ?? 'Add a name'),
-            ('Booking', ticket.reference),
+            ('Booking', ticket.bookingRef),
             ('Ticket code', ticket.shortCode),
             ('Status', ticket.status != null && ticket.status!.isNotEmpty ? ticket.status![0].toUpperCase() + ticket.status!.substring(1) : 'Valid'),
             ('Booked on', ticketDay(ticket.bookedOn)),
@@ -373,6 +386,7 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
       children: [
         if (ticket != null) ...[
           if (notice != null) _NoticeBanner(notice),
+          if (ticket.giftedBy != null) Center(child: GiftLine('Gifted by ${ticket.giftedBy}')),
           PassCard(
             title: ticket.title,
             subtitle: [ticketDay(ticket.date), ticket.priceName].where((x) => x != null && x.isNotEmpty).join(' · '),
@@ -419,6 +433,14 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
             // shown only when the park has set up this phone's wallet; nothing (and no gap) otherwise
             WalletButton(ticket: ticket),
           ]),
+          if (ticket.canGift && !ticketIsOver(ticket) && !ticketIsUsed(ticket))
+            KButton('Gift Ticket', full: true, variant: ButtonVariant.soft, icon: Ph.gift, onPressed: () async {
+              final router = GoRouter.of(context);
+              final to = await showGiftSheet(context, state, ticket);
+              if (to == null) return;
+              say('Gifted to $to');
+              router.go('/tickets');
+            }),
           if (siblings.length > 1)
             KButton('Share all ${siblings.length} tickets', small: true, full: true, variant: ButtonVariant.soft, icon: Ph.users, onPressed: () async {
               try {
@@ -576,7 +598,7 @@ class _FindBookingsScreenState extends State<FindBookingsScreen> {
   final _code = TextEditingController();
   String _error = '';
   bool _busy = false;
-  int _wait = 0, _linked = 0;
+  int _wait = 0, _linked = 0, _gifts = 0;
   Timer? _timer;
   bool _prefilled = false;
 
@@ -632,6 +654,7 @@ class _FindBookingsScreenState extends State<FindBookingsScreen> {
     try {
       final res = await api('/smeetz/email/verify', method: 'POST', body: {'email': _email.text.trim(), 'code': _code.text}) as Map<String, dynamic>;
       _linked = (res['linked'] as num).toInt();
+      _gifts = (res['gifts'] as num?)?.toInt() ?? 0;
       _step = 'done';
       if (mounted) context.read<TicketsState>().reload();
     } catch (e) {
@@ -660,12 +683,12 @@ class _FindBookingsScreenState extends State<FindBookingsScreen> {
       onBack: _leave,
       children: [
         if (_step == 'email') ...[
-          Text('Booked your tickets online? Enter the email address you booked with. If there are bookings under it, we’ll email you a 6-digit code to add them to your account.', style: body(c.sub)),
+          Text('Booked your tickets online, or been gifted one? Enter that email address. If there are tickets under it, we’ll email you a 6-digit code to add them to your account.', style: body(c.sub)),
           KTextField(hint: 'you@example.com', controller: _email, keyboardType: TextInputType.emailAddress),
           KButton('Send code', full: true, loading: _busy, onPressed: _sendCode),
         ],
         if (_step == 'code') ...[
-          Text('If there are bookings under ${_email.text.trim()}, we’ve emailed it a code. It works for 10 minutes. Nothing arrived? Check your spam folder — or there may be no bookings under that address.', style: body(c.sub)),
+          Text('If there are tickets under ${_email.text.trim()}, we’ve emailed it a code. It works for 10 minutes. Nothing arrived? Check your spam folder — or there may be no tickets under that address.', style: body(c.sub)),
           TextField(
             controller: _code,
             autofocus: true,
@@ -692,7 +715,7 @@ class _FindBookingsScreenState extends State<FindBookingsScreen> {
               })),
         ],
         if (_step == 'done') ...[
-          Text('${_linked == 1 ? 'Added 1 booking' : 'Added $_linked bookings'} to your account. They’re on your Tickets tab.', style: body(c.text)),
+          Text(foundText(_linked, _gifts), style: body(c.text)),
           KButton(widget.setup ? 'Continue' : 'See my tickets', full: true, onPressed: () => widget.setup ? context.go('/') : context.go('/tickets')),
         ],
         if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: Tokens.danger, fontSize: 14, fontWeight: FontWeight.w600)),

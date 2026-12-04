@@ -75,6 +75,7 @@ export class UsersController {
   /** Right to data portability: a JSON dump of everything tied to this account. */
   @Get('export')
   async exportData(@CurrentUser() user: AuthPrincipal) {
+    const ticketGifts = await this.prisma.ticketGift.findMany({ where: { OR: [{ fromUserId: user.sub }, { toUserId: user.sub }] } });
     const [profile, bookings, orders, favorites, itineraries, notifications, smeetzLinkedOrders] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: user.sub },
@@ -90,7 +91,7 @@ export class UsersController {
       this.prisma.notification.findMany({ where: { userId: user.sub } }),
       this.prisma.smeetzLinkedOrder.findMany({ where: { userId: user.sub } }),
     ]);
-    return { exportedAt: new Date().toISOString(), profile, bookings, orders, favorites, itineraries, notifications, smeetzLinkedOrders };
+    return { exportedAt: new Date().toISOString(), profile, bookings, orders, favorites, itineraries, notifications, smeetzLinkedOrders, ticketGifts };
   }
 
   /**
@@ -100,7 +101,10 @@ export class UsersController {
    */
   @Delete()
   async deleteAccount(@CurrentUser() user: AuthPrincipal) {
+    const account = await this.prisma.user.findUnique({ where: { id: user.sub }, select: { email: true } });
     await this.prisma.$transaction([
+      // gifts given or received, and any still waiting for this address
+      this.prisma.ticketGift.deleteMany({ where: { OR: [{ fromUserId: user.sub }, { toUserId: user.sub }, ...(account?.email ? [{ toEmail: account.email.trim().toLowerCase() }] : [])] } }),
       this.prisma.pushToken.deleteMany({ where: { userId: user.sub } }),
       this.prisma.refreshToken.deleteMany({ where: { userId: user.sub } }),
       this.prisma.smeetzLinkedOrder.deleteMany({ where: { userId: user.sub } }),

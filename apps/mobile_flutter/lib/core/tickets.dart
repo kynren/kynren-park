@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
@@ -38,6 +39,15 @@ class TicketItem {
   /// Other things in the same booking, e.g. "2 × Parking".
   final List<String> extras;
 
+  /// Gift Ticket. A ticket the guest has gifted away carries no code: [given] is true, [giftedTo] says to whom (nobody
+  /// is named to someone else on the same booking), [giftId] takes it back and [collected] says they have it. A ticket
+  /// gifted to the guest has [giftedBy]. [canGift]: it is theirs to give, being in a booking made with their email.
+  final bool given, collected, canGift;
+  final String? giftId, giftedTo, giftedBy;
+
+  /// The booking reference to show or pass on: a gifted ticket has none of its own.
+  String get bookingRef => giftedBy == null ? reference : '';
+
   const TicketItem({
     required this.id,
     required this.isPark,
@@ -52,11 +62,18 @@ class TicketItem {
     this.over = false,
     this.bookedOn,
     this.extras = const [],
+    this.given = false,
+    this.collected = false,
+    this.canGift = false,
+    this.giftId,
+    this.giftedTo,
+    this.giftedBy,
   });
 
   Map<String, dynamic> toJson() => {
         'id': id, 'isPark': isPark, 'title': title, 'priceName': priceName, 'date': date, 'holder': holder,
         'reference': reference, 'code': code, 'shortCode': shortCode, 'status': status, 'over': over, 'bookedOn': bookedOn, 'extras': extras,
+        'given': given, 'collected': collected, 'canGift': canGift, 'giftId': giftId, 'giftedTo': giftedTo, 'giftedBy': giftedBy,
       };
 
   factory TicketItem.fromJson(Map<String, dynamic> j) => TicketItem(
@@ -73,6 +90,12 @@ class TicketItem {
         over: j['over'] == true,
         bookedOn: j['bookedOn'] as String?,
         extras: (j['extras'] as List?)?.cast<String>() ?? const [],
+        given: j['given'] == true,
+        collected: j['collected'] == true,
+        canGift: j['canGift'] == true,
+        giftId: j['giftId'] as String?,
+        giftedTo: j['giftedTo'] as String?,
+        giftedBy: j['giftedBy'] as String?,
       );
 }
 
@@ -87,13 +110,36 @@ List<TicketItem> ticketsFromBookings(List orders) {
     // always for one night, and this keeps an old booking's tickets from showing as still to come.
     final nights = [for (final n in (order?['nights'] as List?) ?? const []) '$n']..sort();
     final bookingNight = nights.isEmpty ? null : nights.last;
+    final giftedBy = (o['gift'] as Map?)?['from'] as String?;
+    final mine = o['source'] == 'email';
     for (final l in lines) {
       final line = l as Map;
       if (line['kind'] != 'TICKET') continue;
       for (final t in (line['tickets'] as List?) ?? const []) {
         final tk = t as Map;
         final barcode = tk['barcode'] as String?;
-        if (barcode == null || barcode.isEmpty || _dead.hasMatch((tk['status'] as String?) ?? '')) continue;
+        if (_dead.hasMatch((tk['status'] as String?) ?? '')) continue;
+        final gift = tk['gift'] as Map?;
+        if (gift != null) {
+          // gifted away: the server sends a note in place of the code
+          out.add(TicketItem(
+            id: 'gift:${gift['id'] ?? '${o['reference']}-${out.length}'}',
+            isPark: false,
+            title: line['name'] as String,
+            priceName: line['priceName'] as String?,
+            date: (tk['night'] as String?) ?? bookingNight,
+            reference: o['reference'] as String,
+            code: '',
+            status: (tk['status'] as String?)?.toLowerCase(),
+            over: tk['over'] == true,
+            given: true,
+            collected: gift['claimed'] == true,
+            giftId: gift['id'] as String?,
+            giftedTo: gift['to'] as String?,
+          ));
+          continue;
+        }
+        if (barcode == null || barcode.isEmpty) continue;
         // the QR carries Smeetz's own payload for the ticket; a booking that has none yet falls back to the barcode
         final qr = tk['qr'] as String?;
         out.add(TicketItem(
@@ -109,7 +155,9 @@ List<TicketItem> ticketsFromBookings(List orders) {
           status: (tk['status'] as String?)?.toLowerCase(),
           over: tk['over'] == true,
           bookedOn: order?['placedAt'] as String?,
-          extras: extras,
+          extras: giftedBy == null ? extras : const [],
+          giftedBy: giftedBy,
+          canGift: mine,
         ));
       }
     }
@@ -217,7 +265,7 @@ String? ticketIcs(TicketItem t, {String place = 'Kynren – The Storied Lands'})
     'DTEND;VALUE=DATE:${ymd(d.add(const Duration(days: 1)))}',
     'SUMMARY:${esc('Kynren – $what')}',
     'LOCATION:${esc(place)}',
-    'DESCRIPTION:${esc('${t.reference.isEmpty ? '' : 'Booking ${t.reference}. '}Show the QR code in the Kynren app at the gate.')}',
+    'DESCRIPTION:${esc('${t.bookingRef.isEmpty ? '' : 'Booking ${t.bookingRef}. '}Show the QR code in the Kynren app at the gate.')}',
     'BEGIN:VALARM',
     'TRIGGER:-PT15H',
     'ACTION:DISPLAY',
@@ -233,6 +281,13 @@ String? ticketIcs(TicketItem t, {String place = 'Kynren – The Storied Lands'})
 /// account. The linked ones are kept on the phone too, so the list and each ticket still open with no signal.
 class TicketsState extends ChangeNotifier with SafeNotify {
   List<TicketItem> park = [], booking = [];
+
+  /// Tickets the guest has gifted to someone else. They are kept apart: they cannot be shown at the gate or shared.
+  List<TicketItem> given = [];
+
+  /// Gifts waiting for the address on the account until it is confirmed with a code, and that address.
+  int giftsWaiting = 0;
+  String? giftsEmail;
   bool loading = true;
 
   /// Names the guest has given tickets on this phone ("Mum", "Jack"), by ticket id: bookings often have no holder name.
@@ -266,12 +321,42 @@ class TicketsState extends ChangeNotifier with SafeNotify {
 
   Future<void> _loadBookings() async {
     final orders = await api('/smeetz/my-orders') as List;
-    booking = ticketsFromBookings(orders);
+    final all = ticketsFromBookings(orders);
+    _sort(all);
     updatedAt = DateTime.now();
     notifyListeners();
+    unawaited(_loadWaiting());
     final p = await SharedPreferences.getInstance();
-    await p.setString(_bookingKey, jsonEncode([for (final t in booking) t.toJson()]));
+    await p.setString(_bookingKey, jsonEncode([for (final t in all) t.toJson()]));
     await p.setString(_bookingAtKey, updatedAt!.toIso8601String());
+  }
+
+  void _sort(List<TicketItem> all) {
+    booking = [for (final t in all) if (!t.given) t];
+    given = [for (final t in all) if (t.given) t];
+  }
+
+  Future<void> _loadWaiting() async {
+    try {
+      final w = await api('/smeetz/gifts/waiting') as Map;
+      final n = (w['waiting'] as num?)?.toInt() ?? 0;
+      if (n == giftsWaiting && w['email'] == giftsEmail) return;
+      giftsWaiting = n;
+      giftsEmail = w['email'] as String?;
+      notifyListeners();
+    } catch (_) {} // an older server, or no signal: nothing to say
+  }
+
+  /// Gifts a ticket to [email]; answers who it went to, as the server names them. Throws what the server says.
+  Future<String> gift(TicketItem t, String email) async {
+    final res = await api('/smeetz/gifts', method: 'POST', body: {'reference': t.reference, 'ticket': t.id, 'email': email.trim()}) as Map;
+    await reload();
+    return res['to'] as String? ?? email.trim();
+  }
+
+  Future<void> takeBack(String giftId) async {
+    await api('/smeetz/gifts/$giftId', method: 'DELETE');
+    await reload();
   }
 
   /// Asks the booking system for anything new, then reads the bookings again (pull to refresh).
@@ -307,6 +392,8 @@ class TicketsState extends ChangeNotifier with SafeNotify {
     }
     if (user == null) {
       booking = [];
+      given = [];
+      giftsWaiting = 0;
       loading = false;
       notifyListeners();
       await p.remove(_bookingKey);
@@ -316,7 +403,7 @@ class TicketsState extends ChangeNotifier with SafeNotify {
     }
     try {
       final cached = p.getString(_bookingKey);
-      if (cached != null) booking = [for (final j in jsonDecode(cached) as List) TicketItem.fromJson(j as Map<String, dynamic>)];
+      if (cached != null) _sort([for (final j in jsonDecode(cached) as List) TicketItem.fromJson(j as Map<String, dynamic>)]);
       updatedAt = DateTime.tryParse(p.getString(_bookingAtKey) ?? '');
     } catch (_) {}
     loading = false;

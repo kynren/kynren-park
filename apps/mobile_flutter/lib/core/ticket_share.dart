@@ -29,7 +29,7 @@ Future<Uint8List> ticketQrPng(String code, {double size = 1000, double margin = 
 /// What goes with a shared ticket: which night, whose, and the booking it belongs to.
 String ticketShareText(TicketItem t, {String? holder}) {
   final bits = [t.title, ticketDay(t.date), t.priceName, holder ?? t.holder].where((x) => x != null && x.isNotEmpty).join(' · ');
-  return 'My Kynren ticket: $bits${t.reference.isEmpty ? '' : '\nBooking ${t.reference}'}\nShow the QR code at the gate.';
+  return 'My Kynren ticket: $bits${t.bookingRef.isEmpty ? '' : '\nBooking ${t.bookingRef}'}\nShow the QR code at the gate.';
 }
 
 /// Sends a ticket to someone (a friend coming along) as its QR picture, through the phone's share sheet.
@@ -40,7 +40,7 @@ Future<void> shareTickets(List<TicketItem> tickets, {String? Function(TicketItem
   if (tickets.isEmpty) return;
   final text = tickets.length == 1
       ? ticketShareText(tickets.first, holder: holderFor?.call(tickets.first))
-      : '${tickets.length} Kynren tickets${tickets.first.reference.isEmpty ? '' : ' (booking ${tickets.first.reference})'}:\n${[
+      : '${tickets.length} Kynren tickets${tickets.first.bookingRef.isEmpty ? '' : ' (booking ${tickets.first.bookingRef})'}:\n${[
           for (var i = 0; i < tickets.length; i++) '${i + 1}. ${[ticketDay(tickets[i].date), tickets[i].priceName, holderFor?.call(tickets[i]) ?? tickets[i].holder].where((x) => x != null && x.isNotEmpty).join(' · ')}',
         ].join('\n')}\nShow each QR code at the gate.';
   final title = tickets.length == 1 ? tickets.first.title : '${tickets.length} Kynren tickets';

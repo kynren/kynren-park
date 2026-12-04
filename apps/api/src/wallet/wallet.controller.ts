@@ -4,7 +4,7 @@ import { Throttle } from '@nestjs/throttler';
 import { JwtService } from '@nestjs/jwt';
 import type { Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SmeetzService } from '../smeetz/smeetz.service.js';
+import { TicketGiftService } from '../smeetz/ticket-gifts.service.js';
 import { CurrentUser, Public, type AuthPrincipal } from '../common/decorators.js';
 import { findTicket, googleSaveUrl, walletConfig, type WalletTicket } from './wallet.logic.js';
 import { buildPkpass } from './apple-pass.js';
@@ -20,7 +20,7 @@ const DEFAULT_PARK = { lat: 54.6715, lng: -1.6785 };
 export class WalletController {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly smeetz: SmeetzService,
+    private readonly gifts: TicketGiftService,
     private readonly jwt: JwtService,
   ) {}
 
@@ -36,11 +36,8 @@ export class WalletController {
   private async ticketOf(user: AuthPrincipal | undefined, reference: unknown, barcode: unknown): Promise<{ userId: string; t: WalletTicket }> {
     if (!user || user.type !== 'user') throw new ForbiddenException('Sign in to add a ticket to a wallet.');
     if (typeof reference !== 'string' || typeof barcode !== 'string' || !reference || !barcode) throw new BadRequestException('Which ticket?');
-    const linked = await this.prisma.smeetzLinkedOrder.findMany({ where: { userId: user.sub, orderReference: reference } });
-    const orders = await Promise.all(linked.map(async (l) => ({
-      reference: l.orderReference,
-      order: l.source === 'email' ? l.snapshot : await this.smeetz.getOrderByReference(l.orderReference).catch(() => null),
-    })));
+    // the same list the app shows: a gifted ticket is the receiver's to add, not the giver's
+    const orders = await this.gifts.bookingsOf(user.sub);
     const t = findTicket(orders, reference, barcode);
     if (!t) throw new NotFoundException('That ticket is not in your bookings.');
     return { userId: user.sub, t };

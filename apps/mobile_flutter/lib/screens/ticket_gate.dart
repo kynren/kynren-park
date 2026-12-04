@@ -82,7 +82,7 @@ class _TicketGateState extends State<TicketGate> {
                     QrImageView(data: t.code, size: qr, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black)),
                     const SizedBox(height: 22),
                     if (holder != null && holder.isNotEmpty) Text(holder, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _ink)),
-                    if (t.reference.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Booking ${t.reference}', style: const TextStyle(fontSize: 13.5, color: _soft))),
+                    if (t.bookingRef.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Booking ${t.bookingRef}', style: const TextStyle(fontSize: 13.5, color: _soft))),
                     // the short code, for the gate to key in if the QR will not scan
                     if (t.shortCode != null && t.shortCode!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('Ticket code ${t.shortCode}', style: const TextStyle(fontSize: 13.5, color: _soft))),
                   ]),

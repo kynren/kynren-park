@@ -6,10 +6,11 @@ import { SmeetzEmailLinkService } from './smeetz-email-link.service.js';
 import { SmeetzReadClient } from './smeetz-read.client.js';
 import { SmeetzOrderDirectory } from './order-directory.service.js';
 import { SmeetzOrderSync } from './order-sync.service.js';
+import { TicketGiftService } from './ticket-gifts.service.js';
 
 @Module({
   controllers: [SmeetzController, AdminSmeetzController],
-  providers: [SmeetzService, SmeetzEmailLinkService, SmeetzReadClient, SmeetzOrderDirectory, SmeetzOrderSync],
-  exports: [SmeetzService],
+  providers: [SmeetzService, SmeetzEmailLinkService, SmeetzReadClient, SmeetzOrderDirectory, SmeetzOrderSync, TicketGiftService],
+  exports: [SmeetzService, TicketGiftService],
 })
 export class SmeetzModule {}
