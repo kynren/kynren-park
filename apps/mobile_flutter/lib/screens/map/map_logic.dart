@@ -183,7 +183,6 @@ class Pin {
   final double? lat, lng;
   final Color? color;
   final PinKind kind;
-  final int? number;
   final String title;
   const Pin({
     required this.id,
@@ -196,7 +195,6 @@ class Pin {
     this.color,
     this.image,
     required this.kind,
-    this.number,
     this.emoji,
     required this.title,
     this.subtitle,

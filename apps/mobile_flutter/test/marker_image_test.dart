@@ -17,7 +17,7 @@ void main() {
       expect(markerImage('https://x/pin.png', null), 'https://x/pin.png');
     });
 
-    test('no picture at all leaves the pin to draw its number or emoji', () {
+    test('no picture at all leaves the pin to draw its symbol', () {
       expect(markerImage(null, null), isNull);
       expect(markerImage('', ''), isNull);
     });

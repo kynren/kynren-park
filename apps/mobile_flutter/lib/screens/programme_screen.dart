@@ -197,16 +197,15 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     // every hour is named while there is room, else every other one
     final hourStep = ruler != null && ruler.hours.length > 1 && (trackW - _tickPad * 2) / (ruler.hours.length - 1) < 28 ? 2 : 1;
 
-    // Day attractions are numbered by sortOrder (like the map), the evening show has the moon; the list itself runs by
-    // what is on now and what starts soonest.
+    // The list runs by what is on now and what starts soonest; shows starting together keep the park's own order.
     final dayA = attractions.where((a) => a.category != 'EVENING_SHOW').toList()..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
     final evening = attractions.where((a) => a.category == 'EVENING_SHOW');
-    final numbered = [
-      for (var i = 0; i < dayA.length; i++) (a: dayA[i], badge: '${i + 1}'),
-      for (final a in evening) (a: a, badge: '🌙'),
+    final inParkOrder = [
+      for (final a in dayA) (a: a),
+      for (final a in evening) (a: a),
     ].where((r) => (byAttraction[r.a.id]?.length ?? 0) > 0).toList();
     final nowDt = ukNow();
-    final allRows = soonestFirst(numbered, (r) => byAttraction[r.a.id] ?? const <Session>[], nowDt);
+    final allRows = soonestFirst(inParkOrder, (r) => byAttraction[r.a.id] ?? const <Session>[], nowDt);
 
     // Where each show stands right now, the featured "up next", and the filter the guest picked.
     final nowMin = nowDt.hour * 60 + nowDt.minute;
@@ -412,7 +411,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                 index: i,
                 child: _ProgramRow(
                   attraction: rows[i].a,
-                  badge: rows[i].badge,
                   sessions: byAttraction[rows[i].a.id] ?? const [],
                   line: lines[rows[i].a.id],
                   mine: _mine,
@@ -435,7 +433,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
 
 class _ProgramRow extends StatelessWidget {
   final Attraction attraction;
-  final String badge;
   final List<Session> sessions;
   final RunLine? line;
   final Set<String> mine;
@@ -449,7 +446,7 @@ class _ProgramRow extends StatelessWidget {
   /// The hours the time bar spans.
   final ({int start, int end})? window;
   final VoidCallback onTap, onMap;
-  const _ProgramRow({required this.attraction, required this.badge, required this.sessions, required this.line, required this.mine, required this.walk, required this.fav, required this.onFav, required this.onTime, required this.pos, required this.trackW, required this.window, required this.onTap, required this.onMap});
+  const _ProgramRow({required this.attraction, required this.sessions, required this.line, required this.mine, required this.walk, required this.fav, required this.onFav, required this.onTime, required this.pos, required this.trackW, required this.window, required this.onTap, required this.onMap});
 
   @override
   Widget build(BuildContext context) {
@@ -528,21 +525,7 @@ class _ProgramRow extends StatelessWidget {
             Tap(
               onTap: onTap,
               label: attraction.name,
-              child: Stack(clipBehavior: Clip.none, children: [
-                RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Icons.calendar_month_rounded),
-                // its number on the map
-                Positioned(
-                  top: -6,
-                  left: -6,
-                  child: Container(
-                    constraints: const BoxConstraints(minWidth: 22),
-                    height: 22,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(11), border: Border.all(color: c.card, width: 1.5)),
-                    child: Center(widthFactor: 1, child: Text(badge, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11))),
-                  ),
-                ),
-              ]),
+              child: RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Icons.calendar_month_rounded),
             ),
             const SizedBox(width: 12),
             Expanded(

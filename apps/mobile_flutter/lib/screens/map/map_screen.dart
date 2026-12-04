@@ -365,8 +365,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       bool keepShow(String id) => showAll || (showFavs && favs.contains(id)) || (showSoon && soonIds.contains(id));
       if (showAll || showFavs || showSoon) {
         final day = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category != 'EVENING_SHOW').toList();
-        for (var i = 0; i < day.length; i++) {
-          final a = day[i];
+        for (final a in day) {
           if (a.poiId == null) continue;
           if (!keepShow(a.id)) continue; // favourites-only and soon-only filters
           if (_cats.contains(Cat.calm) && a.sensoryLevel != null) continue; // drawn by the Calm layer instead
@@ -374,7 +373,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           if (poi == null) continue;
           final p = toXY(poi.lat, poi.lng);
           // The attraction's featured picture, unless an admin gave the pin a picture of its own.
-          pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: markerImage(poi.image, a.heroImage), kind: PinKind.show, number: i + 1, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
+          pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: markerImage(poi.image, a.heroImage), kind: PinKind.show, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
         }
         final evening = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category == 'EVENING_SHOW').firstOrNull;
         if (evening != null && evening.poiId != null && keepShow(evening.id) && !(_cats.contains(Cat.calm) && evening.sensoryLevel != null)) {

@@ -86,7 +86,8 @@ class PinMarker extends StatelessWidget {
       PinKind.restaurant => const Icon(Icons.restaurant_rounded, color: Colors.white, size: 19),
       PinKind.evening => const Icon(Icons.star_rounded, color: Colors.white, size: 19),
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
-      PinKind.show => Text('${pin.number}', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
+      // an emoji, not an icon: a patch cannot add icons to the font already on phones
+      PinKind.show => const Text('🎭', style: TextStyle(fontSize: 16)),
     };
     final photo = (pin.image ?? '').trim();
     return GestureDetector(
@@ -103,10 +104,7 @@ class PinMarker extends StatelessWidget {
                 ? PhotoPin(
                     url: photo,
                     tint: pinTint(pin),
-                    // while the picture loads (or if it cannot), a show pin shows a show symbol: its number is already on the badge
-                    // (an emoji, not an icon: a patch cannot add icons to the font already on phones)
-                    fallback: pin.kind == PinKind.show ? const Text('🎭', style: TextStyle(fontSize: 16)) : glyph,
-                    number: pin.kind == PinKind.show ? pin.number : null,
+                    fallback: glyph, // shown while the picture loads, or if it cannot
                   )
                 : Stack(alignment: Alignment.topCenter, children: [
                     Positioned.fill(child: CustomPaint(painter: _ShieldPainter(pinTint(pin)))),
@@ -127,14 +125,13 @@ class PinMarker extends StatelessWidget {
 }
 
 /// A pin showing the place's picture: a round photo in a white ring, with a point in the pin's colour touching the
-/// spot (the bottom middle, like the shield), and the show's number on a small badge. Until the picture has loaded, or if
-/// it cannot, the ring shows the pin's colour and symbol instead.
+/// spot (the bottom middle, like the shield). Until the picture has loaded, or if it cannot, the ring shows the pin's
+/// colour and symbol instead.
 class PhotoPin extends StatelessWidget {
   final String url;
   final Color tint;
   final Widget fallback;
-  final int? number;
-  const PhotoPin({super.key, required this.url, required this.tint, required this.fallback, this.number});
+  const PhotoPin({super.key, required this.url, required this.tint, required this.fallback});
 
   @override
   Widget build(BuildContext context) {
@@ -151,19 +148,6 @@ class PhotoPin extends StatelessWidget {
           child: ClipOval(child: KImage(url, fit: BoxFit.cover, cacheWidth: 160, placeholder: (_) => plain, error: (_) => plain)),
         ),
       ),
-      if (number != null)
-        Positioned(
-          top: -5,
-          right: -7,
-          child: Container(
-            constraints: const BoxConstraints(minWidth: 19),
-            height: 19,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.white, width: 1.6)),
-            child: Text('$number', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11, height: 1.1)),
-          ),
-        ),
     ]);
   }
 }
@@ -186,7 +170,7 @@ class _PointPainter extends CustomPainter {
   bool shouldRepaint(_PointPainter old) => old.color != color;
 }
 
-/// The marker's shield at a small size, for headings: the same colour and number or symbol the map shows.
+/// The marker's shield at a small size, for headings: the same colour and symbol the map shows.
 class MiniPin extends StatelessWidget {
   final Pin pin;
   final double height;
@@ -199,7 +183,7 @@ class MiniPin extends StatelessWidget {
       PinKind.restaurant => Icon(Icons.restaurant_rounded, color: Colors.white, size: 19 * k),
       PinKind.evening => Icon(Icons.star_rounded, color: Colors.white, size: 19 * k),
       PinKind.facility => Text(pin.emoji ?? '•', style: TextStyle(fontSize: 15 * k)),
-      PinKind.show => Text('${pin.number}', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16 * k)),
+      PinKind.show => Text('🎭', style: TextStyle(fontSize: 16 * k)),
     };
     return SizedBox(
       width: w,
