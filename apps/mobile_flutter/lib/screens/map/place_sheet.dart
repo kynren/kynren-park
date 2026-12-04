@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../ui/inside_list.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -140,16 +141,16 @@ class _PlaceSheetState extends State<PlaceSheet> {
       _Pill(icon: Icons.directions_walk_rounded, label: 'Go to', onTap: widget.onGoTo),
       if (_isShow)
         _Pill(
-          icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+          icon: favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
           label: favorite ? 'Favourited' : 'Favourite',
           on: favorite,
           onTap: () => user == null ? context.push('/auth') : shows.toggle(pin.id),
         )
       else if (pin.kind == PinKind.restaurant)
-        _Pill(icon: favorite ? Icons.favorite_rounded : Icons.favorite_border_rounded, label: favorite ? 'Favourited' : 'Favourite', on: favorite, onTap: () => eats.toggle(pin.id)),
-      if (_isShow) _Pill(icon: Icons.check_rounded, label: seen ? 'Done' : 'I did it', on: seen, onTap: markSeen),
+        _Pill(icon: favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart, label: favorite ? 'Favourited' : 'Favourite', on: favorite, onTap: () => eats.toggle(pin.id)),
+      if (_isShow) _Pill(icon: CupertinoIcons.checkmark_alt, label: seen ? 'Done' : 'I did it', on: seen, onTap: markSeen),
       if (pin.kind == PinKind.restaurant) _Pill(icon: Icons.restaurant_menu_rounded, label: 'Menu', onTap: widget.onOpen),
-      if (_isCar) _Pill(icon: Icons.delete_outline_rounded, label: 'Forget spot', onTap: widget.onOpen),
+      if (_isCar) _Pill(icon: CupertinoIcons.trash, label: 'Forget spot', onTap: widget.onOpen),
     ];
 
     return GestureDetector(
@@ -183,8 +184,8 @@ class _PlaceSheetState extends State<PlaceSheet> {
                             icon: pin.kind == PinKind.restaurant
                                 ? Icons.restaurant_rounded
                                 : bundle != null && sectionIds(bundle).contains(pin.id)
-                                    ? Icons.storefront_rounded // a park section, not something with times
-                                    : Icons.calendar_month_rounded,
+                                    ? CupertinoIcons.bag_fill // a park section, not something with times
+                                    : CupertinoIcons.calendar,
                             height: 96,
                             width: 96,
                             radius: 16,
@@ -203,7 +204,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                       if (sub.isNotEmpty || walk != null) ...[
                         const SizedBox(height: 8),
                         Row(children: [
-                          Icon(_isShow ? Icons.schedule_rounded : Icons.place_outlined, size: 17, color: c.sub),
+                          Icon(_isShow ? CupertinoIcons.clock : CupertinoIcons.placemark, size: 17, color: c.sub),
                           const SizedBox(width: 6),
                           Expanded(child: Text([if (sub.isNotEmpty) sub, ?walk].join('  ·  '), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 18 / 13.5, color: c.sub))),
                         ]),
@@ -214,7 +215,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   Tap(
                     onTap: widget.onClose,
                     label: 'Close',
-                    child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(Icons.close_rounded, size: 18, color: c.text)),
+                    child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(CupertinoIcons.xmark, size: 18, color: c.text)),
                   ),
                 ]),
                 const SizedBox(height: 14),
@@ -230,7 +231,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                       child: Row(children: [
                         Text(pin.hint ?? (pin.kind == PinKind.restaurant ? 'See the menu' : 'More information'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link)),
                         const SizedBox(width: 4),
-                        Icon(Icons.chevron_right_rounded, size: 20, color: c.link),
+                        Icon(CupertinoIcons.chevron_forward, size: 20, color: c.link),
                       ]),
                     ),
                   ),

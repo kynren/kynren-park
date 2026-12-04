@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -50,7 +51,7 @@ class _Page {
 
 const _recentKey = 'kynren_recent_searches';
 const _filters = <(String, String)>[('all', 'All'), ('saved', 'Saved'), ('show', 'Shows'), ('food', 'Food'), ('shop', 'Shops'), ('facility', 'Facilities')];
-const _kindIcon = {Kind.show: Icons.calendar_month_rounded, Kind.food: Icons.restaurant_rounded, Kind.shop: Icons.storefront_rounded, Kind.facility: Icons.place_rounded};
+const _kindIcon = {Kind.show: CupertinoIcons.calendar, Kind.food: Icons.restaurant_rounded, Kind.shop: CupertinoIcons.bag_fill, Kind.facility: CupertinoIcons.placemark_fill};
 const _tileTitle = {Kind.show: 'Shows', Kind.food: 'Food & drink', Kind.shop: 'Shops', Kind.facility: 'Facilities'};
 const _kindTitle = {Kind.show: 'Shows & attractions', Kind.food: 'Food & drink', Kind.shop: 'Shops', Kind.facility: 'Facilities'};
 final _kindColor = {Kind.show: featureGradient['programme']![0], Kind.food: featureGradient['restaurants']![0], Kind.shop: const Color(0xFF2F3E52), Kind.facility: const Color(0xFF4B5D73)};
@@ -69,22 +70,22 @@ const _facilityLabel = {
 }
 
 const _quick = [
-  (label: 'Programme', hint: 'What is on, and when', icon: Icons.calendar_month_rounded, to: '/shows'),
-  (label: 'My tickets', hint: 'Your QR codes', icon: Icons.confirmation_number_rounded, to: '/tickets'),
-  (label: 'Shuttle', hint: 'Timetable and stops', icon: Icons.directions_bus_rounded, to: '/shuttle'),
+  (label: 'Programme', hint: 'What is on, and when', icon: CupertinoIcons.calendar, to: '/shows'),
+  (label: 'My tickets', hint: 'Your QR codes', icon: CupertinoIcons.ticket_fill, to: '/tickets'),
+  (label: 'Shuttle', hint: 'Timetable and stops', icon: CupertinoIcons.bus, to: '/shuttle'),
   (label: 'Accessibility', hint: 'Step-free routes and support', icon: Icons.accessible_rounded, to: '/accessibility'),
 ];
 
 // What the search box can take the guest to besides places, found by the words people use for them.
 final _pages = [
-  _Page('Programme', 'What is on, and when', Icons.calendar_month_rounded, '/shows', ['programme', 'program', 'schedule', 'timetable', 'times', 'showtimes', 'today']),
-  _Page('My tickets', 'Your QR codes', Icons.confirmation_number_rounded, '/tickets', ['tickets', 'ticket', 'qr', 'code', 'booking', 'entry']),
-  _Page('Shuttle', 'Timetable and stops', Icons.directions_bus_rounded, '/shuttle', ['shuttle', 'bus', 'transport', 'stops', 'travel']),
+  _Page('Programme', 'What is on, and when', CupertinoIcons.calendar, '/shows', ['programme', 'program', 'schedule', 'timetable', 'times', 'showtimes', 'today']),
+  _Page('My tickets', 'Your QR codes', CupertinoIcons.ticket_fill, '/tickets', ['tickets', 'ticket', 'qr', 'code', 'booking', 'entry']),
+  _Page('Shuttle', 'Timetable and stops', CupertinoIcons.bus, '/shuttle', ['shuttle', 'bus', 'transport', 'stops', 'travel']),
   _Page('Accessibility', 'Step-free routes and support', Icons.accessible_rounded, '/accessibility', ['accessibility', 'accessible', 'wheelchair', 'disabled', 'stepfree', 'help', 'support']),
-  _Page('Plan my day', 'A route through the shows', Icons.route_rounded, '/plan', ['plan', 'itinerary', 'route', 'day', 'schedule']),
-  _Page('Park map', 'Find your way around', Icons.map_rounded, '/map', ['map', 'directions', 'navigate', 'find', 'where'], tab: true),
-  if (onlineOrderingOpen) _Page('My orders', 'Food and shop orders', Icons.receipt_long_rounded, '/orders', ['orders', 'order', 'receipt', 'purchase']),
-  _Page('Notifications', 'News from the park', Icons.notifications_none_rounded, '/notifications', ['notifications', 'alerts', 'news', 'messages']),
+  _Page('Plan my day', 'A route through the shows', CupertinoIcons.arrow_branch, '/plan', ['plan', 'itinerary', 'route', 'day', 'schedule']),
+  _Page('Park map', 'Find your way around', CupertinoIcons.map_fill, '/map', ['map', 'directions', 'navigate', 'find', 'where'], tab: true),
+  if (onlineOrderingOpen) _Page('My orders', 'Food and shop orders', CupertinoIcons.doc_text, '/orders', ['orders', 'order', 'receipt', 'purchase']),
+  _Page('Notifications', 'News from the park', CupertinoIcons.bell, '/notifications', ['notifications', 'alerts', 'news', 'messages']),
 ];
 
 class SearchScreen extends StatefulWidget {
@@ -255,7 +256,7 @@ class _SearchScreenState extends State<SearchScreen> {
         onChanged: (t) => setState(() => _query = t),
         onSubmitted: _remember,
         onFilter: _query.isEmpty ? null : _clearBox,
-        filterIcon: Icons.close_rounded,
+        filterIcon: CupertinoIcons.xmark,
         filterLabel: 'Clear search',
       ),
       children: [
@@ -273,7 +274,7 @@ class _SearchScreenState extends State<SearchScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
             child: GroupedList(indent: symbolIndent, rows: [
               if (_recent.isEmpty)
-                const ListLine(leading: ListSymbol(icon: Icons.schedule_rounded), title: 'Nothing yet', sub: 'What you search for is kept here, on your phone.')
+                const ListLine(leading: ListSymbol(icon: CupertinoIcons.clock), title: 'Nothing yet', sub: 'What you search for is kept here, on your phone.')
               else
                 for (final r in _recent)
                   ListLine(
@@ -282,9 +283,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       _remember(r);
                     },
                     chevron: false,
-                    leading: const ListSymbol(icon: Icons.schedule_rounded),
+                    leading: const ListSymbol(icon: CupertinoIcons.clock),
                     title: r,
-                    actions: [ListAction(icon: Icons.close_rounded, color: c.sub, label: 'Remove $r from recent searches', onTap: () => _forget(r))],
+                    actions: [ListAction(icon: CupertinoIcons.xmark, color: c.sub, label: 'Remove $r from recent searches', onTap: () => _forget(r))],
                   ),
             ]),
           ),
@@ -337,7 +338,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(40, 56, 40, 0),
               child: Column(children: [
-                Icon(Icons.search_rounded, color: c.placeholder, size: 34),
+                Icon(CupertinoIcons.search, color: c.placeholder, size: 34),
                 const SizedBox(height: 10),
                 Text(
                   q.isNotEmpty
@@ -396,7 +397,7 @@ class _SearchScreenState extends State<SearchScreen> {
       title: r.title,
       heading: Row(children: [
         Flexible(child: _marked(r.title, words, listTitleStyle(context), c.link)),
-        if (r.saved) ...[const SizedBox(width: 6), Icon(Icons.favorite_rounded, size: 14, color: c.link)],
+        if (r.saved) ...[const SizedBox(width: 6), Icon(CupertinoIcons.heart_fill, size: 14, color: c.link)],
       ]),
       lines: [
         Padding(padding: const EdgeInsets.only(top: 2), child: _marked(sub, words, listSubStyle(context), c.link)),
@@ -413,7 +414,7 @@ class _SearchScreenState extends State<SearchScreen> {
       actions: [
         if (r.focus != null)
           ListAction(
-            icon: Icons.place_outlined,
+            icon: CupertinoIcons.placemark,
             label: 'Show ${r.title} on the map',
             onTap: () {
               _remember(_query);

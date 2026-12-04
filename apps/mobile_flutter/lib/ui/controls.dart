@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'tap.dart';
@@ -150,7 +151,7 @@ class SearchPill extends StatelessWidget {
     this.onTap,
     this.onFilter,
     this.onSubmitted,
-    this.filterIcon = Icons.tune_rounded,
+    this.filterIcon = CupertinoIcons.slider_horizontal_3,
     this.filterLabel = 'Filters',
     this.autofocus = false,
   });
@@ -164,7 +165,7 @@ class SearchPill extends StatelessWidget {
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(context.isDark)),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: c.sub, size: 20),
+          Icon(CupertinoIcons.search, color: c.sub, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: onTap != null

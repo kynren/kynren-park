@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/api.dart';
@@ -122,7 +123,7 @@ class _DayShow extends StatelessWidget {
       onTap: () => context.push('/attraction/$slug'),
       alignTop: true,
       chevron: false,
-      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: Icons.calendar_month_rounded),
+      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: CupertinoIcons.calendar),
       title: name,
       lines: [
         Padding(

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/format.dart';
 import '../core/models.dart';
@@ -44,7 +45,7 @@ class ShowRow extends StatelessWidget {
     final live = session.status != 'SCHEDULED';
     return ListLine(
       onTap: onTap,
-      leading: RowPicture(image: image, color: _catColor(session), icon: Icons.calendar_month_rounded),
+      leading: RowPicture(image: image, color: _catColor(session), icon: CupertinoIcons.calendar),
       title: session.attractionName,
       lines: [Padding(padding: const EdgeInsets.only(top: 5), child: _TimePill(fmtTime(session.revisedStart ?? session.startTime)))],
       actions: [

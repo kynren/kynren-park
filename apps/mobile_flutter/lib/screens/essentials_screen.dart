@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -16,17 +17,17 @@ import '../ui/grouped_list.dart';
 const _icons = {
   'RESTROOM': Icons.wc_rounded,
   'BABY_CHANGING': Icons.child_friendly_rounded,
-  'FIRST_AID': Icons.medical_services_rounded,
-  'INFO': Icons.info_rounded,
-  'HELP': Icons.support_agent_rounded,
+  'FIRST_AID': CupertinoIcons.bandage_fill,
+  'INFO': CupertinoIcons.info_circle_fill,
+  'HELP': CupertinoIcons.headphones,
   'ENTRANCE': Icons.door_front_door_rounded,
-  'PARKING': Icons.local_parking_rounded,
-  'PICNIC': Icons.deck_rounded,
+  'PARKING': CupertinoIcons.car_detailed,
+  'PICNIC': CupertinoIcons.umbrella_fill,
   'ACCESSIBILITY': Icons.accessible_rounded,
-  'QUIET_SPACE': Icons.volume_down_rounded,
+  'QUIET_SPACE': CupertinoIcons.speaker_1_fill,
 };
 
-IconData _iconFor(String type) => _icons[type] ?? Icons.place_rounded;
+IconData _iconFor(String type) => _icons[type] ?? CupertinoIcons.placemark_fill;
 
 /// Park essentials: toilets, first aid, baby changing, information, parking and the rest, each kind with the nearest first and
 /// how far to walk. The three a guest is most likely to need in a hurry sit at the top.
@@ -56,7 +57,7 @@ class EssentialsScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(Icons.my_location_rounded, size: 19, color: c.link),
+                  Icon(CupertinoIcons.scope, size: 19, color: c.link),
                   const SizedBox(width: 8),
                   Text('See how far each one is', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
                 ]),
@@ -140,7 +141,7 @@ class _SpotRow extends StatelessWidget {
       leading: ListSymbol(icon: _iconFor(type)),
       title: poi.name,
       lines: [if (detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: spot.distanceText != null ? c.link : c.sub)))],
-      actions: [ListAction(icon: Icons.place_outlined, label: 'Show ${poi.name} on the map', onTap: () => context.go('/map?focus=${poi.id}'))],
+      actions: [ListAction(icon: CupertinoIcons.placemark, label: 'Show ${poi.name} on the map', onTap: () => context.go('/map?focus=${poi.id}'))],
     );
   }
 }

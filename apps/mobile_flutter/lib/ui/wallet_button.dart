@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,7 +72,7 @@ class _WalletButtonState extends State<WalletButton> {
             small: true,
             full: true,
             variant: ButtonVariant.soft,
-            icon: Icons.confirmation_number_rounded,
+            icon: CupertinoIcons.ticket_fill,
             loading: _busy,
             onPressed: () => _add(wallet),
           ),

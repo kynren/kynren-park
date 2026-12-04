@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -79,7 +80,7 @@ class _NoticeBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(color: colour.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14), border: Border.all(color: colour.withValues(alpha: 0.4))),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Icon(notice.serious ? Icons.error_outline_rounded : Icons.info_outline_rounded, size: 19, color: colour),
+        Icon(notice.serious ? CupertinoIcons.exclamationmark_circle : CupertinoIcons.info_circle, size: 19, color: colour),
         const SizedBox(width: 10),
         Expanded(child: Text(notice.text, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, fontWeight: FontWeight.w700, color: colour))),
       ]),
@@ -105,7 +106,7 @@ class _TicketRow extends StatelessWidget {
       onTap: onTap,
       padding: const EdgeInsets.all(14),
       child: Row(children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.confirmation_number_rounded, color: c.link, size: 22)),
+        Container(width: 46, height: 46, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.ticket_fill, color: c.link, size: 22)),
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -125,7 +126,7 @@ class _TicketRow extends StatelessWidget {
           ),
         ],
         const SizedBox(width: 8),
-        Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
+        Icon(CupertinoIcons.chevron_forward, color: c.placeholder, size: 20),
       ]),
     );
   }
@@ -234,7 +235,7 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
                     padding: const EdgeInsets.symmetric(vertical: 13),
                     decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(999)),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.qr_code_2_rounded, color: featureGradient['tickets']![0], size: 20),
+                      Icon(CupertinoIcons.qrcode, color: featureGradient['tickets']![0], size: 20),
                       const SizedBox(width: 8),
                       Text('Show at the gate', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: featureGradient['tickets']![0])),
                     ]),
@@ -248,7 +249,7 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
           child: KCard(
             padding: const EdgeInsets.all(14),
             child: Row(children: [
-              Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.person_rounded, color: c.link, size: 20)),
+              Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.person_fill, color: c.link, size: 20)),
               const SizedBox(width: 12),
               Expanded(child: Text(user != null ? ((user.name?.isNotEmpty ?? false) ? user.name! : (user.email ?? '')) : t('tickets.signInToBook'), maxLines: 2, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: c.text))),
               Tap(
@@ -264,7 +265,7 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
             child: KCard(
               padding: const EdgeInsets.all(24),
               child: Column(children: [
-                Container(width: 60, height: 60, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.confirmation_number_rounded, color: c.link, size: 28)),
+                Container(width: 60, height: 60, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.ticket_fill, color: c.link, size: 28)),
                 const SizedBox(height: 12),
                 Text('No tickets on this device yet', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.text)),
                 const SizedBox(height: 8),
@@ -276,7 +277,7 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
           Padding(
             padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
             child: Row(children: [
-              Icon(Icons.offline_pin_rounded, size: 15, color: c.sub),
+              Icon(CupertinoIcons.arrow_down_circle_fill, size: 15, color: c.sub),
               const SizedBox(width: 6),
               Expanded(child: Text(state.updatedAt == null ? 'Saved on this phone: opens without signal' : 'Saved on this phone: opens without signal · updated ${fmtRelative(state.updatedAt)}', style: TextStyle(fontSize: 12, color: c.sub))),
             ]),
@@ -310,7 +311,7 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              KButton('Find my bookings by email', full: true, variant: ButtonVariant.soft, icon: Icons.search_rounded, onPressed: () => context.push('/find-bookings')),
+              KButton('Find my bookings by email', full: true, variant: ButtonVariant.soft, icon: CupertinoIcons.search, onPressed: () => context.push('/find-bookings')),
               Padding(padding: const EdgeInsets.only(top: 14, bottom: 8), child: Text('Or enter a booking reference:', style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub))),
               Row(children: [
                 Expanded(child: KTextField(hint: 'Your booking reference', controller: _ref, capitalization: TextCapitalization.characters)),
@@ -403,10 +404,10 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
           Text('Hold this up at the gate. It works with no signal.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
           Column(children: [
             Row(children: [
-            Expanded(child: KButton('Full screen', small: true, full: true, icon: Icons.fullscreen_rounded, onPressed: () => openGateMode(context, siblings, siblings.indexWhere((x) => x.id == ticket.id)))),
+            Expanded(child: KButton('Full screen', small: true, full: true, icon: CupertinoIcons.fullscreen, onPressed: () => openGateMode(context, siblings, siblings.indexWhere((x) => x.id == ticket.id)))),
             const SizedBox(width: 10),
             Expanded(
-              child: KButton('Share', small: true, full: true, variant: ButtonVariant.soft, icon: Icons.ios_share_rounded, onPressed: () async {
+              child: KButton('Share', small: true, full: true, variant: ButtonVariant.soft, icon: CupertinoIcons.share, onPressed: () async {
                 try {
                   await shareTicket(ticket, holder: state.holderFor(ticket));
                 } catch (_) {
@@ -419,7 +420,7 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
             WalletButton(ticket: ticket),
           ]),
           if (siblings.length > 1)
-            KButton('Share all ${siblings.length} tickets', small: true, full: true, variant: ButtonVariant.soft, icon: Icons.group_outlined, onPressed: () async {
+            KButton('Share all ${siblings.length} tickets', small: true, full: true, variant: ButtonVariant.soft, icon: CupertinoIcons.person_2, onPressed: () async {
               try {
                 await shareTickets(siblings, holderFor: state.holderFor);
               } catch (_) {
@@ -429,7 +430,7 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
           Row(children: [
             if (ticketIcs(ticket) != null && (days == null || days >= 0)) ...[
               Expanded(
-                child: KButton('Add to calendar', small: true, full: true, variant: ButtonVariant.soft, icon: Icons.event_available_outlined, onPressed: () async {
+                child: KButton('Add to calendar', small: true, full: true, variant: ButtonVariant.soft, icon: CupertinoIcons.calendar_badge_plus, onPressed: () async {
                   try {
                     await shareIcs(ticketIcs(ticket)!, fileName: 'kynren-${ticket.date}', title: ticket.title);
                   } catch (_) {
@@ -439,7 +440,7 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
               ),
               const SizedBox(width: 10),
             ],
-            if (entrance != null) Expanded(child: KButton('Find the entrance', small: true, full: true, variant: ButtonVariant.soft, icon: Icons.place_outlined, onPressed: () => context.go('/map?focus=${entrance.id}'))),
+            if (entrance != null) Expanded(child: KButton('Find the entrance', small: true, full: true, variant: ButtonVariant.soft, icon: CupertinoIcons.placemark, onPressed: () => context.go('/map?focus=${entrance.id}'))),
           ]),
           KCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -461,8 +462,8 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
                     decoration: BoxDecoration(border: i < rows.length - 1 ? Border(bottom: BorderSide(color: c.line, width: 0.5)) : null),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       SizedBox(width: 92, child: Text(rows[i].$1, style: TextStyle(fontSize: 13.5, color: c.sub))),
-                      if (rows[i].$1 == 'Booking') Padding(padding: const EdgeInsets.only(right: 6, top: 2), child: Icon(Icons.copy_rounded, size: 14, color: c.link)),
-                      if (rows[i].$1 == 'Name') Padding(padding: const EdgeInsets.only(right: 6, top: 2), child: Icon(Icons.edit_rounded, size: 14, color: c.link)),
+                      if (rows[i].$1 == 'Booking') Padding(padding: const EdgeInsets.only(right: 6, top: 2), child: Icon(CupertinoIcons.doc_on_doc, size: 14, color: c.link)),
+                      if (rows[i].$1 == 'Name') Padding(padding: const EdgeInsets.only(right: 6, top: 2), child: Icon(CupertinoIcons.pencil, size: 14, color: c.link)),
                       Expanded(child: Text(rows[i].$2!, textAlign: TextAlign.right, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.text))),
                     ]),
                   ),
@@ -481,10 +482,10 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Row(children: [
-                        Icon(s.id == ticket.id ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded, size: 18, color: s.id == ticket.id ? c.link : c.placeholder),
+                        Icon(s.id == ticket.id ? CupertinoIcons.largecircle_fill_circle : CupertinoIcons.circle, size: 18, color: s.id == ticket.id ? c.link : c.placeholder),
                         const SizedBox(width: 10),
                         Expanded(child: Text([state.holderFor(s), s.priceName].where((x) => x != null && x.isNotEmpty).join(' · ').isEmpty ? s.title : [state.holderFor(s), s.priceName].where((x) => x != null && x.isNotEmpty).join(' · '), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: s.id == ticket.id ? FontWeight.w800 : FontWeight.w600, color: c.text))),
-                        if (s.id != ticket.id) Icon(Icons.chevron_right_rounded, size: 18, color: c.placeholder),
+                        if (s.id != ticket.id) Icon(CupertinoIcons.chevron_forward, size: 18, color: c.placeholder),
                       ]),
                     ),
                   ),
@@ -498,11 +499,11 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
                 const SizedBox(height: 12),
                 Wrap(spacing: 8, runSpacing: 8, children: [
                   for (final g in [
-                    (label: 'Getting here', icon: Icons.directions_bus_rounded, go: () => context.push('/shuttle')),
-                    if (parking != null) (label: 'Parking', icon: Icons.local_parking_rounded, go: () => context.go('/map?focus=${parking.id}')),
+                    (label: 'Getting here', icon: CupertinoIcons.bus, go: () => context.push('/shuttle')),
+                    if (parking != null) (label: 'Parking', icon: CupertinoIcons.car_detailed, go: () => context.go('/map?focus=${parking.id}')),
                     (label: 'Accessibility', icon: Icons.accessible_rounded, go: () => context.push('/accessibility')),
-                    (label: 'Programme', icon: Icons.calendar_month_rounded, go: () => context.push('/shows')),
-                    (label: 'Plan my day', icon: Icons.route_rounded, go: () => context.push('/plan')),
+                    (label: 'Programme', icon: CupertinoIcons.calendar, go: () => context.push('/shows')),
+                    (label: 'Plan my day', icon: CupertinoIcons.arrow_branch, go: () => context.push('/plan')),
                   ])
                     Tap(
                       onTap: g.go,

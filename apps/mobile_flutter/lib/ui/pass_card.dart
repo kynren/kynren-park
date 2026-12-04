@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../core/theme.dart';
@@ -31,7 +32,7 @@ class PassCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(24, 20, 24, 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                const Icon(Icons.confirmation_number_rounded, color: Color(0xCCFFFFFF), size: 16),
+                const Icon(CupertinoIcons.ticket_fill, color: Color(0xCCFFFFFF), size: 16),
                 const SizedBox(width: 8),
                 const Text('ENTRANCE TICKET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2, color: Color(0xCCFFFFFF))),
               ]),

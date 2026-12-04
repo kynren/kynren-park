@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -134,7 +135,7 @@ class _ScanScreenState extends State<ScanScreen> {
           right: 16,
           child: GestureDetector(
             onTap: () => context.canPop() ? context.pop() : context.go('/'),
-            child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Color(0x80000000), shape: BoxShape.circle), child: const Icon(Icons.close_rounded, color: Colors.white, size: 22)),
+            child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Color(0x80000000), shape: BoxShape.circle), child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 22)),
           ),
         ),
       ]),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -116,7 +117,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
                 Text('From ${poundsShort(savedFrom(savedHits))} in all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
               ]),
             ),
-            KButton('Share list', small: true, icon: Icons.ios_share_rounded, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: 'My shopping list'))),
+            KButton('Share list', small: true, icon: CupertinoIcons.share, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: 'My shopping list'))),
           ]),
         )),
         _hits(context, savedHits, saved),

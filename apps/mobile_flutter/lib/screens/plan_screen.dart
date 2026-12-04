@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -145,7 +146,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     height: 30,
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(color: _selected.contains(a.id) ? c.primary : c.tint, shape: BoxShape.circle),
-                    child: Icon(_selected.contains(a.id) ? Icons.check_rounded : Icons.star_border_rounded, color: _selected.contains(a.id) ? Colors.white : c.link, size: 16),
+                    child: Icon(_selected.contains(a.id) ? CupertinoIcons.checkmark_alt : CupertinoIcons.star, color: _selected.contains(a.id) ? Colors.white : c.link, size: 16),
                   ),
                 ],
               ),
@@ -156,7 +157,7 @@ class _PlanScreenState extends State<PlanScreen> {
           KButton(
             'Plan my evening for me',
             full: true,
-            icon: Icons.auto_awesome_rounded,
+            icon: CupertinoIcons.sparkles,
             onPressed: _loading
                 ? null
                 : () {

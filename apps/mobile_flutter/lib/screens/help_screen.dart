@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -69,7 +70,7 @@ class HelpScreen extends StatelessWidget {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Tokens.danger, borderRadius: BorderRadius.circular(20)),
               child: const Row(children: [
-                Icon(Icons.phone_rounded, color: Colors.white, size: 26),
+                Icon(CupertinoIcons.phone_fill, color: Colors.white, size: 26),
                 SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -89,7 +90,7 @@ class HelpScreen extends StatelessWidget {
               onTap: () => _call(context, phone),
               padding: const EdgeInsets.all(16),
               child: Row(children: [
-                Container(width: 44, height: 44, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Icons.support_agent_rounded, color: c.link)),
+                Container(width: 44, height: 44, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.headphones, color: c.link)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -107,7 +108,7 @@ class HelpScreen extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(Icons.my_location_rounded, size: 19, color: c.link),
+                Icon(CupertinoIcons.scope, size: 19, color: c.link),
                 const SizedBox(width: 8),
                 Text('Where you are', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
               ]),
@@ -120,7 +121,7 @@ class HelpScreen extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text('Show this screen to a member of staff. Your position is only on your phone.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),
-                KButton('Show me on the map', small: true, variant: ButtonVariant.soft, icon: Icons.map_rounded, onPressed: () => context.go('/map')),
+                KButton('Show me on the map', small: true, variant: ButtonVariant.soft, icon: CupertinoIcons.map_fill, onPressed: () => context.go('/map')),
               ] else ...[
                 Text('Turn on location to see where you are in the park, to tell staff.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),

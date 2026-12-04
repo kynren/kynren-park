@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -87,11 +88,11 @@ class _AuthScreenState extends State<AuthScreen> {
           KCard(
             padding: const EdgeInsets.all(16),
             child: Column(children: [
-              _benefit(c, Icons.confirmation_number_rounded, 'Your tickets, ready offline', 'A QR code that works at the gate without signal.'),
+              _benefit(c, CupertinoIcons.ticket_fill, 'Your tickets, ready offline', 'A QR code that works at the gate without signal.'),
               const SizedBox(height: 12),
-              _benefit(c, Icons.notifications_active_rounded, 'Show reminders', 'A nudge before each show on your plan.'),
+              _benefit(c, CupertinoIcons.bell_circle_fill, 'Show reminders', 'A nudge before each show on your plan.'),
               const SizedBox(height: 12),
-              _benefit(c, Icons.favorite_rounded, 'Your plan on every visit', 'Favourites and your day, saved to your account.'),
+              _benefit(c, CupertinoIcons.heart_fill, 'Your plan on every visit', 'Favourites and your day, saved to your account.'),
             ]),
           )
         else

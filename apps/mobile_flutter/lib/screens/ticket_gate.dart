@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -91,7 +92,7 @@ class _TicketGateState extends State<TicketGate> {
             Positioned(
               top: 6,
               left: 8,
-              child: IconButton(tooltip: 'Close', icon: const Icon(Icons.close_rounded, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
+              child: IconButton(tooltip: 'Close', icon: const Icon(CupertinoIcons.xmark, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
             ),
             if (many)
               Positioned(

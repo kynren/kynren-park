@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageFilter;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -26,7 +27,7 @@ class BellButton extends StatelessWidget {
         onDark: onDark,
         plain: plain,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 23),
+          const Icon(CupertinoIcons.bell, color: Colors.white, size: 23),
           if (unread > 0)
             Positioned(
               top: -2,
@@ -85,7 +86,7 @@ class KTitleBar extends StatelessWidget {
           Tap(
             onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
             label: back ? 'Go back' : 'Open menu',
-            child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? Icons.arrow_back_rounded : Icons.menu_rounded, color: Colors.white, size: 24)),
+            child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? CupertinoIcons.chevron_back : CupertinoIcons.line_horizontal_3, color: Colors.white, size: 24)),
           ),
           const SizedBox(width: 6),
         ],
@@ -152,7 +153,7 @@ class KTopBar extends StatelessWidget {
               Tap(
                 onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
                 label: back ? 'Go back' : 'Open menu',
-                child: _RoundIcon(onDark: true, child: Icon(back ? Icons.arrow_back_rounded : Icons.menu_rounded, color: Colors.white, size: 23)),
+                child: _RoundIcon(onDark: true, child: Icon(back ? CupertinoIcons.chevron_back : CupertinoIcons.line_horizontal_3, color: Colors.white, size: 23)),
               )
             else
               const SizedBox(width: 42),

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -23,27 +24,27 @@ class MenuEntry {
 /// What the park app offers beyond the tabs, grouped: the More tab shows it (and the side menu, when that is on).
 final menuGroups = [
   (title: 'Your visit', entries: [
-    const MenuEntry('My tickets', Icons.confirmation_number_rounded, '/tickets', personal: true),
-    const MenuEntry('Programme', Icons.calendar_month_rounded, '/shows'),
-    const MenuEntry('My day', Icons.star_rounded, '/plan', personal: true),
-    const MenuEntry('My group', Icons.groups_rounded, '/group'),
-    const MenuEntry('Passport', Icons.card_giftcard_rounded, '/passport'),
+    const MenuEntry('My tickets', CupertinoIcons.ticket_fill, '/tickets', personal: true),
+    const MenuEntry('Programme', CupertinoIcons.calendar, '/shows'),
+    const MenuEntry('My day', CupertinoIcons.star_fill, '/plan', personal: true),
+    const MenuEntry('My group', CupertinoIcons.person_3_fill, '/group'),
+    const MenuEntry('Passport', CupertinoIcons.gift_fill, '/passport'),
     if (onlineOrderingOpen) const MenuEntry('My orders', Icons.restaurant_rounded, '/orders', personal: true),
   ]),
   (title: 'Around the park', entries: [
-    MenuEntry('Scan a code', Icons.qr_code_scanner_rounded, '/scan'),
+    MenuEntry('Scan a code', CupertinoIcons.qrcode_viewfinder, '/scan'),
     MenuEntry('Park essentials', Icons.wc_rounded, '/essentials'),
-    MenuEntry('Need help?', Icons.support_agent_rounded, '/help'),
-    MenuEntry('Shuttle', Icons.directions_bus_rounded, '/shuttle'),
+    MenuEntry('Need help?', CupertinoIcons.headphones, '/help'),
+    MenuEntry('Shuttle', CupertinoIcons.bus, '/shuttle'),
     MenuEntry('Accessibility', Icons.accessible_rounded, '/accessibility'),
-    MenuEntry('Favourites', Icons.favorite_rounded, '/favorites'),
-    MenuEntry('Notifications', Icons.notifications_rounded, '/notifications'),
+    MenuEntry('Favourites', CupertinoIcons.heart_fill, '/favorites'),
+    MenuEntry('Notifications', CupertinoIcons.bell_fill, '/notifications'),
   ]),
   (title: 'You', entries: [
-    MenuEntry('Find my bookings', Icons.search_rounded, '/find-bookings', personal: true),
-    MenuEntry('Profile', Icons.person_rounded, '/profile'),
-    MenuEntry('Language', Icons.language_rounded, '/language'),
-    MenuEntry('Settings', Icons.tune_rounded, '/settings', personal: true),
+    MenuEntry('Find my bookings', CupertinoIcons.search, '/find-bookings', personal: true),
+    MenuEntry('Profile', CupertinoIcons.person_fill, '/profile'),
+    MenuEntry('Language', CupertinoIcons.globe, '/language'),
+    MenuEntry('Settings', CupertinoIcons.slider_horizontal_3, '/settings', personal: true),
   ]),
 ];
 
@@ -129,7 +130,7 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Expanded(child: Text((bundle?.branding?.appName ?? 'Kynren').toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 3))),
-                          Tap(onTap: () => _close(), label: 'Close menu', child: const Icon(Icons.close_rounded, color: Colors.white, size: 24)),
+                          Tap(onTap: () => _close(), label: 'Close menu', child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 24)),
                         ]),
                         const SizedBox(height: 18),
                         if (user != null)
@@ -164,7 +165,7 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                                     Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(e.icon, color: c.link, size: 20)),
                                     const SizedBox(width: 14),
                                     Expanded(child: Text(e.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text))),
-                                    Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
+                                    Icon(CupertinoIcons.chevron_forward, color: c.placeholder, size: 20),
                                   ]),
                                 ),
                               ),

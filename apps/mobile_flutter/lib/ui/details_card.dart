@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/auth.dart';
@@ -87,7 +88,7 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.edit_rounded, size: 15, color: c.link),
+                    Icon(CupertinoIcons.pencil, size: 15, color: c.link),
                     const SizedBox(width: 6),
                     Text('Edit', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.link)),
                   ]),
@@ -102,10 +103,10 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
           const SizedBox(height: 6),
         ],
         if (!_editing) ...[
-          line(Icons.person_rounded, 'Name', fullName),
-          if (user != null) line(Icons.mail_rounded, 'Email', user.email ?? ''),
-          line(Icons.phone_rounded, 'Phone', d['phone']!),
-          line(Icons.home_rounded, 'Address', d['address']!),
+          line(CupertinoIcons.person_fill, 'Name', fullName),
+          if (user != null) line(CupertinoIcons.mail_solid, 'Email', user.email ?? ''),
+          line(CupertinoIcons.phone_fill, 'Phone', d['phone']!),
+          line(CupertinoIcons.house_fill, 'Address', d['address']!),
           if (fromBookings) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Filled in from your bookings. Tap Edit to change anything.', style: TextStyle(fontSize: 12, color: c.sub))),
         ] else ...[
           const SizedBox(height: 8),
@@ -114,7 +115,7 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
           KTextField(label: 'Last name', hint: 'Last name', controller: _last, capitalization: TextCapitalization.words),
           if (user != null) ...[
             const SizedBox(height: 4),
-            line(Icons.mail_rounded, 'Email (your login, so it stays as it is)', user.email ?? ''),
+            line(CupertinoIcons.mail_solid, 'Email (your login, so it stays as it is)', user.email ?? ''),
           ] else
             const SizedBox(height: 12),
           KTextField(label: 'Phone', hint: 'Phone', controller: _phone, keyboardType: TextInputType.phone),

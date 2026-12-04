@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -228,12 +229,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   width: 104,
                   height: 104,
                   decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle, image: photo != null ? DecorationImage(image: photo, fit: BoxFit.cover) : null),
-                  child: photo == null ? Center(child: initials.isNotEmpty ? Text(initials, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)) : const Icon(Icons.person_rounded, color: Colors.white, size: 40)) : null,
+                  child: photo == null ? Center(child: initials.isNotEmpty ? Text(initials, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800)) : const Icon(CupertinoIcons.person_fill, color: Colors.white, size: 40)) : null,
                 ),
                 Positioned(
                   right: 2,
                   bottom: 2,
-                  child: Container(width: 32, height: 32, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.screen, width: 2)), child: const Icon(Icons.edit_rounded, color: Colors.white, size: 15)),
+                  child: Container(width: 32, height: 32, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle, border: Border.all(color: c.screen, width: 2)), child: const Icon(CupertinoIcons.pencil, color: Colors.white, size: 15)),
                 ),
               ]),
             ),

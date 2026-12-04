@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -88,7 +89,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       onRefresh: _load,
       children: [
         if (_orders.isEmpty)
-          const EmptyState(icon: Icons.receipt_long_rounded, title: 'No orders yet', body: 'Order ahead from the Restaurants tab and follow it here, from kitchen to collection.'),
+          const EmptyState(icon: CupertinoIcons.doc_text, title: 'No orders yet', body: 'Order ahead from the Restaurants tab and follow it here, from kitchen to collection.'),
         if (_orders.isNotEmpty)
           GroupedList(indent: 16, rows: [
           for (final o in _orders)
@@ -121,9 +122,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
 const _prefOptions = [
   ('wheelchair', 'Wheelchair user', 'Prioritise step-free routes and wheelchair-accessible attractions.', Icons.accessible_rounded),
-  ('visual', 'Low vision / blind', 'Highlight attractions with audio description.', Icons.hearing_rounded),
-  ('hearing', 'Deaf / hard of hearing', 'Highlight attractions with captioning or BSL.', Icons.closed_caption_rounded),
-  ('sensory', 'Sensory sensitivities', 'Surface sensory notes (noise, lighting, crowds) for each attraction.', Icons.volume_down_rounded),
+  ('visual', 'Low vision / blind', 'Highlight attractions with audio description.', CupertinoIcons.ear),
+  ('hearing', 'Deaf / hard of hearing', 'Highlight attractions with captioning or BSL.', CupertinoIcons.captions_bubble_fill),
+  ('sensory', 'Sensory sensitivities', 'Surface sensory notes (noise, lighting, crowds) for each attraction.', CupertinoIcons.speaker_1_fill),
 ];
 
 class AccessibilityScreen extends StatefulWidget {
@@ -178,7 +179,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
           onTap: () => context.push('/suits-me'),
           padding: const EdgeInsets.all(16),
           child: Row(children: [
-            Container(width: 42, height: 42, decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(14)), child: Icon(Icons.fact_check_rounded, size: 22, color: c.link)),
+            Container(width: 42, height: 42, decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(14)), child: Icon(CupertinoIcons.doc_checkmark, size: 22, color: c.link)),
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -187,7 +188,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                 Text('Choose what your group needs and see which attractions fit.', style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub)),
               ]),
             ),
-            Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20),
+            Icon(CupertinoIcons.chevron_forward, color: c.placeholder, size: 20),
           ]),
         ),
         if (user != null)
@@ -222,7 +223,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
           KCard(
             padding: const EdgeInsets.all(16),
             child: Row(children: [
-              Icon(Icons.lock_outline_rounded, size: 20, color: c.link),
+              Icon(CupertinoIcons.lock, size: 20, color: c.link),
               const SizedBox(width: 12),
               Expanded(child: Text('Sign in to save your accessibility preferences.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub))),
               Tap(onTap: () => context.push('/auth'), child: Text('Sign in', style: TextStyle(fontWeight: FontWeight.w800, color: c.link))),
@@ -234,13 +235,13 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
           Row(children: [
             Expanded(child: _statTile(c, Icons.accessible_rounded, accessible, 'step-free attraction${accessible == 1 ? '' : 's'}')),
             const SizedBox(width: 10),
-            Expanded(child: _statTile(c, Icons.hearing_rounded, audio, 'with audio description')),
+            Expanded(child: _statTile(c, CupertinoIcons.ear, audio, 'with audio description')),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: _statTile(c, Icons.closed_caption_rounded, captioned, 'with captions or BSL')),
+            Expanded(child: _statTile(c, CupertinoIcons.captions_bubble_fill, captioned, 'with captions or BSL')),
             const SizedBox(width: 10),
-            Expanded(child: _statTile(c, Icons.place_rounded, facilities.length, 'facilit${facilities.length == 1 ? 'y' : 'ies'} on the map')),
+            Expanded(child: _statTile(c, CupertinoIcons.placemark_fill, facilities.length, 'facilit${facilities.length == 1 ? 'y' : 'ies'} on the map')),
           ]),
         ]),
         if (facilities.isNotEmpty)
@@ -315,10 +316,10 @@ class _ShuttleScreenState extends State<ShuttleScreen> with MinuteTick<ShuttleSc
       children: [
         if (routes == null) ...const [SkeletonRow(), SkeletonRow()]
         else if (routes.isEmpty)
-          const EmptyState(icon: Icons.directions_bus_rounded, title: 'No shuttle routes yet', body: 'When the park sets up a shuttle, its stops and departure times will appear here.')
+          const EmptyState(icon: CupertinoIcons.bus, title: 'No shuttle routes yet', body: 'When the park sets up a shuttle, its stops and departure times will appear here.')
         else ...[
           Row(children: [
-            Icon(Icons.schedule_rounded, size: 16, color: c.sub),
+            Icon(CupertinoIcons.clock, size: 16, color: c.sub),
             const SizedBox(width: 8),
             Expanded(child: Text('A fixed timetable, not live bus tracking.', style: TextStyle(fontSize: 13, color: c.sub))),
           ]),
@@ -331,7 +332,7 @@ class _ShuttleScreenState extends State<ShuttleScreen> with MinuteTick<ShuttleSc
                     width: 38,
                     height: 38,
                     decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(12)),
-                    child: Icon(Icons.directions_bus_rounded, size: 20, color: c.link),
+                    child: Icon(CupertinoIcons.bus, size: 20, color: c.link),
                   ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(r['name'] as String, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.text))),

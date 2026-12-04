@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -51,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Widget row(IconData icon, String title, String sub, String to) => ListLine(onTap: () => context.push(to), leading: ListSymbol(icon: icon), title: title, sub: sub);
 
     Widget check(String text) => Row(children: [
-          Container(width: 20, height: 20, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle), child: const Icon(Icons.check_rounded, color: Colors.white, size: 13)),
+          Container(width: 20, height: 20, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle), child: const Icon(CupertinoIcons.checkmark_alt, color: Colors.white, size: 13)),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.text))),
         ]);
@@ -87,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               height: 92,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle, border: Border.all(color: c.card, width: 4), image: photo != null ? DecorationImage(image: photo, fit: BoxFit.cover) : null),
-              child: photo == null ? Stack(alignment: Alignment.center, children: [const ManagedImage(slot: 'profile.avatar'), Icon(Icons.person_rounded, color: c.link, size: 38)]) : null,
+              child: photo == null ? Stack(alignment: Alignment.center, children: [const ManagedImage(slot: 'profile.avatar'), Icon(CupertinoIcons.person_fill, color: c.link, size: 38)]) : null,
             ),
             const SizedBox(height: 10),
             Text('Hello${first.isNotEmpty ? ', $first' : ''}', textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.display, fontSize: 19.5, fontWeight: FontWeight.w800, color: c.text)),
@@ -117,15 +118,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ]),
           ),
         Row(children: [
-          tile(Icons.confirmation_number_rounded, 'My tickets', () => context.push('/tickets')),
+          tile(CupertinoIcons.ticket_fill, 'My tickets', () => context.push('/tickets')),
           const SizedBox(width: 12),
-          tile(Icons.calendar_month_rounded, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
+          tile(CupertinoIcons.calendar, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
         ]),
         GroupedList(indent: symbolIndent, rows: [
-          row(Icons.favorite_rounded, 'My favourites', 'Your saved shows and activities', '/favorites'),
-          row(Icons.check_rounded, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
+          row(CupertinoIcons.heart_fill, 'My favourites', 'Your saved shows and activities', '/favorites'),
+          row(CupertinoIcons.checkmark_alt, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
           if (onlineOrderingOpen) row(Icons.restaurant_rounded, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
-          if (user != null) row(Icons.tune_rounded, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
+          if (user != null) row(CupertinoIcons.slider_horizontal_3, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
         ]),
         if (user != null)
           KButton('Log out', full: true, variant: ButtonVariant.soft, onPressed: () async {

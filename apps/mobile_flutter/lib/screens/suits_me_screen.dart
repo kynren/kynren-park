@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -28,10 +29,10 @@ class SuitsMeScreen extends StatelessWidget {
     Future<void> toggle(Need n) => profile.update({needKey[n]!: !needs.contains(n)});
 
     ({Color color, IconData icon, String label}) look(AttractionFit f) => switch (f.fit) {
-          Fit.full => (color: Tokens.ok, icon: Icons.check_rounded, label: 'Meets everything you chose'),
-          Fit.partial => (color: _amber, icon: Icons.remove_rounded, label: 'Not available: ${f.missing.map((n) => needLabel[n]!.toLowerCase()).join(', ')}'),
-          Fit.none => (color: Tokens.danger, icon: Icons.close_rounded, label: 'None of what you chose is listed'),
-          Fit.unknown => (color: c.sub, icon: Icons.chevron_right_rounded, label: ''),
+          Fit.full => (color: Tokens.ok, icon: CupertinoIcons.checkmark_alt, label: 'Meets everything you chose'),
+          Fit.partial => (color: _amber, icon: CupertinoIcons.minus, label: 'Not available: ${f.missing.map((n) => needLabel[n]!.toLowerCase()).join(', ')}'),
+          Fit.none => (color: Tokens.danger, icon: CupertinoIcons.xmark, label: 'None of what you chose is listed'),
+          Fit.unknown => (color: c.sub, icon: CupertinoIcons.chevron_forward, label: ''),
         };
 
     return KScreen(
@@ -55,7 +56,7 @@ class SuitsMeScreen extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(color: needs.contains(n) ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (needs.contains(n)) ...[const Icon(Icons.check_rounded, size: 16, color: Colors.white), const SizedBox(width: 6)],
+                      if (needs.contains(n)) ...[const Icon(CupertinoIcons.checkmark_alt, size: 16, color: Colors.white), const SizedBox(width: 6)],
                       Text(needLabel[n]!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: needs.contains(n) ? Colors.white : c.link)),
                     ]),
                   ),

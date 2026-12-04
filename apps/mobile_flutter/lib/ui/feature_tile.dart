@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'cover.dart';
@@ -54,7 +55,7 @@ class FeatureTile extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             badge,
             const Spacer(),
-            if (onTap != null && !compact) Icon(Icons.chevron_right_rounded, size: 20, color: c.placeholder),
+            if (onTap != null && !compact) Icon(CupertinoIcons.chevron_forward, size: 20, color: c.placeholder),
           ]),
           SizedBox(height: compact ? 10 : 14),
           Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: compact ? 14 : 16, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.text)),

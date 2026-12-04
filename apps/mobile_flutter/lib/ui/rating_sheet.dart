@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/ratings.dart';
@@ -73,7 +74,7 @@ class _RatingSheetState extends State<_RatingSheet> {
               label: '$i star${i == 1 ? '' : 's'}',
               child: Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Icon(i <= _stars ? Icons.star_rounded : Icons.star_border_rounded, size: 40, color: i <= _stars ? Tokens.warn : c.placeholder),
+                child: Icon(i <= _stars ? CupertinoIcons.star_fill : CupertinoIcons.star, size: 40, color: i <= _stars ? Tokens.warn : c.placeholder),
               ),
             ),
           const SizedBox(width: 8),

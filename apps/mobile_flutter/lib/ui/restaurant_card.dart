@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../core/sync.dart';
 import '../core/sections.dart';
 import 'package:provider/provider.dart';
@@ -74,7 +75,7 @@ class RestaurantCard extends StatelessWidget {
           ),
         if (canOrder) Padding(padding: const EdgeInsets.only(top: 8), child: KButton('Order now', small: true, onPressed: open)),
       ],
-      actions: [ListAction(icon: faved ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: faved ? c.accent : c.link, label: faved ? 'Remove from favourites' : 'Add to favourites', onTap: onFav)],
+      actions: [ListAction(icon: faved ? CupertinoIcons.heart_fill : CupertinoIcons.heart, color: faved ? c.accent : c.link, label: faved ? 'Remove from favourites' : 'Add to favourites', onTap: onFav)],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -35,7 +36,7 @@ class AttractionListScreen extends StatelessWidget {
             for (final a in items)
               ListLine(
                 onTap: () => context.push('/attraction/${a.slug}'),
-                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Icons.star_rounded),
+                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: CupertinoIcons.star_fill),
                 title: a.name,
                 sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
                 lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.category.replaceAll('_', ' ').toLowerCase(), style: TextStyle(fontSize: 11.5, color: c.sub)))],

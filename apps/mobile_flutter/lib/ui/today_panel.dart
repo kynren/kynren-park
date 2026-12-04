@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -111,8 +112,8 @@ class _HeadingHome extends StatelessWidget {
         ],
         const SizedBox(height: 14),
         Wrap(spacing: 10, runSpacing: 10, children: [
-          if (car != null) KButton('Walk me to my car', small: true, icon: Icons.local_parking_rounded, onPressed: () => context.go('/map?focus=parked-car')),
-          KButton('Shuttle times', small: true, variant: car != null ? ButtonVariant.soft : ButtonVariant.solid, icon: Icons.directions_bus_rounded, onPressed: () => context.push('/shuttle')),
+          if (car != null) KButton('Walk me to my car', small: true, icon: CupertinoIcons.car_detailed, onPressed: () => context.go('/map?focus=parked-car')),
+          KButton('Shuttle times', small: true, variant: car != null ? ButtonVariant.soft : ButtonVariant.solid, icon: CupertinoIcons.bus, onPressed: () => context.push('/shuttle')),
         ]),
       ]),
     );
@@ -140,11 +141,11 @@ class _Ask extends StatelessWidget {
             Text(text, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
             const SizedBox(height: 6),
             Row(children: [
-              for (var i = 0; i < 5; i++) Icon(Icons.star_border_rounded, size: 24, color: Tokens.warn),
+              for (var i = 0; i < 5; i++) Icon(CupertinoIcons.star, size: 24, color: Tokens.warn),
             ]),
           ]),
         ),
-        Tap(onTap: onLater, label: 'Not now', child: Padding(padding: const EdgeInsets.all(6), child: Icon(Icons.close_rounded, size: 20, color: c.placeholder))),
+        Tap(onTap: onLater, label: 'Not now', child: Padding(padding: const EdgeInsets.all(6), child: Icon(CupertinoIcons.xmark, size: 20, color: c.placeholder))),
       ]),
     );
   }
@@ -202,14 +203,14 @@ class _Tiles extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tiles = <Widget>[
-      FeatureTile(color: Tokens.accent, icon: Icons.support_agent_rounded, title: 'Need help?', sub: 'Staff and first aid', onTap: () => context.push('/help')),
+      FeatureTile(color: Tokens.accent, icon: CupertinoIcons.headphones, title: 'Need help?', sub: 'Staff and first aid', onTap: () => context.push('/help')),
       if (passport != null && passport!.stamps.isNotEmpty)
-        FeatureTile(color: const Color(0xFFD08A12), icon: Icons.card_giftcard_rounded, title: 'Passport', sub: '$found of ${passport!.stamps.length} stamps', onTap: () => context.push('/passport')),
-      FeatureTile(color: const Color(0xFF2F6FB5), icon: Icons.groups_rounded, title: 'My group', sub: inGroup ? 'Plan shared' : 'Share your plan', onTap: () => context.push('/group')),
+        FeatureTile(color: const Color(0xFFD08A12), icon: CupertinoIcons.gift_fill, title: 'Passport', sub: '$found of ${passport!.stamps.length} stamps', onTap: () => context.push('/passport')),
+      FeatureTile(color: const Color(0xFF2F6FB5), icon: CupertinoIcons.person_3_fill, title: 'My group', sub: inGroup ? 'Plan shared' : 'Share your plan', onTap: () => context.push('/group')),
       if (car != null)
-        FeatureTile(color: const Color(0xFF4B5D73), icon: Icons.local_parking_rounded, title: 'Your car', sub: here == null ? 'On your map' : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
+        FeatureTile(color: const Color(0xFF4B5D73), icon: CupertinoIcons.car_detailed, title: 'Your car', sub: here == null ? 'On your map' : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
       else if (visiting)
-        FeatureTile(color: const Color(0xFF4B5D73), icon: Icons.local_parking_rounded, title: 'Parked?', sub: 'Save the spot', onTap: () => _saveCar(context)),
+        FeatureTile(color: const Color(0xFF4B5D73), icon: CupertinoIcons.car_detailed, title: 'Parked?', sub: 'Save the spot', onTap: () => _saveCar(context)),
     ];
     // Two to a row at matching heights; a lone last tile takes the whole width, so there is never a gap.
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

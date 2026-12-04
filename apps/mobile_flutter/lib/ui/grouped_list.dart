@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'cover.dart';
@@ -118,7 +119,7 @@ class ListLine extends StatelessWidget {
         if (actions.isNotEmpty) const SizedBox(width: 4),
         ...actions,
         // the same height as an action, so the two stay level in a row that is aligned to its top
-        if (chevron && onTap != null) ...[const SizedBox(width: 2), SizedBox(height: 44, child: Icon(Icons.chevron_right_rounded, color: c.placeholder, size: 20))],
+        if (chevron && onTap != null) ...[const SizedBox(width: 2), SizedBox(height: 44, child: Icon(CupertinoIcons.chevron_forward, color: c.placeholder, size: 20))],
       ]),
     );
     return onTap == null ? row : Tap(onTap: onTap, scaleTo: 0.985, label: label, child: row);

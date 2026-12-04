@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storiedlands/core/theme.dart';
@@ -156,7 +157,7 @@ void main() {
     expect(find.text('Location is off'), findsOneWidget);
     expect(find.textContaining('Turn it on to see where you are'), findsOneWidget);
     await tester.tap(find.text('Turn on'));
-    await tester.tap(find.byIcon(Icons.close_rounded));
+    await tester.tap(find.byIcon(CupertinoIcons.xmark));
     expect((enabled, closed), (1, 1));
 
     await tester.pumpWidget(host(true));

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/eat_logic.dart';
@@ -48,7 +49,7 @@ class SaveHeart extends StatelessWidget {
     return Tap(
       onTap: onTap,
       label: saved ? 'Remove $name from saved' : 'Save $name',
-      child: Padding(padding: const EdgeInsets.all(10), child: Icon(saved ? Icons.favorite_rounded : Icons.favorite_border_rounded, size: 21, color: saved ? c.accent : c.sub)),
+      child: Padding(padding: const EdgeInsets.all(10), child: Icon(saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart, size: 21, color: saved ? c.accent : c.sub)),
     );
   }
 }
@@ -144,11 +145,11 @@ class ShopCard extends StatelessWidget {
     return ListLine(
       onTap: open,
       label: shop.name,
-      leading: RowPicture(image: picture, color: featureGradient['shops']![0], icon: Icons.storefront_rounded),
+      leading: RowPicture(image: picture, color: featureGradient['shops']![0], icon: CupertinoIcons.bag_fill),
       title: shop.name,
       sub: sub,
       lines: [if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 4), child: OpenStatus(state: state, walk: walk))],
-      actions: [ListAction(icon: Icons.place_outlined, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
+      actions: [ListAction(icon: CupertinoIcons.placemark, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
     );
   }
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../core/sections.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -871,7 +872,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             child: Column(children: [
               Row(children: [
                 if (sideMenuEnabled) ...[
-                  roundBtn(Icon(Icons.menu_rounded, color: c.text, size: 24), 'Open menu', () => context.push('/menu'), size: 54),
+                  roundBtn(Icon(CupertinoIcons.line_horizontal_3, color: c.text, size: 24), 'Open menu', () => context.push('/menu'), size: 54),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
@@ -886,12 +887,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       _searchCtl.clear();
                       _nearOpen = !_nearOpen;
                     }),
-                    filterIcon: Icons.explore_outlined,
+                    filterIcon: CupertinoIcons.compass,
                     filterLabel: _nearOpen ? 'Hide places near you' : 'Show places near you',
                   ),
                 ),
                 const SizedBox(width: 10),
-                roundBtn(Icon(Icons.qr_code_scanner_rounded, color: c.text, size: 22), 'Scan a QR code', () => context.push('/scan'), size: 54),
+                roundBtn(Icon(CupertinoIcons.qrcode_viewfinder, color: c.text, size: 22), 'Scan a QR code', () => context.push('/scan'), size: 54),
               ]),
               if (_nearOpen && q.isEmpty)
                 listCard([
@@ -955,7 +956,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   if (a.abs() < 0.005) return const SizedBox.shrink();
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: roundBtn(Transform.rotate(angle: a, child: const Icon(Icons.navigation_rounded, color: Tokens.accent, size: 22)), 'Point the map north', () => _goTo(viewToContent(_view.value, Offset(_vp.width / 2, _vp.height / 2)), _scale, maxScale, angle: 0)),
+                    child: roundBtn(Transform.rotate(angle: a, child: const Icon(CupertinoIcons.location_north_fill, color: Tokens.accent, size: 22)), 'Point the map north', () => _goTo(viewToContent(_view.value, Offset(_vp.width / 2, _vp.height / 2)), _scale, maxScale, angle: 0)),
                   );
                 },
               ),
@@ -963,11 +964,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               const SizedBox(height: 10),
               roundBtn(Text('－', style: TextStyle(fontFamily: Tokens.display, fontSize: 17.5, fontWeight: FontWeight.w700, color: c.text)), 'Zoom out', () => zoomBy(_scale - 0.4)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Icons.map_outlined, color: c.link, size: 20), 'Show the whole park', () => _goTo(Offset(fit.width / 2, fit.height / 2), 1, maxScale, angle: 0)),
+              roundBtn(Icon(CupertinoIcons.map, color: c.link, size: 20), 'Show the whole park', () => _goTo(Offset(fit.width / 2, fit.height / 2), 1, maxScale, angle: 0)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Icons.my_location_rounded, color: c.link, size: 20), 'Centre on my location', () => _goTo(youAreHere, 2, maxScale)),
+              roundBtn(Icon(CupertinoIcons.scope, color: c.link, size: 20), 'Centre on my location', () => _goTo(youAreHere, 2, maxScale)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Icons.local_parking_rounded, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? 'Take me to my car' : 'Save where I parked', parkingTap),
+              roundBtn(Icon(CupertinoIcons.car_detailed, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? 'Take me to my car' : 'Save where I parked', parkingTap),
             ]),
           ),
           // "Tap the map to explore" hint, until the guest opens something

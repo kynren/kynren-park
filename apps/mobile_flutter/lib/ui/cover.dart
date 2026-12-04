@@ -1,4 +1,5 @@
 import 'dart:ui' as ui;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'flat_art.dart';
 import 'header_art.dart';
@@ -73,7 +74,7 @@ class Cover extends StatelessWidget {
     super.key,
     this.image,
     this.color = const Color(0xFF1B2B4B),
-    this.icon = Icons.star_rounded,
+    this.icon = CupertinoIcons.star_fill,
     this.height = 150,
     this.width,
     this.radius = 0,

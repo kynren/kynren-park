@@ -1,4 +1,5 @@
 import 'dart:ui' show ImageFilter;
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
@@ -200,7 +201,7 @@ class CloseButton extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: const BoxDecoration(color: Color(0x55000000), shape: BoxShape.circle),
-              child: const Icon(Icons.close_rounded, color: Colors.white, size: 22),
+              child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 22),
             ),
           ),
         ),
