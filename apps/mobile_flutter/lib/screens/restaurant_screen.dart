@@ -18,6 +18,7 @@ import '../core/saved_dishes.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/detail_kit.dart';
+import '../ui/dish_picture.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/ph.dart';
@@ -257,6 +258,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 15),
                 decoration: BoxDecoration(border: i == items.length - 1 ? null : Border(bottom: BorderSide(color: c.line, width: 0.5))),
                 child: Row(children: [
+                  if (m.image != null) ...[DishPicture(url: m.image!, name: m.name), const SizedBox(width: 12)],
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(m.name, style: TextStyle(fontWeight: FontWeight.w700, color: c.text, fontSize: 16)),

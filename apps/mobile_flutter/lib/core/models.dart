@@ -208,13 +208,16 @@ class Session {
 
 class MenuItem {
   final String id, name;
-  final String? description;
+
+  /// The dish's picture, when staff have added one.
+  final String? description, image;
   final int priceCents;
   final List<String> dietaryTags;
   MenuItem.fromJson(Json j)
       : id = j['id'] as String,
         name = j['name'] as String,
         description = _s(j['description']),
+        image = _s(j['image']),
         priceCents = (j['priceCents'] as num?)?.toInt() ?? 0,
         dietaryTags = _strs(j['dietaryTags']);
 }

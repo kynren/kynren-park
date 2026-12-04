@@ -83,7 +83,7 @@ class PinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = switch (pin.kind) {
+    final glyph = pin.spread != null ? Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 16)) : switch (pin.kind) {
       PinKind.restaurant => const Icon(Ph.forkKnife, color: Colors.white, size: 19),
       PinKind.evening => const Icon(Ph.starFill, color: Colors.white, size: 19),
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
@@ -180,7 +180,7 @@ class MiniPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = height * 38 / 46, k = height / 46;
-    final glyph = switch (pin.kind) {
+    final glyph = pin.spread != null ? Text(pin.emoji ?? '•', style: TextStyle(fontSize: 16 * k)) : switch (pin.kind) {
       PinKind.restaurant => Icon(Ph.forkKnife, color: Colors.white, size: 19 * k),
       PinKind.evening => Icon(Ph.starFill, color: Colors.white, size: 19 * k),
       PinKind.facility => Text(pin.emoji ?? '•', style: TextStyle(fontSize: 15 * k)),

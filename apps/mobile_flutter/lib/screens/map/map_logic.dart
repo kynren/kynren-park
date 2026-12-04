@@ -184,7 +184,15 @@ class Pin {
   final Color? color;
   final PinKind kind;
   final String title;
+
+  /// Set on a marker that came out of a park section: where on the screen it stands, from the section's spot (x, y).
+  final Offset? spread;
+
+  /// The page it opens, when that cannot be told from its kind.
+  final String? route;
   const Pin({
+    this.spread,
+    this.route,
     required this.id,
     this.attractionId,
     required this.x,

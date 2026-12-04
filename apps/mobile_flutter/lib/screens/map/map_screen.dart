@@ -26,6 +26,7 @@ import '../../ui/tap.dart';
 import 'map_logic.dart';
 import 'map_widgets.dart';
 import 'place_sheet.dart';
+import 'section_fan.dart';
 import 'rotatable_viewer.dart';
 import '../../ui/ph.dart';
 
@@ -60,6 +61,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   final Set<String> _facilityPicked = {}; // facility types chosen under Facilities; empty means all of them
   ParkedSpot? _car;
   Pin? _selected, _closing;
+  String? _open; // the park section whose outlets are out on the map
+  bool _linkWaits = false; // a link asked for a place before the park's details had loaded
   bool _searchOpen = true, _nearOpen = false, _hintDismissed = false, _hintVisible = false;
   Timer? _hintTimer;
   bool _bannerDismissed = _outsideBannerDismissed;
@@ -178,7 +181,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
   /// Bring a pin to the centre of the viewport and zoom in on it, whatever the earlier pan and zoom were.
   /// With the place card up, the pin sits in the part of the map the card leaves clear, not behind it.
-  void _focusPin(Pin pin, double target, double maxScale) => _goTo(Offset(pin.x, pin.y), target, maxScale, screen: _selected?.id == pin.id ? Offset(_vp.width / 2, _clearY) : null);
+  void _focusPin(Pin pin, double target, double maxScale) => _goTo(Offset(pin.x, pin.y), target, maxScale, screen: _selected?.id == pin.id ? Offset(_vp.width / 2, _clearY) - (pin.spread ?? Offset.zero) : null);
 
   /// How much of the screen's bottom the place card covers (set while building), and the middle of what is left above it.
   double _sheetReserve = 360;
@@ -187,9 +190,29 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   /// Selecting a pin that would sit behind the card (or off the edge) slides the map so it does not.
   void _bringIntoClear(Pin pin) {
     if (_vp.isEmpty) return;
-    final s = _screenOf(Offset(pin.x, pin.y));
+    final lift = pin.spread ?? Offset.zero; // a section's outlet stands to one side of the section's spot
+    final s = _screenOf(Offset(pin.x, pin.y)) + lift;
     final hidden = s.dy > _vp.height - _sheetReserve - 30 || s.dy < 90 || s.dx < 30 || s.dx > _vp.width - 30;
-    if (hidden) _goTo(Offset(pin.x, pin.y), _scale, _scale, screen: Offset(s.dx.clamp(60.0, _vp.width - 60), _clearY));
+    if (hidden) _goTo(Offset(pin.x, pin.y), _scale, _scale, screen: Offset(s.dx.clamp(60.0, _vp.width - 60), _clearY) - lift);
+  }
+
+  // ------------------------------------------------------------- sections
+
+  /// Bring the outlets of a park section out around its pin, with the map centred on it.
+  void _openSection(Pin pin, double maxScale) {
+    HapticFeedback.selectionClick();
+    _dismissPopup();
+    setState(() {
+      _open = pin.id;
+      _hintDismissed = true;
+    });
+    _goTo(Offset(pin.x, pin.y), math.max(_scale, 2.6), maxScale, screen: Offset(_vp.width / 2, _vp.height * 0.5));
+  }
+
+  void _closeSection() {
+    if (_open == null) return;
+    _dismissPopup();
+    setState(() => _open = null);
   }
 
   // ---------------------------------------------------------------- popup
@@ -226,13 +249,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   // ------------------------------------------------------------ deep links
 
   void _handleParams() {
-    final sync = context.read<SyncState>();
-    final b = sync.bundle;
+    final b = context.read<SyncState>().bundle;
+    _linkWaits = b == null && (widget.focus != null || widget.spot != null);
     if (widget.focus != null) {
       final isRestaurant = b?.restaurants.any((r) => r.id == widget.focus) ?? false;
       final kinds = {for (final k in facilityKinds(b?.facilityCategories ?? const [])) k.key: k};
       final isFacility = b?.pois.any((p) => p.id == widget.focus && kinds.containsKey(p.type)) ?? false;
-      _cats.add(isRestaurant ? Cat.restaurants : isFacility ? Cat.facilities : Cat.shows);
+      final isShop = b?.shops.any((s) => s.id == widget.focus) ?? false;
+      _cats.add(isRestaurant ? Cat.restaurants : isFacility || isShop ? Cat.facilities : Cat.shows);
       _appliedFocus = null;
     }
     if (widget.spot != null && b != null) {
@@ -261,7 +285,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         }
       }
       _cats.add(cat);
-      _pendingSpot = mapTargetOf(b, target); // a place inside a section: show the section's pin
+      _pendingSpot = target;
     }
   }
 
@@ -289,6 +313,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     final dark = context.isDark;
     final sync = context.watch<SyncState>();
     final bundle = sync.bundle;
+    if (_linkWaits && bundle != null) _handleParams(); // now it can tell which layer the place is on
     final favs = context.watch<FavoritesState>().ids;
     final gps = context.watch<LocationState>().gps;
     final top = MediaQuery.paddingOf(context).top;
@@ -341,8 +366,6 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       // ---- pins
       final sections = bundle == null ? <String>{} : sectionIds(bundle);
-      // The map opened on a place inside a section means the section's pin.
-      final focusId = widget.focus == null || bundle == null ? widget.focus : mapTargetOf(bundle, widget.focus!);
       final pins = <Pin>[];
       if (_cats.contains(Cat.restaurants)) {
         for (final r in bundle?.restaurants ?? <Restaurant>[]) {
@@ -386,15 +409,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         }
       }
 
-      // A park section (Fruma) also shows when what is inside it is asked for: its food under Restaurants, its things to
-      // do under Shows. One pin however many layers want it.
+      // A park section (Fruma) is always on the map, whichever layers are on: it is the way to everything inside it.
       if (bundle != null) {
         for (final id in sections) {
           final poi = poiById[id];
           if (poi == null || pins.any((p) => p.id == id)) continue;
-          final food = _cats.contains(Cat.restaurants) && bundle.restaurants.any((r) => r.insidePoiId == id);
-          final things = bundle.attractions.any((a) => a.insidePoiId == id && keepShow(a.id));
-          if (!food && !things) continue;
           final p = toXY(poi.lat, poi.lng);
           final def = kindBy[poi.type];
           pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, poi.heroImage), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def?.emoji ?? '🏡', color: parseHex(poi.color, Color(def?.color ?? 0xFF2E7D5B)), title: poi.name, subtitle: insideCount(bundle, poi.id), zone: poi.mapZone));
@@ -426,9 +445,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         pins.add(Pin(id: parkedCarId, x: p.dx, y: p.dy, lat: at.lat, lng: at.lng, kind: PinKind.facility, emoji: '🚗', color: const Color(0xFF1F7A5C), title: 'Your car', subtitle: 'Saved ${fmtRelative(car.savedAt)}', hint: 'Forget this spot'));
       }
 
+      // The open section, while its pin is on the map, and the markers that came out of it.
+      final openPin = _open == null || bundle == null ? null : pins.where((p) => p.id == _open).firstOrNull;
+      final nowMin = ukNow().hour * 60 + ukNow().minute;
+      final fan = openPin == null ? const <Pin>[] : fanPins(bundle!, openPin, nowMin, nextBy);
+
       // The selected pin's current position (it re-projects when the map changes).
       final dp = _displayPin;
-      final selPin = dp == null ? null : (pins.where((p) => p.id == dp.id).firstOrNull ?? dp);
+      final selPin = dp == null ? null : ([...pins, ...fan].where((p) => p.id == dp.id).firstOrNull ?? dp);
 
       // ---- clustering: pins group into their area (mapZone) and open into single pins as the guest zooms in.
       final zones = <String, List<Pin>>{};
@@ -562,7 +586,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         setState(() {
           _cats.add(kind);
           if (kind == Cat.facilities) _facilityPicked.clear(); // a type chip must not hide the place just asked for
-          _pendingSelect = bundle == null ? id : mapTargetOf(bundle, id);
+          _pendingSelect = id;
           _searchCtl.clear();
         });
         FocusScope.of(context).unfocus();
@@ -642,29 +666,31 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           }
         }
         if (!ready) return;
-        if (_pendingSelect != null) {
-          final pin = pins.where((p) => p.id == _pendingSelect).firstOrNull;
-          if (pin != null) {
-            _pendingSelect = null;
+        // Show the place asked for: a section opens, and a place inside one opens it and picks that place out.
+        bool reveal(String id) {
+          final target = bundle == null ? id : mapTargetOf(bundle, id);
+          final pin = pins.where((p) => p.id == target || p.attractionId == target).firstOrNull;
+          if (pin == null) return false;
+          if (sections.contains(pin.id)) {
+            _openSection(pin, maxScale);
+            final inner = target == id ? null : fanPins(bundle!, pin, nowMin, nextBy).where((p) => p.id == id).firstOrNull;
+            if (inner != null) {
+              _select(inner);
+              _focusPin(inner, 3.4, maxScale);
+            }
+          } else {
+            _open = null;
             _select(pin);
             _focusPin(pin, 3.4, maxScale);
           }
+          return true;
         }
-        if (_pendingSpot != null) {
-          final pin = pins.where((p) => p.id == _pendingSpot || p.attractionId == _pendingSpot).firstOrNull;
-          if (pin != null) {
-            _pendingSpot = null;
-            _select(pin);
-            _focusPin(pin, 3.4, maxScale);
-          }
-        }
+
+        if (_pendingSelect != null && reveal(_pendingSelect!)) _pendingSelect = null;
+        if (_pendingSpot != null && reveal(_pendingSpot!)) _pendingSpot = null;
         if (widget.focus != null && _appliedFocus != widget.focus) {
-          final pin = pins.where((p) => p.id == focusId).firstOrNull;
-          if (pin != null) {
-            _appliedFocus = widget.focus;
-            _select(pin);
-            _focusPin(pin, 3.4, maxScale);
-          }
+          _appliedFocus = widget.focus;
+          if (!reveal(widget.focus!)) _appliedFocus = null; // its pin is not there yet
         }
       });
 
@@ -673,6 +699,10 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         if (s == null) return;
         if (s.id == parkedCarId) {
           forgetCar();
+          return;
+        }
+        if (s.route != null) {
+          context.push(s.route!); // an outlet inside a section
           return;
         }
         if (s.kind == PinKind.restaurant && s.slug != null) {
@@ -714,15 +744,32 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       Widget markers() {
         final items = <Widget>[];
+        // a section pin brings its outlets out (or puts them away) instead of opening a card
+        void press(Pin pin) {
+          if (sections.contains(pin.id)) {
+            pin.id == openPin?.id ? _closeSection() : _openSection(pin, maxScale);
+            return;
+          }
+          if (_open != null) setState(() => _open = null);
+          _select(pin);
+        }
+
         for (final cl in clusters) {
           if (cl.zone != null) {
             items.add(Anchored(controller: _view, x: cl.x, y: cl.y, width: 130, height: 76, anchorX: 65, anchorY: 23, child: Align(alignment: Alignment.topCenter, child: AreaBubble(count: cl.pins.length, zone: cl.zone!, onTap: () => zoomToCluster(cl)))));
           } else if (cl.pins.length == 1) {
             final pin = cl.pins.first;
-            items.add(Anchored(controller: _view, x: pin.x, y: pin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: PinMarker(pin: pin, selected: _selected?.id == pin.id, onTap: () => _select(pin))));
+            if (pin.id == openPin?.id) continue; // drawn last, on top
+            final marker = PinMarker(pin: pin, selected: _selected?.id == pin.id, onTap: () => press(pin));
+            items.add(Anchored(key: ValueKey('pin-${pin.id}'), controller: _view, x: pin.x, y: pin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: openPin == null ? marker : Opacity(opacity: 0.3, child: marker)));
           } else {
             items.add(Anchored(controller: _view, x: cl.x, y: cl.y, width: 40, height: 40, anchorX: 20, anchorY: 20, child: CountBubble(count: cl.pins.length, onTap: () => zoomToCluster(cl))));
           }
+        }
+        if (openPin != null) {
+          final half = SectionFan.half(fan);
+          items.add(Anchored(key: ValueKey('open-${openPin.id}'), controller: _view, x: openPin.x, y: openPin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: PinMarker(pin: openPin, selected: true, onTap: () => press(openPin))));
+          items.add(Anchored(key: ValueKey('fan-of-${openPin.id}'), controller: _view, x: openPin.x, y: openPin.y, width: half.width * 2, height: half.height * 2, anchorX: half.width, anchorY: half.height, child: SectionFan(pins: fan, selectedId: _selected?.id, onTap: _select)));
         }
         return Stack(clipBehavior: Clip.none, children: items);
       }
@@ -737,7 +784,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
               onTap: () {
-                _dismissPopup();
+                // first the card goes, then (on the next tap) the section's outlets
+                _selected != null ? _dismissPopup() : _closeSection();
                 FocusScope.of(context).unfocus();
               },
               onDoubleTapDown: (d) => _lastDoubleTap = d.localPosition,
@@ -999,8 +1047,17 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 child: PlaceSheet(key: ValueKey(_displayPin!.id), pin: _displayPin!, distance: selectedDist, bottomInset: MediaQuery.paddingOf(context).bottom - 6, onClose: _dismissPopup, onOpen: openDetail, onGoTo: goToSelected),
               ),
             ),
+          // While a section's outlets are out: its name, its own page and a way to put them away.
+          if (openPin != null && _displayPin == null)
+            Positioned(
+              key: const ValueKey('section-bar'),
+              left: 14,
+              right: 14,
+              bottom: barTop + 56,
+              child: SectionBar(name: openPin.title, count: fan.length, onAbout: () => context.push('/facility/${openPin.id}'), onClose: _closeSection),
+            ),
           // Facility types, while the Facilities layer is on: pick toilets, first aid and so on.
-          if (_cats.contains(Cat.facilities) && _displayPin == null)
+          if (_cats.contains(Cat.facilities) && _displayPin == null && openPin == null)
             Positioned(
               key: const ValueKey('facility-chips'),
               left: 0,
