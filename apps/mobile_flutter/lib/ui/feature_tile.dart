@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'cover.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// A small card about one thing: a coloured rounded square with its symbol, then its name and a line about it, on a
 /// card washed with the same colour. [compact] is the narrower kind, three to a row.
@@ -55,7 +55,7 @@ class FeatureTile extends StatelessWidget {
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             badge,
             const Spacer(),
-            if (onTap != null && !compact) Icon(CupertinoIcons.chevron_forward, size: 20, color: c.placeholder),
+            if (onTap != null && !compact) Icon(Ph.caretRight, size: 20, color: c.placeholder),
           ]),
           SizedBox(height: compact ? 10 : 14),
           Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: compact ? 14 : 16, fontWeight: FontWeight.w800, letterSpacing: -0.2, color: c.text)),

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -26,6 +25,7 @@ import '../ui/screen.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 // Screen edge, then the card's own padding: the ruler and every show's timeline sit inside identical
 // cards, so their hours line up.
@@ -270,7 +270,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               padding: const EdgeInsets.all(_cardPad),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Icon(CupertinoIcons.calendar, color: c.link, size: 18),
+                  Icon(Ph.calendarBlank, color: c.link, size: 18),
                   const SizedBox(width: 8),
                   Text('Today · ${shortDay(today)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
                   const Spacer(),
@@ -283,7 +283,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
                   Tap(
                     onTap: () => _share(programmeText('Kynren – The Storied Lands · Today, ${longDay(today)}', [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
                     label: 'Share today’s programme',
-                    child: Icon(CupertinoIcons.share, color: c.link, size: 20),
+                    child: Icon(Ph.export, color: c.link, size: 20),
                   ),
                 ]),
                 const SizedBox(height: 6),
@@ -375,7 +375,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 40),
             alignment: Alignment.center,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(CupertinoIcons.calendar, size: 40, color: c.placeholder),
+              Icon(Ph.calendarBlank, size: 40, color: c.placeholder),
               const SizedBox(height: 14),
               Text(
                 // a later day is shown above; an older bundle may still name today, which would read as wrong once the shows are over
@@ -508,7 +508,7 @@ class _ProgramRow extends StatelessWidget {
             Tap(
               onTap: onTap,
               label: attraction.name,
-              child: RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: CupertinoIcons.calendar),
+              child: RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Ph.calendarBlank),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -543,8 +543,8 @@ class _ProgramRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            ListAction(icon: fav ? CupertinoIcons.heart_fill : CupertinoIcons.heart, color: fav ? Tokens.danger : c.link, label: fav ? 'Remove ${attraction.name} from your favourites' : 'Add ${attraction.name} to your favourites', onTap: onFav),
-            ListAction(icon: CupertinoIcons.placemark, label: 'Show ${attraction.name} on the map', onTap: onMap),
+            ListAction(icon: fav ? Ph.heartFill : Ph.heart, color: fav ? Tokens.danger : c.link, label: fav ? 'Remove ${attraction.name} from your favourites' : 'Add ${attraction.name} to your favourites', onTap: onFav),
+            ListAction(icon: Ph.mapPin, label: 'Show ${attraction.name} on the map', onTap: onMap),
           ]),
         ),
         // The time bar: always whole, with every time in view.
@@ -587,8 +587,8 @@ class _UpNextCard extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        if (!line.live) ...[action(CupertinoIcons.calendar_badge_plus, 'Add ${attraction.name} to your calendar', onCalendar), const SizedBox(width: 8)],
-        action(CupertinoIcons.placemark, 'Show ${attraction.name} on the map', onMap),
+        if (!line.live) ...[action(Ph.calendarPlus, 'Add ${attraction.name} to your calendar', onCalendar), const SizedBox(width: 8)],
+        action(Ph.mapPin, 'Show ${attraction.name} on the map', onMap),
       ]),
     );
   }
@@ -623,7 +623,7 @@ class _MyDayCard extends StatelessWidget {
       padding: const EdgeInsets.all(_cardPad),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
-          const Icon(CupertinoIcons.star_fill, color: Tokens.gold, size: 20),
+          const Icon(Ph.starFill, color: Tokens.gold, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text('My day · ${plan.ordered.length} ${plan.ordered.length == 1 ? 'show' : 'shows'}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
         ]),
@@ -632,7 +632,7 @@ class _MyDayCard extends StatelessWidget {
           Row(children: [
             SizedBox(width: 52, child: Text(sessionTimeText(s), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.text))),
             Expanded(child: Text(s.attractionName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text))),
-            Tap(onTap: () => onRemove(s), label: 'Remove ${s.attractionName} from my day', child: Padding(padding: const EdgeInsets.all(6), child: Icon(CupertinoIcons.xmark, size: 18, color: c.sub))),
+            Tap(onTap: () => onRemove(s), label: 'Remove ${s.attractionName} from my day', child: Padding(padding: const EdgeInsets.all(6), child: Icon(Ph.x, size: 18, color: c.sub))),
           ]),
           if (s.canOverlap)
             Padding(
@@ -643,7 +643,7 @@ class _MyDayCard extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(left: 52, bottom: 4),
               child: Row(children: [
-                Icon(CupertinoIcons.exclamationmark_triangle, size: 15, color: noteFor[s.id]!.clash ? Tokens.danger : Tokens.warn),
+                Icon(Ph.warning, size: 15, color: noteFor[s.id]!.clash ? Tokens.danger : Tokens.warn),
                 const SizedBox(width: 5),
                 Expanded(child: Text(dayNoteText(noteFor[s.id]!), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: noteFor[s.id]!.clash ? Tokens.danger : c.sub))),
               ]),
@@ -651,9 +651,9 @@ class _MyDayCard extends StatelessWidget {
         ],
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          action(CupertinoIcons.calendar_badge_plus, 'Add all to calendar', onCalendar),
-          action(CupertinoIcons.share, 'Share', onShare),
-          action(CupertinoIcons.trash, 'Clear', onClear),
+          action(Ph.calendarPlus, 'Add all to calendar', onCalendar),
+          action(Ph.export, 'Share', onShare),
+          action(Ph.trash, 'Clear', onClear),
         ]),
       ]),
     );
@@ -702,11 +702,11 @@ class _SessionSheet extends StatelessWidget {
             if ((s.note ?? '').isNotEmpty) Text(s.note!, style: TextStyle(fontSize: 13.5, color: c.sub)),
           ],
           const SizedBox(height: 6),
-          if (!dead) item(picked ? CupertinoIcons.checkmark_circle_fill : CupertinoIcons.star, picked ? 'In my day · tap to remove' : 'Add to my day', onPick, color: picked ? Tokens.gold : null),
-          if (!dead) item(CupertinoIcons.calendar_badge_plus, 'Add to calendar', onCalendar),
-          item(CupertinoIcons.placemark, 'Find it on the map', onMap),
-          item(CupertinoIcons.share, 'Share this time', onShare),
-          item(CupertinoIcons.info_circle, 'About the show', onOpen),
+          if (!dead) item(picked ? Ph.checkCircleFill : Ph.star, picked ? 'In my day · tap to remove' : 'Add to my day', onPick, color: picked ? Tokens.gold : null),
+          if (!dead) item(Ph.calendarPlus, 'Add to calendar', onCalendar),
+          item(Ph.mapPin, 'Find it on the map', onMap),
+          item(Ph.export, 'Share this time', onShare),
+          item(Ph.info, 'About the show', onOpen),
         ]),
       ),
     );

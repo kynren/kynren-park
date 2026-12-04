@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../core/sync.dart';
 import '../core/sections.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +9,7 @@ import '../core/theme.dart';
 import 'controls.dart';
 import 'cover.dart';
 import 'grouped_list.dart';
+import 'ph.dart';
 
 /// One restaurant, as a row of a list: its small picture (or the fork-and-knife square), name, cuisine and hours, whether it
 /// is open now, how far it is to walk, the dietary choices on its menu, and a heart. The row opens its page (menu and map
@@ -45,7 +45,7 @@ class RestaurantCard extends StatelessWidget {
       onTap: open,
       label: r.name,
       alignTop: true,
-      leading: RowPicture(image: r.heroImage, color: featureGradient['restaurants']![0], icon: Icons.restaurant_rounded),
+      leading: RowPicture(image: r.heroImage, color: featureGradient['restaurants']![0], icon: Ph.forkKnife),
       title: r.name,
       sub: sub,
       lines: [
@@ -75,7 +75,7 @@ class RestaurantCard extends StatelessWidget {
           ),
         if (canOrder) Padding(padding: const EdgeInsets.only(top: 8), child: KButton('Order now', small: true, onPressed: open)),
       ],
-      actions: [ListAction(icon: faved ? CupertinoIcons.heart_fill : CupertinoIcons.heart, color: faved ? c.accent : c.link, label: faved ? 'Remove from favourites' : 'Add to favourites', onTap: onFav)],
+      actions: [ListAction(icon: faved ? Ph.heartFill : Ph.heart, color: faved ? c.accent : c.link, label: faved ? 'Remove from favourites' : 'Add to favourites', onTap: onFav)],
     );
   }
 }

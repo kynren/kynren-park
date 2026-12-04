@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,6 +15,7 @@ import '../ui/kimage.dart';
 import '../ui/managed_image.dart';
 import '../ui/screen.dart';
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 /// The photo a guest picked, as an image provider that works on phone and web.
 ImageProvider? profilePhoto(String? uri) {
@@ -52,7 +52,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     Widget row(IconData icon, String title, String sub, String to) => ListLine(onTap: () => context.push(to), leading: ListSymbol(icon: icon), title: title, sub: sub);
 
     Widget check(String text) => Row(children: [
-          Container(width: 20, height: 20, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle), child: const Icon(CupertinoIcons.checkmark_alt, color: Colors.white, size: 13)),
+          Container(width: 20, height: 20, decoration: const BoxDecoration(color: Tokens.ok, shape: BoxShape.circle), child: const Icon(Ph.check, color: Colors.white, size: 13)),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.text))),
         ]);
@@ -88,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               height: 92,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle, border: Border.all(color: c.card, width: 4), image: photo != null ? DecorationImage(image: photo, fit: BoxFit.cover) : null),
-              child: photo == null ? Stack(alignment: Alignment.center, children: [const ManagedImage(slot: 'profile.avatar'), Icon(CupertinoIcons.person_fill, color: c.link, size: 38)]) : null,
+              child: photo == null ? Stack(alignment: Alignment.center, children: [const ManagedImage(slot: 'profile.avatar'), Icon(Ph.user, color: c.link, size: 38)]) : null,
             ),
             const SizedBox(height: 10),
             Text('Hello${first.isNotEmpty ? ', $first' : ''}', textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.display, fontSize: 19.5, fontWeight: FontWeight.w800, color: c.text)),
@@ -118,15 +118,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ]),
           ),
         Row(children: [
-          tile(CupertinoIcons.ticket_fill, 'My tickets', () => context.push('/tickets')),
+          tile(Ph.ticket, 'My tickets', () => context.push('/tickets')),
           const SizedBox(width: 12),
-          tile(CupertinoIcons.calendar, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
+          tile(Ph.calendarBlank, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
         ]),
         GroupedList(indent: symbolIndent, rows: [
-          row(CupertinoIcons.heart_fill, 'My favourites', 'Your saved shows and activities', '/favorites'),
-          row(CupertinoIcons.checkmark_alt, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
-          if (onlineOrderingOpen) row(Icons.restaurant_rounded, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
-          if (user != null) row(CupertinoIcons.slider_horizontal_3, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
+          row(Ph.heartFill, 'My favourites', 'Your saved shows and activities', '/favorites'),
+          row(Ph.check, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
+          if (onlineOrderingOpen) row(Ph.forkKnife, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
+          if (user != null) row(Ph.slidersHorizontal, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
         ]),
         if (user != null)
           KButton('Log out', full: true, variant: ButtonVariant.soft, onPressed: () async {

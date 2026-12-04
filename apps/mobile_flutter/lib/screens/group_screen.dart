@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +14,7 @@ import '../core/theme.dart';
 import '../core/visit.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
+import '../ui/ph.dart';
 
 /// The message sent to the rest of the group.
 String groupInvite(GroupPlan g) =>
@@ -141,7 +141,7 @@ class _GroupScreenState extends State<GroupScreen> {
               const SizedBox(height: 4),
               Text('Your picks for today become the group’s plan. Share the code, and everyone sees the same shows and meeting spot, and can change them.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
               const SizedBox(height: 12),
-              KButton('Start a group plan', small: true, icon: CupertinoIcons.person_3_fill, loading: _busy, onPressed: _start),
+              KButton('Start a group plan', small: true, icon: Ph.usersThree, loading: _busy, onPressed: _start),
             ]),
           ),
         ),
@@ -156,7 +156,7 @@ class _GroupScreenState extends State<GroupScreen> {
               const SizedBox(height: 12),
               Wrap(spacing: 10, runSpacing: 10, children: [
                 KButton('Join', small: true, loading: _busy, onPressed: () => _join(_code.text)),
-                KButton('Scan their code', small: true, variant: ButtonVariant.soft, icon: CupertinoIcons.qrcode_viewfinder, onPressed: () => context.push('/scan')),
+                KButton('Scan their code', small: true, variant: ButtonVariant.soft, icon: Ph.scan, onPressed: () => context.push('/scan')),
               ]),
             ]),
           ),
@@ -184,7 +184,7 @@ class _GroupScreenState extends State<GroupScreen> {
             const SizedBox(height: 8),
             Text('The others scan this with the app’s scanner, or type the code.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
             const SizedBox(height: 12),
-            KButton('Share the code', small: true, icon: CupertinoIcons.share, onPressed: () => SharePlus.instance.share(ShareParams(text: groupInvite(g)))),
+            KButton('Share the code', small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: groupInvite(g)))),
             if (day.groupStale) ...[
               const SizedBox(height: 10),
               Text('Offline: showing the plan as it last was.', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
@@ -224,9 +224,9 @@ class _GroupScreenState extends State<GroupScreen> {
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
-              KButton(meet == null ? 'Meet here' : 'Move it to here', small: true, icon: CupertinoIcons.map_pin_ellipse, loading: _busy, onPressed: _setMeet),
+              KButton(meet == null ? 'Meet here' : 'Move it to here', small: true, icon: Ph.mapPinPlus, loading: _busy, onPressed: _setMeet),
               if (meet != null)
-                KButton('Directions', small: true, variant: ButtonVariant.soft, icon: Icons.directions_walk_rounded, onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${meet.lat},${meet.lng}'), mode: LaunchMode.externalApplication)),
+                KButton('Directions', small: true, variant: ButtonVariant.soft, icon: Ph.personSimpleWalk, onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${meet.lat},${meet.lng}'), mode: LaunchMode.externalApplication)),
             ]),
           ]),
         ),

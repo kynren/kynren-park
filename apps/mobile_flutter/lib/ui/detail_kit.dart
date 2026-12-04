@@ -1,5 +1,4 @@
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
@@ -11,6 +10,7 @@ import 'tap.dart';
 import 'screen_header.dart' show bannerHeaders;
 import 'status_bar.dart';
 import 'top_bar.dart';
+import 'ph.dart';
 
 // Shared visual language for the show / restaurant / shop / facility detail pages: a full-bleed photo
 // (or the feature's own gradient when there is none) with a rounded sheet rising over it.
@@ -201,7 +201,7 @@ class CloseButton extends StatelessWidget {
               width: 42,
               height: 42,
               decoration: const BoxDecoration(color: Color(0x55000000), shape: BoxShape.circle),
-              child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 22),
+              child: const Icon(Ph.x, color: Colors.white, size: 22),
             ),
           ),
         ),
@@ -219,7 +219,7 @@ class SheetTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Semantics(header: true, child: Text(title, style: TextStyle(fontFamily: Tokens.display, color: c.text, fontSize: 30, fontWeight: FontWeight.w800, height: 35 / 30, letterSpacing: -0.8))),
+        Semantics(header: true, child: Text(title, style: TextStyle(fontFamily: Tokens.display, color: c.text, fontSize: 21, fontWeight: FontWeight.w800, height: 26 / 21, letterSpacing: -0.4))),
         if (subtitle != null) Padding(padding: const EdgeInsets.only(top: 3), child: Text(subtitle!, style: TextStyle(color: c.sub, fontSize: 14))),
       ]),
     );
@@ -365,7 +365,7 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(top: 24, bottom: 10),
-        child: Semantics(header: true, child: Text(text, style: TextStyle(fontFamily: Tokens.display, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: context.ui.text))),
+        child: Semantics(header: true, child: Text(text, style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: context.ui.text))),
       );
 }
 

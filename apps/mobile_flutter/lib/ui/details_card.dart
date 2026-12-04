@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/auth.dart';
@@ -7,6 +6,7 @@ import '../core/theme.dart';
 import '../core/tickets.dart';
 import 'controls.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// "Your details": the guest's name, email, phone and address, read-only until they press Edit. Signed in, the name and
 /// phone come from their bookings; whatever they save here wins over that from then on.
@@ -88,7 +88,7 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(CupertinoIcons.pencil, size: 15, color: c.link),
+                    Icon(Ph.pencilSimple, size: 15, color: c.link),
                     const SizedBox(width: 6),
                     Text('Edit', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.link)),
                   ]),
@@ -103,10 +103,10 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
           const SizedBox(height: 6),
         ],
         if (!_editing) ...[
-          line(CupertinoIcons.person_fill, 'Name', fullName),
-          if (user != null) line(CupertinoIcons.mail_solid, 'Email', user.email ?? ''),
-          line(CupertinoIcons.phone_fill, 'Phone', d['phone']!),
-          line(CupertinoIcons.house_fill, 'Address', d['address']!),
+          line(Ph.user, 'Name', fullName),
+          if (user != null) line(Ph.envelope, 'Email', user.email ?? ''),
+          line(Ph.phoneFill, 'Phone', d['phone']!),
+          line(Ph.houseFill, 'Address', d['address']!),
           if (fromBookings) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Filled in from your bookings. Tap Edit to change anything.', style: TextStyle(fontSize: 12, color: c.sub))),
         ] else ...[
           const SizedBox(height: 8),
@@ -115,7 +115,7 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
           KTextField(label: 'Last name', hint: 'Last name', controller: _last, capitalization: TextCapitalization.words),
           if (user != null) ...[
             const SizedBox(height: 4),
-            line(CupertinoIcons.mail_solid, 'Email (your login, so it stays as it is)', user.email ?? ''),
+            line(Ph.envelope, 'Email (your login, so it stays as it is)', user.email ?? ''),
           ] else
             const SizedBox(height: 12),
           KTextField(label: 'Phone', hint: 'Phone', controller: _phone, keyboardType: TextInputType.phone),

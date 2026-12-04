@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -7,6 +6,7 @@ import '../core/my_day.dart' show groupCodeFrom;
 import '../core/passport.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../ui/ph.dart';
 
 // Accepts kynren://spot/<type>/<id> (and an https .../s/<type>/<id> fallback).
 ({String type, String id})? _parseSpot(String data) {
@@ -135,7 +135,7 @@ class _ScanScreenState extends State<ScanScreen> {
           right: 16,
           child: GestureDetector(
             onTap: () => context.canPop() ? context.pop() : context.go('/'),
-            child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Color(0x80000000), shape: BoxShape.circle), child: const Icon(CupertinoIcons.xmark, color: Colors.white, size: 22)),
+            child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Color(0x80000000), shape: BoxShape.circle), child: const Icon(Ph.x, color: Colors.white, size: 22)),
           ),
         ),
       ]),

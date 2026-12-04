@@ -1,7 +1,7 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// A rounded, softly shadowed surface.
 class KCard extends StatelessWidget {
@@ -69,7 +69,7 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Semantics(
               header: true,
-              child: Text(title, style: TextStyle(fontFamily: Tokens.display, fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text)),
+              child: Text(title, style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, letterSpacing: -0.3, color: c.text)),
             ),
           ),
           ?trailing,
@@ -151,7 +151,7 @@ class SearchPill extends StatelessWidget {
     this.onTap,
     this.onFilter,
     this.onSubmitted,
-    this.filterIcon = CupertinoIcons.slider_horizontal_3,
+    this.filterIcon = Ph.slidersHorizontal,
     this.filterLabel = 'Filters',
     this.autofocus = false,
   });
@@ -165,7 +165,7 @@ class SearchPill extends StatelessWidget {
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(context.isDark)),
       child: Row(
         children: [
-          Icon(CupertinoIcons.search, color: c.sub, size: 20),
+          Icon(Ph.magnifyingGlass, color: c.sub, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: onTap != null

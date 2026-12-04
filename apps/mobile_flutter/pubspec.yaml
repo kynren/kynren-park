@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.1+60
+version: 1.0.1+61
 
 environment:
   sdk: ^3.13.1
@@ -91,6 +91,13 @@ flutter:
 
   # One typeface for the whole app (Plus Jakarta Sans, SIL Open Font License).
   fonts:
+    # the app's symbols (lib/ui/ph.dart), MIT licence in the same folder
+    - family: PhosphorBold
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Bold.ttf
+    - family: PhosphorFill
+      fonts:
+        - asset: assets/fonts/phosphor/Phosphor-Fill.ttf
     - family: Jakarta
       fonts:
         - asset: assets/fonts/PlusJakartaSans-400Regular.ttf

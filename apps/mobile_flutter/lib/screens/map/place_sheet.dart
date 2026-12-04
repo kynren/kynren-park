@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../../ui/inside_list.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +20,7 @@ import '../../ui/square_picture.dart';
 import '../../ui/tap.dart';
 import 'map_logic.dart';
 import 'map_widgets.dart';
+import '../../ui/ph.dart';
 
 /// Sessions of other days, fetched once and kept for the rest of the app session.
 final _dayCache = <String, List<Session>>{};
@@ -138,19 +138,19 @@ class _PlaceSheetState extends State<PlaceSheet> {
     }
 
     final pills = <Widget>[
-      _Pill(icon: Icons.directions_walk_rounded, label: 'Go to', onTap: widget.onGoTo),
+      _Pill(icon: Ph.personSimpleWalk, label: 'Go to', onTap: widget.onGoTo),
       if (_isShow)
         _Pill(
-          icon: favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+          icon: favorite ? Ph.heartFill : Ph.heart,
           label: favorite ? 'Favourited' : 'Favourite',
           on: favorite,
           onTap: () => user == null ? context.push('/auth') : shows.toggle(pin.id),
         )
       else if (pin.kind == PinKind.restaurant)
-        _Pill(icon: favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart, label: favorite ? 'Favourited' : 'Favourite', on: favorite, onTap: () => eats.toggle(pin.id)),
-      if (_isShow) _Pill(icon: CupertinoIcons.checkmark_alt, label: seen ? 'Done' : 'I did it', on: seen, onTap: markSeen),
-      if (pin.kind == PinKind.restaurant) _Pill(icon: Icons.restaurant_menu_rounded, label: 'Menu', onTap: widget.onOpen),
-      if (_isCar) _Pill(icon: CupertinoIcons.trash, label: 'Forget spot', onTap: widget.onOpen),
+        _Pill(icon: favorite ? Ph.heartFill : Ph.heart, label: favorite ? 'Favourited' : 'Favourite', on: favorite, onTap: () => eats.toggle(pin.id)),
+      if (_isShow) _Pill(icon: Ph.check, label: seen ? 'Done' : 'I did it', on: seen, onTap: markSeen),
+      if (pin.kind == PinKind.restaurant) _Pill(icon: Ph.forkKnife, label: 'Menu', onTap: widget.onOpen),
+      if (_isCar) _Pill(icon: Ph.trash, label: 'Forget spot', onTap: widget.onOpen),
     ];
 
     return GestureDetector(
@@ -182,10 +182,10 @@ class _PlaceSheetState extends State<PlaceSheet> {
                         ? Cover(
                             color: pinTint(pin),
                             icon: pin.kind == PinKind.restaurant
-                                ? Icons.restaurant_rounded
+                                ? Ph.forkKnife
                                 : bundle != null && sectionIds(bundle).contains(pin.id)
-                                    ? CupertinoIcons.bag_fill // a park section, not something with times
-                                    : CupertinoIcons.calendar,
+                                    ? Ph.storefront // a park section, not something with times
+                                    : Ph.calendarBlank,
                             height: 96,
                             width: 96,
                             radius: 16,
@@ -204,7 +204,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                       if (sub.isNotEmpty || walk != null) ...[
                         const SizedBox(height: 8),
                         Row(children: [
-                          Icon(_isShow ? CupertinoIcons.clock : CupertinoIcons.placemark, size: 17, color: c.sub),
+                          Icon(_isShow ? Ph.clock : Ph.mapPin, size: 17, color: c.sub),
                           const SizedBox(width: 6),
                           Expanded(child: Text([if (sub.isNotEmpty) sub, ?walk].join('  ·  '), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, height: 18 / 13.5, color: c.sub))),
                         ]),
@@ -215,7 +215,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   Tap(
                     onTap: widget.onClose,
                     label: 'Close',
-                    child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(CupertinoIcons.xmark, size: 18, color: c.text)),
+                    child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(Ph.x, size: 18, color: c.text)),
                   ),
                 ]),
                 const SizedBox(height: 14),
@@ -231,7 +231,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                       child: Row(children: [
                         Text(pin.hint ?? (pin.kind == PinKind.restaurant ? 'See the menu' : 'More information'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link)),
                         const SizedBox(width: 4),
-                        Icon(CupertinoIcons.chevron_forward, size: 20, color: c.link),
+                        Icon(Ph.caretRight, size: 20, color: c.link),
                       ]),
                     ),
                   ),

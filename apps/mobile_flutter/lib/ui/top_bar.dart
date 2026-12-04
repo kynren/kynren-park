@@ -1,5 +1,4 @@
 import 'dart:ui' show ImageFilter;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +6,7 @@ import '../core/notifications.dart';
 import '../core/side_menu.dart';
 import '../core/theme.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// The notifications bell, with the unread count.
 class BellButton extends StatelessWidget {
@@ -27,7 +27,7 @@ class BellButton extends StatelessWidget {
         onDark: onDark,
         plain: plain,
         child: Stack(clipBehavior: Clip.none, alignment: Alignment.center, children: [
-          const Icon(CupertinoIcons.bell, color: Colors.white, size: 23),
+          const Icon(Ph.bell, color: Colors.white, size: 23),
           if (unread > 0)
             Positioned(
               top: -2,
@@ -86,7 +86,7 @@ class KTitleBar extends StatelessWidget {
           Tap(
             onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
             label: back ? 'Go back' : 'Open menu',
-            child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? CupertinoIcons.chevron_back : CupertinoIcons.line_horizontal_3, color: Colors.white, size: 24)),
+            child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? Ph.caretLeft : Ph.list, color: Colors.white, size: 24)),
           ),
           const SizedBox(width: 6),
         ],
@@ -153,7 +153,7 @@ class KTopBar extends StatelessWidget {
               Tap(
                 onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
                 label: back ? 'Go back' : 'Open menu',
-                child: _RoundIcon(onDark: true, child: Icon(back ? CupertinoIcons.chevron_back : CupertinoIcons.line_horizontal_3, color: Colors.white, size: 23)),
+                child: _RoundIcon(onDark: true, child: Icon(back ? Ph.caretLeft : Ph.list, color: Colors.white, size: 23)),
               )
             else
               const SizedBox(width: 42),

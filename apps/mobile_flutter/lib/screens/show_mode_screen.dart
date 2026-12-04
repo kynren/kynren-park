@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -9,6 +8,7 @@ import '../core/format.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/tap.dart';
+import '../ui/ph.dart';
 
 const _bg = Color(0xFF06090F);
 const _card = Color(0xFF111827);
@@ -94,7 +94,7 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
                   Tap(
                     onTap: () => context.canPop() ? context.pop() : context.go('/'),
                     label: 'Close show mode',
-                    child: Container(width: 42, height: 42, decoration: const BoxDecoration(color: _card, shape: BoxShape.circle), child: const Icon(CupertinoIcons.xmark, color: _ink, size: 22)),
+                    child: Container(width: 42, height: 42, decoration: const BoxDecoration(color: _card, shape: BoxShape.circle), child: const Icon(Ph.x, color: _ink, size: 22)),
                   ),
                   const Spacer(),
                   Tap(
@@ -104,7 +104,7 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(color: _large ? Tokens.brand : _card, borderRadius: BorderRadius.circular(999)),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(CupertinoIcons.textformat_size, color: _ink, size: 18),
+                        const Icon(Ph.textAa, color: _ink, size: 18),
                         const SizedBox(width: 6),
                         Text('Large text', style: TextStyle(color: _ink, fontWeight: FontWeight.w700, fontSize: 13 / scale)),
                       ]),
@@ -124,7 +124,7 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(18)),
                       child: Row(children: [
-                        const Icon(CupertinoIcons.clock, color: _gold, size: 22),
+                        const Icon(Ph.clock, color: _gold, size: 22),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -146,7 +146,7 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(999)),
                         child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                          Icon(_speaking ? CupertinoIcons.stop_fill : CupertinoIcons.speaker_2_fill, color: Colors.white, size: 20),
+                          Icon(_speaking ? Ph.stopFill : Ph.speakerHigh, color: Colors.white, size: 20),
                           const SizedBox(width: 8),
                           Text(_speaking ? 'Stop reading' : 'Read the story aloud', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15)),
                         ]),

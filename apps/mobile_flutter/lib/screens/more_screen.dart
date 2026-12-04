@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -10,6 +9,7 @@ import '../ui/controls.dart';
 import '../ui/screen.dart';
 import 'menu_screen.dart' show menuGroups;
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 /// The More tab: who the guest is signed in as, and everything the park app offers beyond the other tabs, in groups.
 class MoreScreen extends StatelessWidget {
@@ -25,7 +25,7 @@ class MoreScreen extends StatelessWidget {
       padding: const EdgeInsets.all(18),
       child: user != null
           ? Row(children: [
-              Container(width: 48, height: 48, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.person_fill, color: c.link, size: 26)),
+              Container(width: 48, height: 48, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Ph.user, color: c.link, size: 26)),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

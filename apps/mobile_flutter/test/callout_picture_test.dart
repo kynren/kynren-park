@@ -1,11 +1,11 @@
 import 'dart:typed_data';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storiedlands/core/theme.dart';
 import 'package:storiedlands/screens/map/map_logic.dart';
 import 'package:storiedlands/screens/map/map_widgets.dart';
 import 'package:storiedlands/ui/cover.dart';
+import 'package:storiedlands/ui/ph.dart';
 
 String _png(String b64) => 'data:image/png;base64,$b64';
 
@@ -157,7 +157,7 @@ void main() {
     expect(find.text('Location is off'), findsOneWidget);
     expect(find.textContaining('Turn it on to see where you are'), findsOneWidget);
     await tester.tap(find.text('Turn on'));
-    await tester.tap(find.byIcon(CupertinoIcons.xmark));
+    await tester.tap(find.byIcon(Ph.x));
     expect((enabled, closed), (1, 1));
 
     await tester.pumpWidget(host(true));

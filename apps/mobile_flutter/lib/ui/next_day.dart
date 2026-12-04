@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/api.dart';
@@ -11,6 +10,7 @@ import 'cover.dart';
 import 'skeleton.dart';
 import 'tap.dart';
 import 'grouped_list.dart';
+import 'ph.dart';
 
 Future<List<Session>> _fetchDay(String date) async => [for (final j in await api('/schedule?date=$date') as List) Session.fromJson(j as Map<String, dynamic>)];
 
@@ -80,7 +80,7 @@ class _NextDayProgrammeState extends State<NextDayProgramme> {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(widget.hadShowsToday ? 'That’s all for today' : 'No shows today', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
       const SizedBox(height: 2),
-      Semantics(header: true, child: Text(dayHeading(widget.date, widget.today), style: TextStyle(fontFamily: Tokens.display, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text))),
+      Semantics(header: true, child: Text(dayHeading(widget.date, widget.today), style: TextStyle(fontFamily: Tokens.display, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text))),
       if (_failed) ...[
         note('The show times couldn’t be loaded. Check your connection and try again.'),
         const SizedBox(height: 12),
@@ -123,7 +123,7 @@ class _DayShow extends StatelessWidget {
       onTap: () => context.push('/attraction/$slug'),
       alignTop: true,
       chevron: false,
-      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: CupertinoIcons.calendar),
+      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: Ph.calendarBlank),
       title: name,
       lines: [
         Padding(

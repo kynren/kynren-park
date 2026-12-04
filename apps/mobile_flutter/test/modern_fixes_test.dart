@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -15,6 +14,7 @@ import 'package:storiedlands/ui/flat_art.dart';
 import 'package:storiedlands/ui/next_day.dart';
 import 'package:storiedlands/ui/restaurant_card.dart';
 import 'package:storiedlands/ui/thumb_row.dart';
+import 'package:storiedlands/ui/ph.dart';
 
 const _green = [76, 107, 51, 255], _black = [0, 0, 0, 255], _white = [255, 255, 255, 255], _clear = [0, 0, 0, 0];
 
@@ -165,20 +165,20 @@ void main() {
     testWidgets('a tile opens its page, and one with nothing to open is not a button', (tester) async {
       var opened = 0;
       await tester.pumpWidget(_host(Column(children: [
-        FeatureTile(color: Tokens.accent, icon: CupertinoIcons.headphones, title: 'Need help?', sub: 'Staff and first aid', onTap: () => opened++),
+        FeatureTile(color: Tokens.accent, icon: Ph.headset, title: 'Need help?', sub: 'Staff and first aid', onTap: () => opened++),
         const FeatureTile(compact: true, color: Tokens.gold, emoji: '☀️', title: '1°C', sub: 'Clear'),
       ])));
       await tester.tap(find.text('Need help?'));
       await tester.tap(find.text('1°C'));
       expect(opened, 1);
-      expect(find.byIcon(CupertinoIcons.chevron_forward), findsOneWidget);
+      expect(find.byIcon(Ph.caretRight), findsOneWidget);
     });
   });
 
   group('rows with a small picture', () {
     testWidgets('a row is short with a picture or without, and both squares are the same size', (tester) async {
       const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-      ThumbRow row(String title, String? image) => ThumbRow(title: title, text: 'x', image: image, color: Tokens.brand, icon: CupertinoIcons.bag_fill, onTap: () {});
+      ThumbRow row(String title, String? image) => ThumbRow(title: title, text: 'x', image: image, color: Tokens.brand, icon: Ph.storefront, onTap: () {});
       await tester.pumpWidget(_host(Column(children: [row('Shops', null), row('Shows', png)])));
       for (final r in find.byType(ThumbRow).evaluate()) {
         expect(r.size!.height, lessThan(90));

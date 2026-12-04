@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -12,6 +11,7 @@ import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 class _Stop {
   final String showSessionId, attractionId, attractionName, category, startTime, endTime;
@@ -146,7 +146,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     height: 30,
                     margin: const EdgeInsets.only(right: 8),
                     decoration: BoxDecoration(color: _selected.contains(a.id) ? c.primary : c.tint, shape: BoxShape.circle),
-                    child: Icon(_selected.contains(a.id) ? CupertinoIcons.checkmark_alt : CupertinoIcons.star, color: _selected.contains(a.id) ? Colors.white : c.link, size: 16),
+                    child: Icon(_selected.contains(a.id) ? Ph.check : Ph.star, color: _selected.contains(a.id) ? Colors.white : c.link, size: 16),
                   ),
                 ],
               ),
@@ -157,7 +157,7 @@ class _PlanScreenState extends State<PlanScreen> {
           KButton(
             'Plan my evening for me',
             full: true,
-            icon: CupertinoIcons.sparkles,
+            icon: Ph.sparkle,
             onPressed: _loading
                 ? null
                 : () {

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -13,6 +12,7 @@ import '../ui/cover.dart';
 import '../ui/managed_image.dart';
 import '../ui/screen.dart';
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 /// A list of attractions the guest has saved (favourites, or ones they have done), or its empty state.
 class AttractionListScreen extends StatelessWidget {
@@ -36,7 +36,7 @@ class AttractionListScreen extends StatelessWidget {
             for (final a in items)
               ListLine(
                 onTap: () => context.push('/attraction/${a.slug}'),
-                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: CupertinoIcons.star_fill),
+                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Ph.starFill),
                 title: a.name,
                 sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
                 lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.category.replaceAll('_', ' ').toLowerCase(), style: TextStyle(fontSize: 11.5, color: c.sub)))],

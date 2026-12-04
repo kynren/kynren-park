@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -19,6 +18,7 @@ import '../ui/shop_widgets.dart';
 import '../ui/skeleton.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 /// What a guest can spend, in pence, for the "Under £5" kind of filter.
 const _budgets = {'Under £5': 500, 'Under £10': 1000, 'Under £20': 2000};
@@ -117,7 +117,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
                 Text('From ${poundsShort(savedFrom(savedHits))} in all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
               ]),
             ),
-            KButton('Share list', small: true, icon: CupertinoIcons.share, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: 'My shopping list'))),
+            KButton('Share list', small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: 'My shopping list'))),
           ]),
         )),
         _hits(context, savedHits, saved),

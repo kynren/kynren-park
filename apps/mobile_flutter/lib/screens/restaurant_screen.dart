@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -21,6 +20,7 @@ import '../core/theme.dart';
 import '../ui/detail_kit.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
+import '../ui/ph.dart';
 
 // How far ahead a guest can choose to pick up their order. The API stores whatever pickupSlot it is
 // given with no server-side check against opening hours (those are a freeform admin string), so these
@@ -177,16 +177,16 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
             final canRate = isVisitDay(tickets: [...tickets.booking, ...tickets.park], here: context.watch<LocationState>().gps, today: ukTodayStr());
             final rated = canRate && context.watch<RatingsState>().isDone('restaurant', restaurant.id);
             return ActionBar(actions: [
-              PlaceAction(icon: CupertinoIcons.location_north_fill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
-              PlaceAction(icon: Icons.restaurant_menu_rounded, label: 'Menu', onTap: () {
+              PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
+              PlaceAction(icon: Ph.forkKnife, label: 'Menu', onTap: () {
                 final ctx = _menuKey.currentContext;
                 if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
               }),
-              PlaceAction(icon: saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart, label: saved ? 'Saved' : 'Save', on: saved, onTap: () => favs.toggle(restaurant.id)),
-              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: CupertinoIcons.share, label: 'Share', spoken: 'Share menu', onTap: () => _shareMenu(restaurant)),
+              PlaceAction(icon: saved ? Ph.heartFill : Ph.heart, label: saved ? 'Saved' : 'Save', on: saved, onTap: () => favs.toggle(restaurant.id)),
+              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: Ph.export, label: 'Share', spoken: 'Share menu', onTap: () => _shareMenu(restaurant)),
               if (canRate)
                 PlaceAction(
-                  icon: rated ? CupertinoIcons.star_fill : CupertinoIcons.star,
+                  icon: rated ? Ph.starFill : Ph.star,
                   label: rated ? 'Rated' : 'Rate it',
                   on: rated,
                   onTap: rated ? () {} : () => showRatingSheet(context, kind: 'restaurant', targetId: restaurant.id, title: 'How was ${restaurant.name}?'),
@@ -198,9 +198,9 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: FactCard(facts: [
-              if (inSection(bundle, restaurant.insidePoiId) != null) (icon: CupertinoIcons.placemark, value: inSection(bundle, restaurant.insidePoiId)!, caption: 'Where'),
-              if ((restaurant.cuisine ?? '').isNotEmpty) (icon: Icons.restaurant_rounded, value: restaurant.cuisine!, caption: 'Food'),
-              if (range != null) (icon: CupertinoIcons.doc_text, value: range, caption: 'Prices'),
+              if (inSection(bundle, restaurant.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, restaurant.insidePoiId)!, caption: 'Where'),
+              if ((restaurant.cuisine ?? '').isNotEmpty) (icon: Ph.forkKnife, value: restaurant.cuisine!, caption: 'Food'),
+              if (range != null) (icon: Ph.receipt, value: range, caption: 'Prices'),
             ]),
           ),
         if ((restaurant.openingHours ?? '').isNotEmpty) ...[
@@ -238,7 +238,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
                     decoration: BoxDecoration(color: _byPrice ? c.primary : c.soft, borderRadius: BorderRadius.circular(999)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(CupertinoIcons.arrow_up_arrow_down, size: 16, color: _byPrice ? Colors.white : c.text),
+                      Icon(Ph.arrowsDownUp, size: 16, color: _byPrice ? Colors.white : c.text),
                       const SizedBox(width: 4),
                       Text('Price: low to high', style: TextStyle(color: _byPrice ? Colors.white : c.text, fontWeight: FontWeight.w700, fontSize: 13)),
                     ]),
@@ -281,7 +281,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                     label: saved.ids.contains(m.id) ? 'Remove ${m.name} from saved dishes' : 'Save ${m.name}',
                     child: Padding(
                       padding: const EdgeInsets.all(8),
-                      child: Icon(saved.ids.contains(m.id) ? CupertinoIcons.heart_fill : CupertinoIcons.heart, size: 21, color: saved.ids.contains(m.id) ? Tokens.danger : c.link),
+                      child: Icon(saved.ids.contains(m.id) ? Ph.heartFill : Ph.heart, size: 21, color: saved.ids.contains(m.id) ? Tokens.danger : c.link),
                     ),
                   ),
                   if (canOrder) ...[

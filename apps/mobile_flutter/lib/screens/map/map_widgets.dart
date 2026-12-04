@@ -1,5 +1,4 @@
 import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
@@ -7,6 +6,7 @@ import '../../ui/cover.dart';
 import '../../ui/kimage.dart';
 import '../../ui/tap.dart';
 import 'map_logic.dart';
+import '../../ui/ph.dart';
 
 /// Pins keep a constant screen size, and stay upright, inside the zoomed and turned canvas: each marker is a real-sized
 /// box positioned at its map coordinate and counter-scaled and counter-rotated around its anchor point, so it tracks
@@ -84,8 +84,8 @@ class PinMarker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final glyph = switch (pin.kind) {
-      PinKind.restaurant => const Icon(Icons.restaurant_rounded, color: Colors.white, size: 19),
-      PinKind.evening => const Icon(CupertinoIcons.star_fill, color: Colors.white, size: 19),
+      PinKind.restaurant => const Icon(Ph.forkKnife, color: Colors.white, size: 19),
+      PinKind.evening => const Icon(Ph.starFill, color: Colors.white, size: 19),
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
       // an emoji, not an icon: a patch cannot add icons to the font already on phones
       PinKind.show => const Text('🎭', style: TextStyle(fontSize: 16)),
@@ -181,8 +181,8 @@ class MiniPin extends StatelessWidget {
   Widget build(BuildContext context) {
     final w = height * 38 / 46, k = height / 46;
     final glyph = switch (pin.kind) {
-      PinKind.restaurant => Icon(Icons.restaurant_rounded, color: Colors.white, size: 19 * k),
-      PinKind.evening => Icon(CupertinoIcons.star_fill, color: Colors.white, size: 19 * k),
+      PinKind.restaurant => Icon(Ph.forkKnife, color: Colors.white, size: 19 * k),
+      PinKind.evening => Icon(Ph.starFill, color: Colors.white, size: 19 * k),
       PinKind.facility => Text(pin.emoji ?? '•', style: TextStyle(fontSize: 15 * k)),
       PinKind.show => Text('🎭', style: TextStyle(fontSize: 16 * k)),
     };
@@ -455,7 +455,7 @@ class LocationNotice extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
       decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: softShadow(dark)),
       child: Row(children: [
-        Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(fake ? CupertinoIcons.location_slash_fill : awayFromPark ? CupertinoIcons.map : CupertinoIcons.location_slash, color: c.link, size: 20)),
+        Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(fake ? Ph.gpsSlashFill : awayFromPark ? Ph.mapTrifold : Ph.gpsSlash, color: c.link, size: 20)),
         const SizedBox(width: 12),
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -471,7 +471,7 @@ class LocationNotice extends StatelessWidget {
             child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)), child: const Text('Turn on', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white))),
           ),
         ],
-        Tap(onTap: onClose, label: 'Dismiss', child: Padding(padding: const EdgeInsets.all(8), child: Icon(CupertinoIcons.xmark, size: 18, color: c.sub))),
+        Tap(onTap: onClose, label: 'Dismiss', child: Padding(padding: const EdgeInsets.all(8), child: Icon(Ph.x, size: 18, color: c.sub))),
       ]),
     );
   }
@@ -520,7 +520,7 @@ class Callout extends StatelessWidget {
                   child: Cover(
                     image: pin.image,
                     color: pinTint(pin),
-                    icon: pin.kind == PinKind.restaurant ? Icons.restaurant_rounded : CupertinoIcons.calendar,
+                    icon: pin.kind == PinKind.restaurant ? Ph.forkKnife : Ph.calendarBlank,
                     height: box.h,
                     width: box.w,
                     radius: box.bleed ? 0 : 12,

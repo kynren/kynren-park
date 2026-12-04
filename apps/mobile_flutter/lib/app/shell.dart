@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
+import '../ui/ph.dart';
 
 /// Set by the map while a place card is up: the bar slides away so the card can start from the very bottom of the screen.
 final navHiddenByMap = ValueNotifier<bool>(false);
@@ -21,11 +21,11 @@ const _homeBranch = 0;
 // The five tabs, left to right, with Home in the middle, and the branch each one opens (the shell's branches are Home,
 // Search, Map, Eat, More).
 const _tabs = [
-  (label: 'Search', icon: CupertinoIcons.search, active: CupertinoIcons.search, branch: 1),
-  (label: 'Map', icon: CupertinoIcons.map, active: CupertinoIcons.map_fill, branch: 2),
-  (label: 'Home', icon: CupertinoIcons.house, active: CupertinoIcons.house_fill, branch: _homeBranch),
-  (label: 'Eat', icon: Icons.restaurant_outlined, active: Icons.restaurant_rounded, branch: 3),
-  (label: 'More', icon: CupertinoIcons.square_grid_2x2, active: CupertinoIcons.square_grid_2x2_fill, branch: 4),
+  (label: 'Search', icon: Ph.magnifyingGlass, active: Ph.magnifyingGlassFill, branch: 1),
+  (label: 'Map', icon: Ph.mapTrifold, active: Ph.mapTrifoldFill, branch: 2),
+  (label: 'Home', icon: Ph.house, active: Ph.houseFill, branch: _homeBranch),
+  (label: 'Eat', icon: Ph.forkKnife, active: Ph.forkKnifeFill, branch: 3),
+  (label: 'More', icon: Ph.squaresFour, active: Ph.squaresFourFill, branch: 4),
 ];
 
 /// The bottom bar: a flat white bar with five icons, the open one in Kynren red with a small dot under it, and Home in the
@@ -148,7 +148,7 @@ class _HomeButton extends StatelessWidget {
                 border: Border.all(color: c.tabBar, width: 4),
                 boxShadow: [BoxShadow(color: c.accent.withValues(alpha: 0.35), blurRadius: 12, offset: const Offset(0, 4))],
               ),
-              child: const Icon(CupertinoIcons.house_fill, size: 27, color: Colors.white),
+              child: const Icon(Ph.houseFill, size: 27, color: Colors.white),
             ),
             const SizedBox(height: 5),
             AnimatedContainer(duration: const Duration(milliseconds: 200), width: selected ? 5 : 0, height: 5, decoration: BoxDecoration(color: c.accent, shape: BoxShape.circle)),

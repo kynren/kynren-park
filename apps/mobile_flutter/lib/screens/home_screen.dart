@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -36,6 +35,7 @@ import '../ui/today_panel.dart';
 import '../ui/top_bar.dart';
 import '../ui/grouped_list.dart';
 import '../ui/screen_header.dart' show bannerHeaders;
+import '../ui/ph.dart';
 
 // Open-Meteo WMO weather codes, grouped to a small icon set.
 const _weatherIcon = {
@@ -198,14 +198,14 @@ class _HomeScreenState extends State<HomeScreen> {
       switch (key) {
         case 'quick':
           const actions = [
-            (label: 'Tickets', icon: CupertinoIcons.ticket_fill, to: '/tickets', tab: false),
-            (label: 'Map', icon: CupertinoIcons.map_fill, to: '/map', tab: true),
-            (label: 'Eat', icon: Icons.restaurant_rounded, to: '/food', tab: true),
-            (label: 'My day', icon: CupertinoIcons.calendar_badge_plus, to: '/plan', tab: false),
+            (label: 'Tickets', icon: Ph.ticket, to: '/tickets', tab: false),
+            (label: 'Map', icon: Ph.mapTrifoldFill, to: '/map', tab: true),
+            (label: 'Eat', icon: Ph.forkKnife, to: '/food', tab: true),
+            (label: 'My day', icon: Ph.calendarPlus, to: '/plan', tab: false),
             (label: 'Essentials', icon: Icons.wc_rounded, to: '/essentials', tab: false),
-            (label: 'Shuttle', icon: CupertinoIcons.bus, to: '/shuttle', tab: false),
-            (label: 'Access', icon: Icons.accessible_rounded, to: '/accessibility', tab: false),
-            (label: 'Help', icon: CupertinoIcons.headphones, to: '/help', tab: false),
+            (label: 'Shuttle', icon: Ph.bus, to: '/shuttle', tab: false),
+            (label: 'Access', icon: Ph.wheelchair, to: '/accessibility', tab: false),
+            (label: 'Help', icon: Ph.headset, to: '/help', tab: false),
           ];
           // Four to a row, so every shortcut is in view without sliding.
           return Padding(
@@ -242,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
               child: Row(children: [
-                Icon(CupertinoIcons.wifi_slash, size: 19, color: c.sub),
+                Icon(Ph.wifiSlash, size: 19, color: c.sub),
                 const SizedBox(width: 10),
                 Expanded(child: Text(offlineNote(sync.lastSynced, DateTime.now())!, style: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w600, color: c.sub))),
               ]),
@@ -281,13 +281,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ]),
                       const SizedBox(height: 5),
-                      Text(next.attractionName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 20, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
+                      Text(next.attractionName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 18, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                       const SizedBox(height: 3),
                       Text(startsIn <= 0 ? 'Started at ${fmtTime(next.revisedStart ?? next.startTime)}' : 'In $countdown · ${fmtTime(next.revisedStart ?? next.startTime)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xCCFFFFFF))),
                       if (leave != null && startsIn > 0) ...[
                         const SizedBox(height: 7),
                         Row(children: [
-                          Icon(Icons.directions_walk_rounded, size: 17, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
+                          Icon(Ph.personSimpleWalk, size: 17, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
@@ -300,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ]),
                   ),
                   const SizedBox(width: 12),
-                  Container(width: 42, height: 42, decoration: const BoxDecoration(color: Tokens.accent, shape: BoxShape.circle), child: const Icon(CupertinoIcons.chevron_forward, color: Colors.white, size: 26)),
+                  Container(width: 42, height: 42, decoration: const BoxDecoration(color: Tokens.accent, shape: BoxShape.circle), child: const Icon(Ph.caretRight, color: Colors.white, size: 26)),
                 ]),
               ),
             ),
@@ -315,9 +315,9 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (bus != null) Expanded(child: _NowTile(icon: CupertinoIcons.bus, label: 'Next shuttle', big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
+                if (bus != null) Expanded(child: _NowTile(icon: Ph.bus, label: 'Next shuttle', big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
                 if (bus != null && open > 0) const SizedBox(width: 12),
-                if (open > 0) Expanded(child: _NowTile(icon: CupertinoIcons.bag_fill, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
+                if (open > 0) Expanded(child: _NowTile(icon: Ph.storefront, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
               ]),
             ),
           );
@@ -342,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(children: [
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 26, height: 1.15, fontWeight: FontWeight.w800, letterSpacing: -0.5, color: c.text)),
+                  Text(greeting, style: TextStyle(fontFamily: Tokens.display, fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text)),
                   const SizedBox(height: 6),
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Padding(
@@ -387,11 +387,11 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
             child: GroupedList(rows: [
               user != null
-                  ? ThumbRow(image: showImage, icon: CupertinoIcons.ticket_fill, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', onTap: () => go('/tickets'))
-                  : ThumbRow(image: showImage, icon: CupertinoIcons.person_fill, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', onTap: () => go('/auth')),
+                  ? ThumbRow(image: showImage, icon: Ph.ticket, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', onTap: () => go('/tickets'))
+                  : ThumbRow(image: showImage, icon: Ph.user, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', onTap: () => go('/auth')),
               // the services list below has its own way to the food, so it is only offered here without that list
               if (!order.contains('services'))
-                ThumbRow(image: foodImage, icon: Icons.restaurant_rounded, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', onTap: () => context.go('/food')),
+                ThumbRow(image: foodImage, icon: Ph.forkKnife, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', onTap: () => context.go('/food')),
             ]),
           );
         case 'services':
@@ -405,10 +405,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: GroupedList(rows: [
-                  tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], CupertinoIcons.calendar, () => go('/shows')),
-                  tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, CupertinoIcons.placemark_fill, () => context.go('/map')),
-                  tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Icons.restaurant_rounded, () => context.go('/food')),
-                  tile('Shops', 'Gifts and souvenirs', shopImage, const Color(0xFF4B5D73), CupertinoIcons.bag_fill, () => context.push('/shops')),
+                  tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], Ph.calendarBlank, () => go('/shows')),
+                  tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, Ph.mapPinFill, () => context.go('/map')),
+                  tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Ph.forkKnife, () => context.go('/food')),
+                  tile('Shops', 'Gifts and souvenirs', shopImage, const Color(0xFF4B5D73), Ph.storefront, () => context.push('/shops')),
                 ]),
               ),
             ]),
@@ -417,7 +417,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
             child: GroupedList(indent: symbolIndent, rows: [
-              ListLine(onTap: () => go('/plan'), leading: const ListSymbol(icon: CupertinoIcons.calendar), title: 'Plan your perfect visit', sub: 'Pick the shows you don’t want to miss'),
+              ListLine(onTap: () => go('/plan'), leading: const ListSymbol(icon: Ph.calendarBlank), title: 'Plan your perfect visit', sub: 'Pick the shows you don’t want to miss'),
             ]),
           );
         case 'announcement':
@@ -429,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ListLine(
                 onTap: () => go('/notifications'),
                 alignTop: true,
-                leading: const ListSymbol(icon: CupertinoIcons.bell_fill),
+                leading: const ListSymbol(icon: Ph.bell),
                 title: a.title,
                 lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.body, style: listSubStyle(context)))],
               ),
@@ -448,7 +448,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   for (final s in alerts)
                     ListLine(
                       onTap: () => go('/attraction/${s.attractionSlug}'),
-                      leading: ListSymbol(icon: CupertinoIcons.exclamationmark_triangle, color: statusColor[s.status] ?? c.sub),
+                      leading: ListSymbol(icon: Ph.warning, color: statusColor[s.status] ?? c.sub),
                       title: s.attractionName,
                       sub: '${s.status == 'CANCELLED' ? 'Cancelled' : 'Delayed to ${fmtTime(s.revisedStart ?? s.startTime)}'}${s.note != null ? ' · ${s.note}' : ''}',
                     ),

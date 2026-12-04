@@ -1,10 +1,10 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../core/api.dart';
 import '../core/tickets.dart';
 import 'controls.dart';
+import 'ph.dart';
 
 /// Which wallets the park has set up, asked once per app run. Until the park's signing accounts are on the server the
 /// answer is "none", and no button shows.
@@ -72,7 +72,7 @@ class _WalletButtonState extends State<WalletButton> {
             small: true,
             full: true,
             variant: ButtonVariant.soft,
-            icon: CupertinoIcons.ticket_fill,
+            icon: Ph.ticket,
             loading: _busy,
             onPressed: () => _add(wallet),
           ),

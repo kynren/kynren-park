@@ -1,10 +1,10 @@
 import 'dart:ui' as ui;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'flat_art.dart';
 import 'header_art.dart';
 import 'kimage.dart';
 import 'skeleton.dart';
+import 'ph.dart';
 
 /// Mix a colour with black (amount < 0) or white (amount > 0).
 Color shade(Color c, double amount) => amount < 0 ? Color.lerp(c, Colors.black, -amount)! : Color.lerp(c, Colors.white, amount)!;
@@ -74,7 +74,7 @@ class Cover extends StatelessWidget {
     super.key,
     this.image,
     this.color = const Color(0xFF1B2B4B),
-    this.icon = CupertinoIcons.star_fill,
+    this.icon = Ph.starFill,
     this.height = 150,
     this.width,
     this.radius = 0,

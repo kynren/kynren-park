@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import '../ui/inside_list.dart';
 import '../core/sections.dart';
 import 'package:flutter/material.dart';
@@ -19,6 +18,7 @@ import '../ui/minute_tick.dart';
 import '../ui/shop_widgets.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
+import '../ui/ph.dart';
 
 /// "Today 10:30 – 18:00" when the hours can be read, else the text as it was typed.
 String _hoursLine(String hours) {
@@ -107,17 +107,17 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
         Padding(
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
-            PlaceAction(icon: CupertinoIcons.location_north_fill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
-            if (priced.isNotEmpty) PlaceAction(icon: CupertinoIcons.share, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
+            PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
+            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: FactCard(facts: [
-            if (inSection(bundle, shop.insidePoiId) != null) (icon: CupertinoIcons.placemark, value: inSection(bundle, shop.insidePoiId)!, caption: 'Where'),
-            if ((shop.category ?? '').isNotEmpty) (icon: CupertinoIcons.bag_fill, value: shop.category!, caption: 'Shop'),
-            if (priced.isNotEmpty) (icon: CupertinoIcons.gift_fill, value: '${priced.length}', caption: priced.length == 1 ? 'Product' : 'Products'),
-            if (range != null) (icon: CupertinoIcons.doc_text, value: range, caption: 'Prices'),
+            if (inSection(bundle, shop.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, shop.insidePoiId)!, caption: 'Where'),
+            if ((shop.category ?? '').isNotEmpty) (icon: Ph.storefront, value: shop.category!, caption: 'Shop'),
+            if (priced.isNotEmpty) (icon: Ph.gift, value: '${priced.length}', caption: priced.length == 1 ? 'Product' : 'Products'),
+            if (range != null) (icon: Ph.receipt, value: range, caption: 'Prices'),
           ]),
         ),
         _hours(context, shop.openingHours),
@@ -155,7 +155,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
                 child: KCard(
                   padding: const EdgeInsets.all(16),
                   child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Container(width: 36, height: 36, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(CupertinoIcons.gift_fill, size: 19, color: c.link)),
+                    Container(width: 36, height: 36, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Ph.gift, size: 19, color: c.link)),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -179,7 +179,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: c.line)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(CupertinoIcons.bag_fill, size: 16, color: c.link),
+                    Icon(Ph.storefront, size: 16, color: c.link),
                     const SizedBox(width: 6),
                     Text(o.name, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: c.text)),
                   ]),
@@ -236,7 +236,7 @@ class FacilityScreen extends StatelessWidget {
         // the kind of place, unless that is already its name
         SheetTitle(poi.name, subtitle: label == poi.name ? null : label),
         _desc(context, poi.description),
-        Padding(padding: const EdgeInsets.only(top: 18), child: ActionBar(actions: [PlaceAction(icon: CupertinoIcons.location_north_fill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${poi.id}'))])),
+        Padding(padding: const EdgeInsets.only(top: 18), child: ActionBar(actions: [PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${poi.id}'))])),
         _hours(context, poi.openingHours),
         InsideList(bundle: bundle!, section: poi),
       ],

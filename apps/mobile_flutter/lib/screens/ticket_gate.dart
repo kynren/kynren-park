@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -7,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../core/tickets.dart';
 import '../core/theme.dart';
 import '../ui/status_bar.dart';
+import '../ui/ph.dart';
 
 /// Opens the full-screen "show at the gate" view: [tickets] one after another (swipe sideways), starting at [index].
 void openGateMode(BuildContext context, List<TicketItem> tickets, int index) {
@@ -92,7 +92,7 @@ class _TicketGateState extends State<TicketGate> {
             Positioned(
               top: 6,
               left: 8,
-              child: IconButton(tooltip: 'Close', icon: const Icon(CupertinoIcons.xmark, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
+              child: IconButton(tooltip: 'Close', icon: const Icon(Ph.x, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
             ),
             if (many)
               Positioned(

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,6 +10,7 @@ import '../ui/controls.dart';
 import '../ui/empty_state.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/ph.dart';
 
 /// The Storied Lands passport: the stamps found and still to find, and the reward once they are all collected.
 class PassportScreen extends StatelessWidget {
@@ -41,7 +41,7 @@ class PassportScreen extends StatelessWidget {
       return const KScreen(title: 'Passport', page: 'passport', children: [
         Padding(
           padding: EdgeInsets.fromLTRB(20, 40, 20, 0),
-          child: EmptyState(icon: CupertinoIcons.gift_fill, title: 'No passport this season', body: 'The park has not set up a stamp trail yet. Check back on your next visit.'),
+          child: EmptyState(icon: Ph.gift, title: 'No passport this season', body: 'The park has not set up a stamp trail yet. Check back on your next visit.'),
         ),
       ]);
     }
@@ -73,7 +73,7 @@ class PassportScreen extends StatelessWidget {
               ),
               if (!complete) ...[
                 const SizedBox(height: 12),
-                KButton('Scan a stamp', small: true, icon: CupertinoIcons.qrcode_viewfinder, onPressed: () => context.push('/scan')),
+                KButton('Scan a stamp', small: true, icon: Ph.scan, onPressed: () => context.push('/scan')),
               ],
             ]),
           ),

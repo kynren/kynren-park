@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -19,6 +18,7 @@ import '../ui/detail_kit.dart';
 import '../ui/tap.dart';
 import '../ui/controls.dart';
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 class AttractionScreen extends StatefulWidget {
   final String slug;
@@ -63,15 +63,15 @@ class _AttractionScreenState extends State<AttractionScreen> {
     final sensory = sensoryTag(attraction.sensoryLevel);
 
     final access = <Feature>[
-      if (attraction.wheelchairAccessible) (icon: Icons.accessible_rounded, label: 'Step-free access'),
-      if (attraction.hasAudioDescription) (icon: CupertinoIcons.speaker_2_fill, label: 'Audio described'),
-      if (attraction.hasCaptioning) (icon: CupertinoIcons.captions_bubble_fill, label: 'Captioned performances'),
-      if (attraction.hasBSL) (icon: CupertinoIcons.ear, label: 'BSL interpreted'),
+      if (attraction.wheelchairAccessible) (icon: Ph.wheelchair, label: 'Step-free access'),
+      if (attraction.hasAudioDescription) (icon: Ph.speakerHigh, label: 'Audio described'),
+      if (attraction.hasCaptioning) (icon: Ph.closedCaptioning, label: 'Captioned performances'),
+      if (attraction.hasBSL) (icon: Ph.ear, label: 'BSL interpreted'),
     ];
     final features = <Feature>[
       ...access,
-      if (sensory != null) (icon: CupertinoIcons.speaker_1_fill, label: sensory.$2),
-      if (attraction.covered) (icon: CupertinoIcons.umbrella_fill, label: 'Under cover'),
+      if (sensory != null) (icon: Ph.speakerLow, label: sensory.$2),
+      if (attraction.covered) (icon: Ph.umbrella, label: 'Under cover'),
     ];
     final kind = attraction.category.replaceAll('_', ' ').toLowerCase();
 
@@ -106,18 +106,18 @@ class _AttractionScreenState extends State<AttractionScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
-            PlaceAction(icon: CupertinoIcons.location_north_fill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${attraction.id}')),
+            PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${attraction.id}')),
             PlaceAction(
-              icon: favorite ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+              icon: favorite ? Ph.heartFill : Ph.heart,
               label: favorite ? 'Favourited' : 'Favourite',
               on: favorite,
               onTap: () => user == null ? context.push('/auth') : favs.toggle(attraction.id),
             ),
-            PlaceAction(icon: CupertinoIcons.checkmark_alt, label: _seen ? 'Seen it' : 'I did it', on: _seen, onTap: markSeen),
-            if (attraction.category == 'EVENING_SHOW') PlaceAction(icon: CupertinoIcons.moon_stars, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
+            PlaceAction(icon: Ph.check, label: _seen ? 'Seen it' : 'I did it', on: _seen, onTap: markSeen),
+            if (attraction.category == 'EVENING_SHOW') PlaceAction(icon: Ph.moonStars, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
             if (canRate)
               PlaceAction(
-                icon: rated ? CupertinoIcons.star_fill : CupertinoIcons.star,
+                icon: rated ? Ph.starFill : Ph.star,
                 label: rated ? 'Rated' : 'Rate it',
                 on: rated,
                 onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: 'How was ${attraction.name}?'),
@@ -128,8 +128,8 @@ class _AttractionScreenState extends State<AttractionScreen> {
           padding: const EdgeInsets.only(top: 12),
           child: FactCard(
             facts: [
-              (icon: attraction.category == 'EVENING_SHOW' ? CupertinoIcons.moon_stars : CupertinoIcons.compass, value: kind.isEmpty ? 'Show' : '${kind[0].toUpperCase()}${kind.substring(1)}', caption: 'Type'),
-              (icon: CupertinoIcons.clock, value: '${attraction.durationMins} min', caption: 'Duration'),
+              (icon: attraction.category == 'EVENING_SHOW' ? Ph.moonStars : Ph.compass, value: kind.isEmpty ? 'Show' : '${kind[0].toUpperCase()}${kind.substring(1)}', caption: 'Type'),
+              (icon: Ph.clock, value: '${attraction.durationMins} min', caption: 'Duration'),
             ],
             features: features,
           ),
@@ -161,7 +161,7 @@ class _AttractionScreenState extends State<AttractionScreen> {
                     ],
                     if (s.status != 'CANCELLED') ...[
                       const SizedBox(width: 8),
-                      Icon(CupertinoIcons.calendar_badge_plus, size: 16, color: c.link),
+                      Icon(Ph.calendarPlus, size: 16, color: c.link),
                     ],
                   ]),
                 ),
@@ -177,10 +177,10 @@ class _AttractionScreenState extends State<AttractionScreen> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   child: Row(children: [
-                    const ListSymbol(icon: CupertinoIcons.info_circle),
+                    const ListSymbol(icon: Ph.info),
                     const SizedBox(width: 14),
                     Expanded(child: Text('Accessibility & Other Information', style: listTitleStyle(context))),
-                    Icon(_showAccess ? CupertinoIcons.chevron_up : CupertinoIcons.chevron_down, color: c.placeholder),
+                    Icon(_showAccess ? Ph.caretUp : Ph.caretDown, color: c.placeholder),
                   ]),
                 ),
               ),

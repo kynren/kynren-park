@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +12,7 @@ import '../core/theme.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 class _Item {
   final String id;
@@ -33,9 +33,9 @@ bool _isLive(Json a, DateTime now) {
 }
 
 IconData _typeIcon(String type) => switch (type) {
-      'session' => CupertinoIcons.calendar,
-      'order' => Icons.restaurant_rounded,
-      _ => CupertinoIcons.bell_fill,
+      'session' => Ph.calendarBlank,
+      'order' => Ph.forkKnife,
+      _ => Ph.bell,
     };
 
 /// A single feed merging park-wide announcements (public, from the offline bundle) with this guest's own
@@ -160,7 +160,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
             padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
             decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(speaking ? CupertinoIcons.stop_fill : CupertinoIcons.speaker_2_fill, size: 16, color: speaking ? Colors.white : c.link),
+              Icon(speaking ? Ph.stopFill : Ph.speakerHigh, size: 16, color: speaking ? Colors.white : c.link),
               const SizedBox(width: 6),
               Text(speaking ? 'Stop' : 'Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: speaking ? Colors.white : c.link)),
             ]),
@@ -177,7 +177,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
       final a = item.announcement!;
       final title = a['title'] as String, body = a['body'] as String? ?? '';
-      return entry(icon: CupertinoIcons.bell_fill, title: title, at: item.at, body: body, live: _isLive(a, now), footer: listen(a['id'] as String, '$title. $body'));
+      return entry(icon: Ph.bell, title: title, at: item.at, body: body, live: _isLive(a, now), footer: listen(a['id'] as String, '$title. $body'));
     }
 
     final today = ukTodayStr();

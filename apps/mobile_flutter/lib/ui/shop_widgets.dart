@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/eat_logic.dart';
@@ -8,6 +7,7 @@ import '../core/theme.dart';
 import 'cover.dart';
 import 'grouped_list.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// Open or shut right now, and how far to walk: the line under a shop's name. Nothing at all when neither is known.
 class OpenStatus extends StatelessWidget {
@@ -49,7 +49,7 @@ class SaveHeart extends StatelessWidget {
     return Tap(
       onTap: onTap,
       label: saved ? 'Remove $name from saved' : 'Save $name',
-      child: Padding(padding: const EdgeInsets.all(10), child: Icon(saved ? CupertinoIcons.heart_fill : CupertinoIcons.heart, size: 21, color: saved ? c.accent : c.sub)),
+      child: Padding(padding: const EdgeInsets.all(10), child: Icon(saved ? Ph.heartFill : Ph.heart, size: 21, color: saved ? c.accent : c.sub)),
     );
   }
 }
@@ -145,11 +145,11 @@ class ShopCard extends StatelessWidget {
     return ListLine(
       onTap: open,
       label: shop.name,
-      leading: RowPicture(image: picture, color: featureGradient['shops']![0], icon: CupertinoIcons.bag_fill),
+      leading: RowPicture(image: picture, color: featureGradient['shops']![0], icon: Ph.storefront),
       title: shop.name,
       sub: sub,
       lines: [if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 4), child: OpenStatus(state: state, walk: walk))],
-      actions: [ListAction(icon: CupertinoIcons.placemark, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
+      actions: [ListAction(icon: Ph.mapPin, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
     );
   }
 }

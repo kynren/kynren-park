@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import 'cover.dart';
 import 'tap.dart';
+import 'ph.dart';
 
 /// Where the dividing lines start, so they run under the words and not under what leads the row.
 const pictureIndent = 12 + thumbSize + 14;
@@ -119,7 +119,7 @@ class ListLine extends StatelessWidget {
         if (actions.isNotEmpty) const SizedBox(width: 4),
         ...actions,
         // the same height as an action, so the two stay level in a row that is aligned to its top
-        if (chevron && onTap != null) ...[const SizedBox(width: 2), SizedBox(height: 44, child: Icon(CupertinoIcons.chevron_forward, color: c.placeholder, size: 20))],
+        if (chevron && onTap != null) ...[const SizedBox(width: 2), SizedBox(height: 44, child: Icon(Ph.caretRight, color: c.placeholder, size: 20))],
       ]),
     );
     return onTap == null ? row : Tap(onTap: onTap, scaleTo: 0.985, label: label, child: row);

@@ -1,4 +1,3 @@
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -21,11 +20,12 @@ import '../ui/screen.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/grouped_list.dart';
+import '../ui/ph.dart';
 
 const _slots = [
-  (slot: 'lunch', label: 'Lunch', icon: Icons.restaurant_rounded),
-  (slot: 'dinner', label: 'Dinner', icon: CupertinoIcons.star_fill),
-  (slot: 'sweet', label: 'Sweet break', icon: CupertinoIcons.heart_fill),
+  (slot: 'lunch', label: 'Lunch', icon: Ph.forkKnife),
+  (slot: 'dinner', label: 'Dinner', icon: Ph.starFill),
+  (slot: 'sweet', label: 'Sweet break', icon: Ph.heartFill),
 ];
 
 class _RestaurantList extends StatelessWidget {
@@ -81,7 +81,7 @@ class _SavedDishes extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Icon(CupertinoIcons.heart_fill, color: Tokens.danger, size: 18),
+            const Icon(Ph.heartFill, color: Tokens.danger, size: 18),
             const SizedBox(width: 8),
             Text('Your saved dishes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
           ]),
@@ -102,7 +102,7 @@ class _SavedDishes extends StatelessWidget {
                   Tap(
                     onTap: () => saved.toggle(d.m.id),
                     label: 'Remove ${d.m.name} from saved dishes',
-                    child: Padding(padding: const EdgeInsets.all(10), child: Icon(CupertinoIcons.xmark, size: 18, color: c.sub)),
+                    child: Padding(padding: const EdgeInsets.all(10), child: Icon(Ph.x, size: 18, color: c.sub)),
                   ),
                 ]),
               ),
