@@ -32,6 +32,7 @@ import '../ui/sky_card.dart';
 import '../ui/status_bar.dart';
 import '../ui/screen.dart';
 import '../ui/show_widgets.dart';
+import '../ui/show_cards.dart';
 import '../ui/tap.dart';
 import '../ui/today_panel.dart';
 import '../ui/top_bar.dart';
@@ -67,7 +68,7 @@ DateTime _start(Session s) => DateTime.parse(s.revisedStart ?? s.startTime);
 List<Session> upcomingShows(Iterable<Session> sessions, DateTime now) =>
     sessions.where((s) => DateTime.parse(s.endTime).isAfter(now)).toList()..sort((a, b) => _start(a).compareTo(_start(b)));
 
-/// The order of Home's parts. The greeting leads, then the search, the next show, the shortcuts and today's changes; while
+/// The order of Home's parts. The greeting leads, then the search, the next show, the shows' picture cards, the shortcuts and today's changes; while
 /// shows are still to come the rest of them follow. Below that, what staff arranged in the admin keeps their order. A part
 /// staff hid stays hidden ([admin] lists only what is visible).
 List<String> homeOrder(List<String> admin, {required bool hasUpcoming}) {
@@ -76,6 +77,7 @@ List<String> homeOrder(List<String> admin, {required bool hasUpcoming}) {
     'offline',
     'search',
     'nextUp',
+    'shows',
     'quick',
     if (admin.contains('alerts')) 'alerts',
     if (hasUpcoming && admin.contains('comingUp')) 'comingUp',
@@ -181,6 +183,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final shopImage = firstImage((bundle?.shops ?? []).map((x) => x.heroImage));
     final imageById = {for (final a in bundle?.attractions ?? <Attraction>[]) a.id: a.heroImage};
 
+    // The next show: the guest's own pick when they have picked shows, else the next of the day.
+    final mine = isToday ? nextPick(sessions, day.ids, ukNow()) : null;
+    final next = mine ?? upcoming.firstOrNull;
+
     void go(String to) => context.push(to);
 
     Widget showList(List<Session> list) => Padding(
@@ -243,10 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         case 'nextUp':
-          // The guest's own next pick when they have picked shows, else the next show of the day.
-          final mine = isToday ? nextPick(sessions, day.ids, ukNow()) : null;
-          if (mine == null && upcoming.isEmpty) return null;
-          final next = mine ?? upcoming.first;
+          if (next == null) return null;
           final startsIn = _start(next).difference(ukNow()).inMinutes;
           final attraction = (bundle?.attractions ?? const <Attraction>[]).where((a) => a.id == next.attractionId).firstOrNull;
           final leave = isToday ? leaveInfo(next, walkMinsToPoi(gps, attraction?.placeId, bundle?.pois ?? const []), ukNow()) : null;
@@ -258,9 +261,13 @@ class _HomeScreenState extends State<HomeScreen> {
               onTap: () => go('/attraction/${next.attractionSlug}'),
               label: '${next.attractionName}, ${startsIn <= 0 ? 'on now' : 'in $countdown'}',
               child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 15, 14, 15),
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(Tokens.radiusCard), border: context.isDark ? Border.all(color: c.line) : null),
-                child: Row(children: [
+                child: Column(children: [
+                  ShowArt(url: attraction == null ? null : showPicture(attraction), color: categoryColor[next.attractionCategory] ?? Tokens.brand, height: 160),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 13, 14, 15),
+                    child: Row(children: [
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
@@ -295,9 +302,30 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 12),
                   Container(width: 42, height: 42, decoration: const BoxDecoration(color: Tokens.accent, shape: BoxShape.circle), child: const Icon(Ph.caretRight, color: Colors.white, size: 26)),
+                    ]),
+                  ),
                 ]),
               ),
             ),
+          );
+        case 'shows':
+          final shows = showOrder(bundle?.attractions ?? const [], sessions, reference);
+          if (shows.isEmpty) return null;
+          // the show in the big card above goes to the end of the row, so the same picture is not shown twice running
+          final above = shows.indexWhere((a) => a.id == next?.attractionId);
+          if (above >= 0) shows.add(shows.removeAt(above));
+          // with nothing on today, say when the park next has shows
+          final back = sessions.isEmpty && (bundle?.nextProgramDate?.compareTo(ukTodayStr()) ?? 0) > 0 ? bundle!.nextProgramDate : null;
+          return Padding(
+            padding: const EdgeInsets.only(top: 22),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              SectionHeader('Our shows', action: 'See All', onAction: () => go('/shows')),
+              if (back != null) Padding(padding: const EdgeInsets.fromLTRB(20, 3, 20, 0), child: Text('Next show day: ${longDay(back)}', style: TextStyle(color: c.sub, fontSize: 13))),
+              const SizedBox(height: 10),
+              ShowCarousel(cards: [
+                for (final a in shows) ShowCard(attraction: a, when: showWhen(sessions, a.id, reference), onTap: () => go('/attraction/${a.slug}')),
+              ]),
+            ]),
           );
         case 'rightNow':
           // The next shuttle and how many places are open: only said when we know, so a missing timetable or unreadable hours show nothing.

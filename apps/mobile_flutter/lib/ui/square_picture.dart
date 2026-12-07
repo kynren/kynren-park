@@ -30,6 +30,30 @@ Color edgeColorOf(Uint8List rgba, int w, int h, {Color backdrop = Colors.white})
   return Color.fromARGB(255, (r / n).round().clamp(0, 255), (g / n).round().clamp(0, 255), (b / n).round().clamp(0, 255));
 }
 
+/// Whether the outer edge of a picture is all one colour (near [edge]): true of a logo on its panel, not of a photograph.
+bool flatEdge(Uint8List rgba, int w, int h, Color edge, {Color backdrop = Colors.white}) {
+  if (w <= 0 || h <= 0 || rgba.length < w * h * 4) return false;
+  var far = 0, n = 0;
+  void add(int x, int y) {
+    final i = (y * w + x) * 4;
+    final a = rgba[i + 3] / 255;
+    final r = rgba[i] * a + (backdrop.r * 255) * (1 - a), g = rgba[i + 1] * a + (backdrop.g * 255) * (1 - a), b = rgba[i + 2] * a + (backdrop.b * 255) * (1 - a);
+    if ((r - edge.r * 255).abs() + (g - edge.g * 255).abs() + (b - edge.b * 255).abs() > 48) far++;
+    n++;
+  }
+
+  final sx = (w ~/ 48).clamp(1, w), sy = (h ~/ 48).clamp(1, h);
+  for (var x = 0; x < w; x += sx) {
+    add(x, 0);
+    add(x, h - 1);
+  }
+  for (var y = 0; y < h; y += sy) {
+    add(0, y);
+    add(w - 1, y);
+  }
+  return far <= n * 0.08; // a corner of the logo may touch the edge
+}
+
 /// A square picture that shows all of the image, neatly: a picture that is already about square fills the square; a wide
 /// or tall one (most of ours are logos) is centred whole on a square of its own edge colour, so there are no bars or
 /// blurred fill and nothing is cut off.

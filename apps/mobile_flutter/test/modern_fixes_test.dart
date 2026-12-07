@@ -148,9 +148,9 @@ void main() {
 
     test('Home leads with the greeting, then the next show, and the shows to come while there are any', () {
       const admin = ['actions', 'welcome', 'info', 'services', 'alerts', 'comingUp', 'favourites'];
-      expect(homeOrder([...admin], hasUpcoming: true), ['welcome', 'offline', 'search', 'nextUp', 'quick', 'alerts', 'comingUp', 'rightNow', 'today', 'actions', 'info', 'services', 'favourites']);
-      expect(homeOrder([...admin], hasUpcoming: false), ['welcome', 'offline', 'search', 'nextUp', 'quick', 'alerts', 'rightNow', 'today', 'actions', 'info', 'services', 'comingUp', 'favourites']);
-      expect(homeOrder(['services'], hasUpcoming: true), ['offline', 'search', 'nextUp', 'quick', 'rightNow', 'today', 'services'], reason: 'a section staff hid stays hidden');
+      expect(homeOrder([...admin], hasUpcoming: true), ['welcome', 'offline', 'search', 'nextUp', 'shows', 'quick', 'alerts', 'comingUp', 'rightNow', 'today', 'actions', 'info', 'services', 'favourites']);
+      expect(homeOrder([...admin], hasUpcoming: false), ['welcome', 'offline', 'search', 'nextUp', 'shows', 'quick', 'alerts', 'rightNow', 'today', 'actions', 'info', 'services', 'comingUp', 'favourites']);
+      expect(homeOrder(['services'], hasUpcoming: true), ['offline', 'search', 'nextUp', 'shows', 'quick', 'rightNow', 'today', 'services'], reason: 'a section staff hid stays hidden');
     });
   });
 
