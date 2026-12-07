@@ -71,6 +71,13 @@ export class SmeetzController {
     return this.emailLink.refresh(guestId(user));
   }
 
+  /** A scanned ticket adds its booking, when it was bought with one of the guest's proved addresses. */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('scan')
+  async scan(@CurrentUser() user: AuthPrincipal, @Body() body: { code?: string }) {
+    return this.emailLink.addByScan(guestId(user), body?.code);
+  }
+
   /** Who the booking system says this guest is (name, phone, address), for the addresses they have proved they own. */
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Get('profile')

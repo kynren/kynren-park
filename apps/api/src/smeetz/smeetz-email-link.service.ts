@@ -16,6 +16,9 @@ const MAX_REQUESTS_PER_USER_PER_HOUR = 5;
 const MAX_CODES_PER_EMAIL_PER_HOUR = 3;
 const MAX_FAILED_GUESSES_PER_EMAIL_PER_DAY = 15;
 const MAX_EMAILS_PER_USER = 3;
+export const MAX_SCANS_PER_USER_PER_HOUR = 20;
+const CONFIRM_FIRST = 'Confirm the email you bought with first (below), then scan again.';
+const NOT_YOURS = 'That ticket isn’t in a booking made with your email. If you bought it with another email, add it below, then scan again.';
 const HOUR_MS = 60 * 60_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -60,6 +63,9 @@ export class SmeetzEmailLinkService {
     private readonly groups: SmeetzOrderDirectory,
     private readonly gifts: TicketGiftService,
   ) {}
+
+  /** When each guest last scanned, kept in memory: there is one API instance, and a restart forgiving a count costs nothing. */
+  private readonly scans = new Map<string, number[]>();
 
   private tooMany(message: string): never {
     throw new HttpException(message, HttpStatus.TOO_MANY_REQUESTS);
@@ -177,6 +183,36 @@ export class SmeetzEmailLinkService {
       }
     }
     return out;
+  }
+
+  /**
+   * Scan a ticket: what its QR code holds (or its barcode, or the booking's reference) adds the whole booking, when that
+   * was bought with an address this guest has proved. Only their own bookings are searched, and every other code gets the
+   * same answer, so a guessed number can neither add nor confirm anybody's ticket.
+   */
+  async addByScan(userId: string, rawCode: unknown): Promise<{ added: boolean }> {
+    const code = typeof rawCode === 'string' ? rawCode.trim() : '';
+    if (!code || code.length > 500) throw new BadRequestException('That code couldn’t be read. Try again.');
+
+    const now = Date.now();
+    const recent = (this.scans.get(userId) ?? []).filter((at) => now - at < HOUR_MS);
+    if (recent.length >= MAX_SCANS_PER_USER_PER_HOUR) this.tooMany('Too many tries. Try again in an hour.');
+    this.scans.set(userId, [...recent, now]);
+
+    // a ticket gifted to them is theirs already
+    if (await this.prisma.ticketGift.findFirst({ where: { toUserId: userId, barcode: code, revokedAt: null } })) return { added: false };
+
+    const emails = await this.verifiedEmails(userId);
+    if (emails.length === 0) throw new BadRequestException(CONFIRM_FIRST);
+    for (const email of emails) {
+      const orders = await this.groups.ordersForEmail(email);
+      const order = orders.find((o) => o.reference.toLowerCase() === code.toLowerCase() || o.lines.some((l) => l.tickets.some((t) => t.barcode === code || t.qr === code)));
+      if (!order) continue;
+      const had = await this.prisma.smeetzLinkedOrder.findUnique({ where: { userId_orderReference: { userId, orderReference: order.reference } } });
+      await this.store(userId, email, [order]);
+      return { added: !had };
+    }
+    throw new BadRequestException(NOT_YOURS);
   }
 
   async verifiedEmails(userId: string): Promise<string[]> {
