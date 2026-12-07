@@ -11,6 +11,7 @@
     "test": "nest build && node --import tsx --test test/**/*.test.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@kynren/db": "*",
     "@kynren/shared": "*",
     "@nestjs/common": "^11.2.1",

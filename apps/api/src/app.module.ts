@@ -12,6 +12,7 @@ import { AttractionsModule } from './attractions/attractions.module.js';
 import { ScheduleModule } from './schedule/schedule.module.js';
 import { SyncModule } from './sync/sync.module.js';
 import { ItineraryModule } from './itinerary/itinerary.module.js';
+import { PlannerModule } from './planner/planner.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { FoodModule } from './food/food.module.js';
 import { AnnouncementsModule } from './announcements/announcements.module.js';
@@ -60,6 +61,7 @@ import { accountKeyOf } from './common/account-throttle.js';
     ScheduleModule,
     SyncModule,
     ItineraryModule,
+    PlannerModule,
     TicketsModule,
     FoodModule,
     AnnouncementsModule,

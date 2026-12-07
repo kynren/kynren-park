@@ -32,10 +32,20 @@ view the map and browse show times **without an account** and **without sharing 
 | **The email address you gift a ticket to** | When you use Gift Ticket | So that person can collect the ticket; we email them to tell them, naming you | Performance of a contract (your request); legitimate interests for the recipient |
 | **Locale & accessibility preferences** | When you set them | Show the right language and accessibility information | Legitimate interests |
 | **Aggregated usage** (e.g. which attractions are popular) | While using the app | Improve the app and plan operations — not used to identify you | Legitimate interests |
+| **What you type to the planning assistant**, with your planner choices (arrival time, who is coming, food needs) | Only if you use "Tell us about your visit" and agree first | Set up your day plan and answer your questions | Consent; explicit consent if what you type is about health or mobility **[CONFIRM]** |
 
 **Stored only on your device (never sent to us):** your favourites, your "seen" list, cached map,
 schedule and ticket data for offline use. This lives in the app's local storage and is removed when
-you delete the app.
+you delete the app. The choices you make in the day planner (who is coming, food needs) stay on your
+device too, unless you use the planning assistant. If you are signed in and save a plan, we keep the
+show times in it so we can remind you and tell you if they change.
+
+### The planning assistant
+
+The planner works on your phone without it. If you choose to chat instead, what you type and your
+planner choices are sent through our server to an AI service, Anthropic, which turns them into planner
+settings and a short reply. Your name, email and account are not sent to Anthropic. We do not store or
+log what you type. Please do not type names or medical details.
 
 ### If someone gifts you a ticket
 
@@ -58,6 +68,9 @@ We use a small number of service providers who process data on our behalf, under
 
 - **Google (Firebase Cloud Messaging)** — delivery of push notifications to your phone. It receives your
   device's notification token and the text of the notification.
+- **Anthropic** — the AI service behind the planning assistant, only if you use it. It receives what you
+  type and your planner choices, not your name or account, and may hold them for a limited time under its
+  own terms **[CONFIRM: period]**.
 - **Smeetz, our ticketing platform** — the source of your ticket orders. When you link tickets to your
   email address, we look the order up with them and keep a copy of the order so the app can show it offline.
 - **Our own servers, in the United Kingdom** — the backend API and database that store your account,
@@ -72,7 +85,9 @@ We disclose personal data only where necessary to run the service, or where requ
 Your account, tickets and preferences are stored on our own servers in the **United Kingdom**. Google
 (push notifications) may process the notification token and message outside the UK, in which case it relies
 on the safeguards it offers for UK personal data **[CONFIRM: UK-US Data Bridge certification or the
-International Data Transfer Addendum, from Google's current terms]**.
+International Data Transfer Addendum, from Google's current terms]**. If you use the planning assistant,
+Anthropic processes what you type outside the UK, including in the United States **[CONFIRM: the transfer
+safeguard from Anthropic's current terms]**.
 
 ## 5. How long we keep it
 
