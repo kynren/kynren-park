@@ -5,6 +5,10 @@ import 'walk_grid.dart';
 
 typedef Json = Map<String, dynamic>;
 
+// The park's text is held as staff wrote it, in English, and read in the guest's language where the app has it (see
+// l10n/strings/content.dart). The `source...` fields give the English, for anything that works from the words.
+String? _t(String? text) => text == null ? null : tr(text);
+
 /// A text field, with an empty string treated as missing (the admin saves a cleared field as '').
 String? _s(Object? v) {
   final s = v as String?;
@@ -18,17 +22,18 @@ class Poi {
   final String id, type;
   final String _name;
 
-  /// What it is called, with the park's standard facility names ("Entrance", "Toilet Facilities") in the guest's
-  /// language. Anything else, and the names of shows, restaurants and shops, show as staff wrote them.
-  String get name => const {'ATTRACTION', 'RESTAURANT', 'SHOP'}.contains(type) ? _name : tr(_name);
-  final String? description, mapZone, color, icon, image, heroImage, openingHours;
+  String get name => tr(_name);
+  String get sourceName => _name;
+  final String? _description;
+  String? get description => _t(_description);
+  final String? mapZone, color, icon, image, heroImage, openingHours;
   final double lat, lng;
   final List<String> images;
   Poi.fromJson(Json j)
       : id = j['id'] as String,
         type = j['type'] as String,
         _name = j['name'] as String,
-        description = _s(j['description']),
+        _description = _s(j['description']),
         mapZone = _s(j['mapZone']),
         color = _s(j['color']),
         icon = _s(j['icon']),
@@ -108,15 +113,24 @@ class Branding {
 }
 
 class Attraction {
-  final String id, slug, name, category, synopsis;
+  final String id, slug, category;
+  final String _name, _synopsis;
+  String get name => tr(_name);
+  String get synopsis => tr(_synopsis);
+  String get sourceName => _name;
+  String get sourceText => '$_name ${_tagline ?? ''} $_synopsis';
   /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
   final String? insidePoiId;
 
   /// Where it is on the map: its own pin, else its section's.
   String? get placeId => poiId ?? insidePoiId;
-  final String? tagline, heroImage, poiId, sensoryNotes;
+  final String? _tagline, _sensoryNotes, _loudMoments;
+  String? get tagline => _t(_tagline);
+  String? get sensoryNotes => _t(_sensoryNotes);
+  String? get loudMoments => _t(_loudMoments);
+  final String? heroImage, poiId;
   /// How intense it is (calm, lively or loud; null when the park has not said) and when its loud moments come.
-  final String? sensoryLevel, loudMoments;
+  final String? sensoryLevel;
   final int durationMins, sortOrder;
   final List<String> images;
   final bool wheelchairAccessible, hasAudioDescription, hasCaptioning, hasBSL;
@@ -125,16 +139,16 @@ class Attraction {
   Attraction.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
-        name = j['name'] as String,
+        _name = j['name'] as String,
         category = _s(j['category']) ?? 'OTHER',
-        synopsis = _s(j['synopsis']) ?? '',
-        tagline = _s(j['tagline']),
+        _synopsis = _s(j['synopsis']) ?? '',
+        _tagline = _s(j['tagline']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
         insidePoiId = _s(j['insidePoiId']),
-        sensoryNotes = _s(j['sensoryNotes']),
+        _sensoryNotes = _s(j['sensoryNotes']),
         sensoryLevel = const {'calm', 'lively', 'loud'}.contains(j['sensoryLevel']) ? j['sensoryLevel'] as String : null,
-        loudMoments = _s(j['loudMoments']),
+        _loudMoments = _s(j['loudMoments']),
         covered = j['covered'] == true,
         durationMins = (j['durationMins'] as num?)?.toInt() ?? 0,
         sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0,
@@ -150,7 +164,9 @@ class Session {
   final String? revisedStart, note;
   /// How full it is, as staff on the gate see it: gates-open, filling or few-left. Null when nothing is said.
   final String? crowd;
-  final String attractionName, attractionSlug, attractionCategory;
+  final String _attractionName;
+  String get attractionName => tr(_attractionName);
+  final String attractionSlug, attractionCategory;
 
   /// An overlapping show: it can run alongside any other, so picking it is never a clash.
   final bool canOverlap;
@@ -163,11 +179,13 @@ class Session {
     required this.revisedStart,
     required this.note,
     this.crowd,
-    required this.attractionName,
+    required String attractionName,
     required this.attractionSlug,
     required this.attractionCategory,
     this.canOverlap = false,
-  });
+  })  // the field is private so the getter can translate it
+      // ignore: prefer_initializing_formals
+      : _attractionName = attractionName;
   factory Session.fromJson(Json j) {
     final a = (j['attraction'] as Json?) ?? const {};
     return Session(
@@ -194,7 +212,7 @@ class Session {
         revisedStart: revisedStart,
         note: note,
         crowd: crowd,
-        attractionName: attractionName,
+        attractionName: _attractionName,
         attractionSlug: attractionSlug,
         attractionCategory: attractionCategory,
         canOverlap: canOverlap,
@@ -208,43 +226,57 @@ class Session {
         'revisedStart': revisedStart,
         'note': note,
         'crowd': crowd,
-        'attraction': {'id': attractionId, 'slug': attractionSlug, 'name': attractionName, 'category': attractionCategory, 'canOverlap': canOverlap},
+        'attraction': {'id': attractionId, 'slug': attractionSlug, 'name': _attractionName, 'category': attractionCategory, 'canOverlap': canOverlap},
       };
 }
 
 class MenuItem {
-  final String id, name;
+  final String id;
+  final String _name;
+  String get name => tr(_name);
+  String get sourceName => _name;
+  final String? _description;
+  String? get description => _t(_description);
+  String? get sourceDescription => _description;
 
   /// The dish's picture, when staff have added one.
-  final String? description, image;
+  final String? image;
   final int priceCents;
   final List<String> dietaryTags;
   MenuItem.fromJson(Json j)
       : id = j['id'] as String,
-        name = j['name'] as String,
-        description = _s(j['description']),
+        _name = j['name'] as String,
+        _description = _s(j['description']),
         image = _s(j['image']),
         priceCents = (j['priceCents'] as num?)?.toInt() ?? 0,
         dietaryTags = _strs(j['dietaryTags']);
 }
 
 class Restaurant {
-  final String id, slug, name;
+  final String id, slug;
+  final String _name;
+  String get name => tr(_name);
+  String get sourceName => _name;
   /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
   final String? insidePoiId;
 
   /// Where it is on the map: its own pin, else its section's.
   String? get placeId => poiId ?? insidePoiId;
-  final String? cuisine, description, openingHours, heroImage, poiId;
+  final String? _cuisine, _description;
+  String? get cuisine => _t(_cuisine);
+  String? get description => _t(_description);
+  String? get sourceCuisine => _cuisine;
+  String get sourceText => '$_name ${_cuisine ?? ''} ${_description ?? ''}';
+  final String? openingHours, heroImage, poiId;
   final bool? clickCollect;
   final List<String> images;
   final List<MenuItem> menuItems;
   Restaurant.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
-        name = j['name'] as String,
-        cuisine = _s(j['cuisine']),
-        description = _s(j['description']),
+        _name = j['name'] as String,
+        _cuisine = _s(j['cuisine']),
+        _description = _s(j['description']),
         openingHours = _s(j['openingHours']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
@@ -255,8 +287,14 @@ class Restaurant {
 }
 
 class ShopItem {
-  final String id, name;
-  final String? description, image;
+  final String id;
+  final String _name;
+  String get name => tr(_name);
+  String get sourceName => _name;
+  final String? _description;
+  String? get description => _t(_description);
+  String? get sourceDescription => _description;
+  final String? image;
   final int priceCents;
 
   /// False when the shop has marked it out of stock.
@@ -266,8 +304,8 @@ class ShopItem {
   final String? variant;
   ShopItem.fromJson(Json j)
       : id = j['id'] as String,
-        name = j['name'] as String,
-        description = _s(j['description']),
+        _name = j['name'] as String,
+        _description = _s(j['description']),
         image = _s(j['image']),
         priceCents = (j['priceCents'] as num?)?.toInt() ?? 0,
         available = j['available'] as bool? ?? true,
@@ -281,21 +319,29 @@ String? _variantName(Object? v) {
 }
 
 class Shop {
-  final String id, slug, name;
+  final String id, slug;
+  final String _name;
+  String get name => tr(_name);
+  String get sourceName => _name;
   /// The park section it is listed under, when it has no pin of its own (see core/sections.dart).
   final String? insidePoiId;
 
   /// Where it is on the map: its own pin, else its section's.
   String? get placeId => poiId ?? insidePoiId;
-  final String? category, description, openingHours, heroImage, poiId;
+  final String? _category, _description;
+  String? get category => _t(_category);
+  String? get description => _t(_description);
+  String? get sourceCategory => _category;
+  String get sourceText => '$_name ${_category ?? ''} ${_description ?? ''}';
+  final String? openingHours, heroImage, poiId;
   final List<String> images;
   final List<ShopItem> items;
   Shop.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
-        name = j['name'] as String,
-        category = _s(j['category']),
-        description = _s(j['description']),
+        _name = j['name'] as String,
+        _category = _s(j['category']),
+        _description = _s(j['description']),
         openingHours = _s(j['openingHours']),
         heroImage = _s(j['heroImage']),
         poiId = _s(j['poiId']),
@@ -305,23 +351,29 @@ class Shop {
 }
 
 class ContentPage {
-  final String id, slug, title, body;
+  final String id, slug;
+  final String _title, _body;
+  String get title => tr(_title);
+  String get body => tr(_body);
   final String? category;
   ContentPage.fromJson(Json j)
       : id = j['id'] as String,
         slug = j['slug'] as String,
-        title = j['title'] as String,
-        body = _s(j['body']) ?? '',
+        _title = j['title'] as String,
+        _body = _s(j['body']) ?? '',
         category = _s(j['category']);
 }
 
 class Announcement {
-  final String id, title, body, createdAt;
+  final String id, createdAt;
+  final String _title, _body;
+  String get title => tr(_title);
+  String get body => tr(_body);
   final String? sentAt, startAt, endAt;
   Announcement.fromJson(Json j)
       : id = j['id'] as String,
-        title = j['title'] as String,
-        body = _s(j['body']) ?? '',
+        _title = j['title'] as String,
+        _body = _s(j['body']) ?? '',
         createdAt = _s(j['createdAt']) ?? '',
         sentAt = _s(j['sentAt']),
         startAt = _s(j['startAt']),
@@ -339,14 +391,17 @@ class Announcement {
 }
 
 class WalkthroughStep {
-  final String id, screen, position, title, body;
+  final String id, screen, position;
+  final String _title, _body;
+  String get title => tr(_title);
+  String get body => tr(_body);
   final int order;
   WalkthroughStep.fromJson(Json j)
       : id = j['id'] as String,
         screen = _s(j['screen']) ?? 'index',
         position = _s(j['position']) ?? 'center',
-        title = _s(j['title']) ?? '',
-        body = _s(j['body']) ?? '',
+        _title = _s(j['title']) ?? '',
+        _body = _s(j['body']) ?? '',
         order = (j['order'] as num?)?.toInt() ?? 0;
 }
 
@@ -386,15 +441,18 @@ class HomeConfig {
 }
 
 class TicketType {
-  final String id, name, category;
+  final String id, category;
+  final String _name;
+  String get name => tr(_name);
   final int priceCents;
-  final String? description;
+  final String? _description;
+  String? get description => _t(_description);
   TicketType.fromJson(Json j)
       : id = j['id'] as String,
-        name = j['name'] as String,
+        _name = j['name'] as String,
         category = _s(j['category']) ?? '',
         priceCents = (j['priceCents'] as num?)?.toInt() ?? 0,
-        description = _s(j['description']);
+        _description = _s(j['description']);
 }
 
 class Bundle {

@@ -59,7 +59,10 @@ class SyncState extends ChangeNotifier with SafeNotify {
 
   Json? _raw;
   io.Socket? _socket;
-  Timer? _dayTimer;
+  Timer? _dayTimer, _signalTimer;
+
+  /// Whether the park can be reached right now; given by tests.
+  Future<bool> Function()? reach;
 
   Future<void> start() async {
     await _loadCache();
@@ -69,7 +72,32 @@ class SyncState extends ChangeNotifier with SafeNotify {
       final today = ukTodayStr();
       if (today != date) setDate(today);
     });
+    // while the live connection is down, ask now and then whether the park can still be reached
+    _signalTimer = Timer.periodic(const Duration(seconds: 12), (_) => checkSignalIfUnsure());
     unawaited(refresh());
+  }
+
+  Future<bool> _reachPark() async {
+    try {
+      await http.get(Uri.parse('$apiUrl/api/health')).timeout(const Duration(seconds: 7));
+      return true; // any answer at all means there is signal
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Looks for the park unless the live connection already shows it is there.
+  void checkSignalIfUnsure() {
+    if (_socket != null && (!online || !_socket!.connected)) unawaited(checkSignal());
+  }
+
+  /// Looks again for the park, and fetches what is new the moment it is back.
+  Future<void> checkSignal() async {
+    final now = await (reach ?? _reachPark)();
+    if (now == online) return;
+    online = now;
+    notifyListeners();
+    if (now) await refresh();
   }
 
   Future<void> _loadCache() async {
@@ -168,10 +196,8 @@ class SyncState extends ChangeNotifier with SafeNotify {
       socket.emit('join', {'date': date});
       _notifyLater();
     });
-    socket.onDisconnect((_) {
-      online = false;
-      _notifyLater();
-    });
+    // the live connection also drops when the server restarts: look before saying the phone is offline
+    socket.onDisconnect((_) => unawaited(checkSignal()));
     socket.on('session.updated', (data) => _applySessionUpdate(data as Map));
   }
 
@@ -204,6 +230,7 @@ class SyncState extends ChangeNotifier with SafeNotify {
   @override
   void dispose() {
     _dayTimer?.cancel();
+    _signalTimer?.cancel();
     _socket?.dispose();
     super.dispose();
   }

@@ -1,5 +1,9 @@
 /// Translations for the home screens. Each entry is 'English': [French, Spanish, German, Dutch].
 const homeStrings = <String, List<String>>{
+  // the strip shown while offline
+  'You’re offline · showing what’s saved': ['Hors ligne · version enregistrée', 'Sin conexión · versión guardada', 'Offline · gespeicherter Stand', 'Offline · opgeslagen versie'],
+  'You’re offline · saved at {time}': ['Hors ligne · enregistré à {time}', 'Sin conexión · guardado a las {time}', 'Offline · Stand {time} Uhr', 'Offline · opgeslagen om {time}'],
+  'You’re offline · saved on {date}': ['Hors ligne · enregistré le {date}', 'Sin conexión · guardado el {date}', 'Offline · Stand {date}', 'Offline · opgeslagen op {date}'],
   // the sky in a word or two: short, to sit under the picture
   'In the park': ['Au parc', 'En el parque', 'Im Park', 'In het park'],
   'weather|Clear': ['Dégagé', 'Despejado', 'Klar', 'Helder'],
@@ -118,9 +122,6 @@ const homeStrings = <String, List<String>>{
   'Bring water, sun cream and a hat. There is shade in the restaurants and shops.': ['Prévoyez eau, crème solaire et chapeau. Les restaurants et boutiques offrent de l’ombre.', 'Trae agua, protector solar y gorra. Hay sombra en los restaurantes y tiendas.', 'Denken Sie an Wasser, Sonnencreme und Hut. Schatten finden Sie in Restaurants und Shops.', 'Neem water, zonnebrand en een pet mee. In de restaurants en winkels is schaduw.'],
 
   // offline, calendar, times gone by
-  'You’re offline. Showing the park as it was saved on your phone.': ['Vous êtes hors ligne. Voici le parc tel qu’enregistré sur votre téléphone.', 'No tienes conexión. Se muestra el parque tal como está guardado en tu teléfono.', 'Sie sind offline. Angezeigt wird der auf Ihrem Telefon gespeicherte Stand.', 'Je bent offline. Je ziet het park zoals het op je telefoon is opgeslagen.'],
-  'You’re offline. Showing the park as it was saved at {time}.': ['Vous êtes hors ligne. Informations enregistrées à {time}.', 'No tienes conexión. Datos guardados a las {time}.', 'Sie sind offline. Stand von {time} Uhr.', 'Je bent offline. Opgeslagen om {time}.'],
-  'You’re offline. Showing the park as it was saved on {date}.': ['Vous êtes hors ligne. Informations enregistrées le {date}.', 'No tienes conexión. Datos guardados el {date}.', 'Sie sind offline. Stand vom {date}.', 'Je bent offline. Opgeslagen op {date}.'],
   '{show} at {place}.': ['{show} à {place}.', '{show} en {place}.', '{show} in {place}.', '{show} bij {place}.'],
   '{show} starts in 15 minutes': ['{show} commence dans 15 minutes', '{show} empieza en 15 minutos', '{show} beginnt in 15 Minuten', '{show} begint over 15 minuten'],
   'My day at Kynren': ['Ma journée à Kynren', 'Mi día en Kynren', 'Mein Tag in Kynren', 'Mijn dag bij Kynren'],

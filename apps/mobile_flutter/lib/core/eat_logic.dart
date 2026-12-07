@@ -127,7 +127,7 @@ const _sweetWords = [
 
 /// Whether a dish is a sweet treat, from its name and description.
 bool isSweet(MenuItem m) {
-  final t = '${m.name} ${m.description ?? ''}'.toLowerCase();
+  final t = '${m.sourceName} ${m.sourceDescription ?? ''}'.toLowerCase(); // the words looked for are English
   return _sweetWords.any(t.contains);
 }
 

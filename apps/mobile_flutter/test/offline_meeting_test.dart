@@ -33,9 +33,9 @@ void main() {
   group('telling a guest the phone is offline', () {
     test('says when the park was last saved: the time today, the date on another day, nothing about age when unknown', () {
       final now = DateTime.utc(2026, 10, 27, 15, 0);
-      expect(offlineNote(DateTime.utc(2026, 10, 27, 9, 42), now), 'You’re offline. Showing the park as it was saved at 09:42.', reason: 'British Summer Time ended on 25 October, so UK time is UTC');
+      expect(offlineNote(DateTime.utc(2026, 10, 27, 9, 42), now), 'You’re offline · saved at 09:42', reason: 'British Summer Time ended on 25 October, so UK time is UTC');
       expect(offlineNote(DateTime.utc(2026, 10, 26, 18, 0), now), contains('on 26 October'));
-      expect(offlineNote(null, now), 'You’re offline. Showing the park as it was saved on your phone.');
+      expect(offlineNote(null, now), 'You’re offline · showing what’s saved');
     });
   });
 
@@ -99,7 +99,7 @@ void main() {
     expect((await SharedPreferences.getInstance()).getString('kynren_meeting_spot'), isNull);
   });
 
-  testWidgets('Home says so when the phone is offline, and stops saying so when it is back', (tester) async {
+  testWidgets('the app says so when the phone is offline, and stops saying so when it is back', (tester) async {
     final original = FlutterError.onError!;
     FlutterError.onError = (d) {
       if (d.exceptionAsString().contains('overflowed')) return; // the test font is square, so overflow here says nothing
@@ -131,7 +131,7 @@ void main() {
     sync.lastSynced = DateTime.now();
     sync.notifyListeners();
     await _settle(tester, 8);
-    expect(find.textContaining('You’re offline. Showing the park as it was saved at'), findsOneWidget);
+    expect(find.textContaining('You’re offline'), findsOneWidget);
 
     sync.online = true;
     sync.notifyListeners();

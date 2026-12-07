@@ -52,17 +52,17 @@ List<InsidePlace> placesInside(Bundle bundle, String poiId, int nowMin) {
     ...[
       for (final r in bundle.restaurants)
         if (r.insidePoiId == poiId)
-          InsidePlace(id: r.id, kind: InsideKind.restaurant, name: r.name, emoji: insideEmoji(InsideKind.restaurant, '${r.name} ${r.cuisine ?? ''}'), route: '/restaurant/${r.slug}', state: restaurantState(r, nowMin), line: firstSentence(r.description) ?? r.cuisine),
+          InsidePlace(id: r.id, kind: InsideKind.restaurant, name: r.name, emoji: insideEmoji(InsideKind.restaurant, '${r.sourceName} ${r.sourceCuisine ?? ''}'), route: '/restaurant/${r.slug}', state: restaurantState(r, nowMin), line: firstSentence(r.description) ?? r.cuisine),
     ]..sort(byName),
     ...[
       for (final s in bundle.shops)
         if (s.insidePoiId == poiId)
-          InsidePlace(id: s.id, kind: InsideKind.shop, name: s.name, emoji: insideEmoji(InsideKind.shop, '${s.name} ${s.category ?? ''}'), route: '/shop/${s.slug}', state: shopState(s, nowMin), line: firstSentence(s.description) ?? s.category),
+          InsidePlace(id: s.id, kind: InsideKind.shop, name: s.name, emoji: insideEmoji(InsideKind.shop, '${s.sourceName} ${s.sourceCategory ?? ''}'), route: '/shop/${s.slug}', state: shopState(s, nowMin), line: firstSentence(s.description) ?? s.category),
     ]..sort(byName),
     ...[
       for (final a in bundle.attractions)
         if (a.insidePoiId == poiId)
-          InsidePlace(id: a.id, kind: InsideKind.attraction, name: a.name, emoji: insideEmoji(InsideKind.attraction, a.name), route: '/attraction/${a.slug}', line: a.tagline ?? firstSentence(a.synopsis)),
+          InsidePlace(id: a.id, kind: InsideKind.attraction, name: a.name, emoji: insideEmoji(InsideKind.attraction, a.sourceName), route: '/attraction/${a.slug}', line: a.tagline ?? firstSentence(a.synopsis)),
     ]..sort(byName),
   ];
 }

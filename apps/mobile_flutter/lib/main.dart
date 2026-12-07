@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'l10n/tr.dart';
 import 'package:provider/provider.dart';
+import 'app/offline_bar.dart';
 import 'app/overlays.dart';
 import 'app/router.dart';
 import 'app/splash.dart';
@@ -96,6 +97,12 @@ class _KynrenAppState extends State<KynrenApp> with WidgetsBindingObserver {
   @override
   void didChangeLocales(List<Locale>? locales) => _i18n.load();
 
+  /// Back on screen: look for the park at once, so the offline strip is not left over from while the phone slept.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sync.checkSignalIfUnsure();
+  }
+
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
@@ -158,7 +165,7 @@ class _KynrenAppState extends State<KynrenApp> with WidgetsBindingObserver {
             // The launch splash, announcements and first-time cards sit above every screen.
             builder: (context, child) => StatusBarIcons(
               light: Theme.of(context).brightness == Brightness.dark,
-              child: Stack(fit: StackFit.expand, children: [child ?? const SizedBox.shrink(), const AnnouncementMegaphone(), const WalkthroughOverlay(), const LoadingOverlay()]),
+              child: Stack(fit: StackFit.expand, children: [OfflineFrame(child: child ?? const SizedBox.shrink()), const AnnouncementMegaphone(), const WalkthroughOverlay(), const LoadingOverlay()]),
             ),
           );
         },

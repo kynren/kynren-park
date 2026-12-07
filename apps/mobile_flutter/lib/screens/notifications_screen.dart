@@ -73,7 +73,6 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _tts.setCompletionHandler(() => mounted ? setState(() => _speakingId = null) : null);
     _tts.setCancelHandler(() => mounted ? setState(() => _speakingId = null) : null);
     _tts.setSpeechRate(0.5).catchError((_) => 0); // read-aloud is best effort: some phones have no speech engine
-    _tts.setLanguage('en-GB').catchError((_) => 0); // announcements are written in English, so read them in an English voice
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -103,7 +102,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     }
   }
 
-  Future<void> _toggleSpeak(String id, String text) async {
+  Future<void> _toggleSpeak(String id, String text, String voice) async {
     try {
       if (_speakingId == id) {
         await _tts.stop();
@@ -112,6 +111,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       }
       await _tts.stop();
       setState(() => _speakingId = id);
+      await _tts.setLanguage(voice).catchError((_) => 0); // in the language of the words being read
       await _tts.speak(text);
     } catch (_) {
       if (mounted) setState(() => _speakingId = null);
@@ -164,12 +164,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ]),
         );
 
-    Widget listen(String id, String text) {
+    Widget listen(String id, String text, String voice) {
       final speaking = _speakingId == id;
       return Padding(
         padding: const EdgeInsets.only(top: 10),
         child: Tap(
-          onTap: () => _toggleSpeak(id, text),
+          onTap: () => _toggleSpeak(id, text, voice),
           label: speaking ? tr('Stop reading aloud') : tr('Listen to this announcement'),
           child: Container(
             padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
@@ -191,8 +191,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         return mine.deepLink == null ? content : Tap(onTap: () => context.push(mine.deepLink!), scaleTo: 0.985, child: content);
       }
       final a = item.announcement!;
-      final title = a['title'] as String, body = a['body'] as String? ?? '';
-      return entry(icon: Ph.bell, title: title, at: item.at, body: body, live: _isLive(a, now), footer: listen(a['id'] as String, '$title. $body'));
+      // an announcement the app has translated is shown in the guest's language, anything newer as staff wrote it
+      final title = tr(a['title'] as String), body = tr(a['body'] as String? ?? '');
+      return entry(icon: Ph.bell, title: title, at: item.at, body: body, live: _isLive(a, now), footer: listen(a['id'] as String, '$title. $body', voiceFor(body)));
     }
 
     final today = ukTodayStr();

@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:storiedlands/app/router.dart';
 import 'package:storiedlands/core/format.dart';
 import 'package:storiedlands/main.dart';
+import 'package:storiedlands/ui/tap.dart';
 
 class _FakePathProvider extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
   final String dir;
@@ -57,6 +58,8 @@ void main() {
     await _settle(tester, 40);
     router.go('/tickets');
     await _settle(tester, 20);
+
+    expect(find.byWidgetPredicate((w) => w is Tap && w.label == 'Go back'), findsOneWidget, reason: 'My Tickets has a back arrow');
 
     // the Today card and the countdown chips
     expect(find.text('TODAY'), findsOneWidget);
@@ -141,7 +144,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Show'));
     await _settle(tester, 4);
-    expect(find.textContaining('5 Jan 2024'), findsWidgets);
+    expect(find.byWidgetPredicate((w) => w is Tap && (w.label ?? '').contains('5 Jan 2024')), findsWidgets);
 
     // a ticket for another night says so, offers the rest of the booking and shortcuts for the visit
     router.push('/ticket/a1');

@@ -1,4 +1,5 @@
 import '../../core/sections.dart';
+import '../../core/search_logic.dart' show foldAccents;
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
@@ -36,6 +37,7 @@ const _grass = Color(0xFFA9C97F);
 /// The "tap the map to explore" hint is for first-time visitors: shown once, for a few seconds, then never again.
 const _hintSeenKey = 'kynren_map_hint_seen';
 const _hintFor = Duration(seconds: 5);
+const _tapZoom = 3.4; // how close the map comes to a marker that is pressed
 
 // Module-level so dismissing the "outside the park" banner sticks for the rest of this app session,
 // surviving tab switches, and only resets on an actual relaunch.
@@ -182,7 +184,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
   /// Bring a pin to the centre of the viewport and zoom in on it, whatever the earlier pan and zoom were.
   /// With the place card up, the pin sits in the part of the map the card leaves clear, not behind it.
-  void _focusPin(Pin pin, double target, double maxScale) => _goTo(Offset(pin.x, pin.y), target, maxScale, screen: _selected?.id == pin.id ? Offset(_vp.width / 2, _clearY) - (pin.spread ?? Offset.zero) : null);
+  void _focusPin(Pin pin, double target, double maxScale, {int ms = 220}) => _goTo(Offset(pin.x, pin.y), target, maxScale, screen: _selected?.id == pin.id ? Offset(_vp.width / 2, _clearY) - (pin.spread ?? Offset.zero) : null, ms: ms);
 
   /// How much of the screen's bottom the place card covers (set while building), and the middle of what is left above it.
   double _sheetReserve = 360;
@@ -558,15 +560,16 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       // ---- search + near you
       final searchIndex = [
-        for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? tr('Evening show') : tr('Show', ctx: 'kind')),
-        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? tr('Restaurant')),
+        for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, source: a.sourceName, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? tr('Evening show') : tr('Show', ctx: 'kind')),
+        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, source: r.sourceName, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? tr('Restaurant')),
         // shops inside a section have no pin of their own, so they are searched by name here
         for (final s in bundle?.shops ?? <Shop>[])
-          if (s.insidePoiId != null) (id: s.id, name: s.name, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? tr('Shop')),
-        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, kind: Cat.facilities, sub: tr(kindBy[p.type]!.label)),
+          if (s.insidePoiId != null) (id: s.id, name: s.name, source: s.sourceName, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? tr('Shop')),
+        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, source: p.sourceName, kind: Cat.facilities, sub: tr(kindBy[p.type]!.label)),
       ];
-      final q = _searchCtl.text.trim().toLowerCase();
-      final searchResults = q.isEmpty ? [] : searchIndex.where((s) => s.name.toLowerCase().contains(q)).take(6).toList();
+      // found by the name as shown or as the park's signs have it, with or without accents
+      final q = foldAccents(_searchCtl.text.trim());
+      final searchResults = q.isEmpty ? [] : searchIndex.where((s) => foldAccents('${s.name}\n${s.source}').contains(q)).take(6).toList();
 
       final nearby = <({String id, Cat kind, String title, String? zone, double? dist})>[];
       void addNear(String id, Cat kind, String title, String? poiId) {
@@ -745,6 +748,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       Widget markers() {
         final items = <Widget>[];
+        // pressing a marker opens its card and brings the map in to it (never back out, if the guest is closer already)
+        void open(Pin pin) {
+          _select(pin);
+          _focusPin(pin, math.max(_scale, _tapZoom), maxScale, ms: 380);
+        }
+
         // a section pin brings its outlets out (or puts them away) instead of opening a card
         void press(Pin pin) {
           if (sections.contains(pin.id)) {
@@ -752,7 +761,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             return;
           }
           if (_open != null) setState(() => _open = null);
-          _select(pin);
+          open(pin);
         }
 
         for (final cl in clusters) {
@@ -770,7 +779,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         if (openPin != null) {
           final half = SectionFan.half(fan);
           items.add(Anchored(key: ValueKey('open-${openPin.id}'), controller: _view, x: openPin.x, y: openPin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: PinMarker(pin: openPin, selected: true, onTap: () => press(openPin))));
-          items.add(Anchored(key: ValueKey('fan-of-${openPin.id}'), controller: _view, x: openPin.x, y: openPin.y, width: half.width * 2, height: half.height * 2, anchorX: half.width, anchorY: half.height, child: SectionFan(pins: fan, selectedId: _selected?.id, onTap: _select)));
+          items.add(Anchored(key: ValueKey('fan-of-${openPin.id}'), controller: _view, x: openPin.x, y: openPin.y, width: half.width * 2, height: half.height * 2, anchorX: half.width, anchorY: half.height, child: SectionFan(pins: fan, selectedId: _selected?.id, onTap: open)));
         }
         return Stack(clipBehavior: Clip.none, children: items);
       }

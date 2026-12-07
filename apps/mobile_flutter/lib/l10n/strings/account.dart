@@ -1,6 +1,37 @@
 /// Translations for tickets, the account, settings, saved places, notifications and scanning.
 /// Each entry is 'English': [French, Spanish, German, Dutch].
 const accountStrings = <String, List<String>>{
+  // the camera screens
+  'Turn the torch on': ['Allumer la lampe', 'Encender la linterna', 'Taschenlampe einschalten', 'Zaklamp aanzetten'],
+  'Turn the torch off': ['Éteindre la lampe', 'Apagar la linterna', 'Taschenlampe ausschalten', 'Zaklamp uitzetten'],
+  'Map spots': ['Lieux du plan', 'Puntos del mapa', 'Orte auf der Karte', 'Plekken op de kaart'],
+  'Menus and gifts': ['Menus et cadeaux', 'Menús y regalos', 'Speisen und Geschenke', 'Menu’s en cadeaus'],
+  'Passport stamps': ['Tampons du passeport', 'Sellos del pasaporte', 'Passstempel', 'Paspoortstempels'],
+  'Group plans': ['Programmes de groupe', 'Planes de grupo', 'Gruppenpläne', 'Groepsplannen'],
+  // "Can't See a Booking?", and what the park answers to a scanned ticket
+  'Can’t See a Booking?': ['Une réservation manque ?', '¿No ves una reserva?', 'Buchung nicht zu sehen?', 'Zie je een boeking niet?'],
+  'Type the booking reference from your confirmation email, or tap the scan icon to scan a ticket’s QR code. It’s added straight away.': ['Saisissez la référence de réservation de votre e-mail de confirmation, ou touchez l’icône pour scanner le QR code d’un billet. L’ajout est immédiat.', 'Escribe la referencia de reserva de tu correo de confirmación o toca el icono para escanear el código QR de una entrada. Se añade al momento.', 'Geben Sie die Buchungsnummer aus Ihrer Bestätigungs-E-Mail ein oder tippen Sie auf das Scan-Symbol, um den QR-Code eines Tickets zu scannen. Es wird sofort hinzugefügt.', 'Typ de boekingsreferentie uit je bevestigingsmail of tik op het scanpictogram om de QR-code van een ticket te scannen. Het wordt meteen toegevoegd.'],
+  'Add Booking': ['Ajouter', 'Añadir reserva', 'Hinzufügen', 'Toevoegen'],
+  'Scan a ticket’s QR code': ['Scanner le QR code d’un billet', 'Escanear el código QR de una entrada', 'QR-Code eines Tickets scannen', 'De QR-code van een ticket scannen'],
+  'Sign in to add a booking.': ['Connectez-vous pour ajouter une réservation.', 'Inicia sesión para añadir una reserva.', 'Melden Sie sich an, um eine Buchung hinzuzufügen.', 'Log in om een boeking toe te voegen.'],
+  'Confirm the email you bought with first (below), then scan again.': ['Confirmez d’abord l’e-mail utilisé pour l’achat (ci-dessous), puis scannez à nouveau.', 'Primero confirma el correo con el que compraste (abajo) y vuelve a escanear.', 'Bestätigen Sie zuerst die E-Mail-Adresse, mit der Sie gekauft haben (unten), und scannen Sie dann erneut.', 'Bevestig eerst het e-mailadres waarmee je kocht (hieronder) en scan dan opnieuw.'],
+  'That ticket isn’t in a booking made with your email. If you bought it with another email, add it below, then scan again.': ['Ce billet ne figure dans aucune réservation faite avec votre e-mail. Si vous l’avez acheté avec une autre adresse, ajoutez-la ci-dessous puis scannez à nouveau.', 'Esa entrada no está en ninguna reserva hecha con tu correo. Si la compraste con otro, añádelo abajo y vuelve a escanear.', 'Dieses Ticket gehört zu keiner Buchung mit Ihrer E-Mail-Adresse. Wenn Sie es mit einer anderen gekauft haben, fügen Sie diese unten hinzu und scannen Sie erneut.', 'Dat ticket hoort niet bij een boeking op jouw e-mailadres. Heb je het met een ander adres gekocht, voeg dat hieronder toe en scan opnieuw.'],
+  'Too many tries. Try again in an hour.': ['Trop d’essais. Réessayez dans une heure.', 'Demasiados intentos. Prueba dentro de una hora.', 'Zu viele Versuche. Versuchen Sie es in einer Stunde erneut.', 'Te veel pogingen. Probeer het over een uur opnieuw.'],
+  'That code couldn’t be read. Try again.': ['Ce code n’a pas pu être lu. Réessayez.', 'No se pudo leer ese código. Inténtalo de nuevo.', 'Der Code konnte nicht gelesen werden. Versuchen Sie es erneut.', 'Die code kon niet worden gelezen. Probeer het opnieuw.'],
+  'Couldn’t reach the park. Check your connection and try again.': ['Impossible de joindre le parc. Vérifiez votre connexion et réessayez.', 'No se pudo contactar con el parque. Revisa tu conexión e inténtalo de nuevo.', 'Der Park ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.', 'Het park is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.'],
+  'Point at the QR code on the ticket': ['Visez le QR code du billet', 'Apunta al código QR de la entrada', 'Auf den QR-Code des Tickets richten', 'Richt op de QR-code op het ticket'],
+  'Looking it up…': ['Recherche…', 'Buscando…', 'Wird gesucht…', 'Even zoeken…'],
+  'Close the camera': ['Fermer l’appareil photo', 'Cerrar la cámara', 'Kamera schließen', 'Camera sluiten'],
+  'Booking reference': ['Référence de réservation', 'Referencia de reserva', 'Buchungsnummer', 'Boekingsreferentie'],
+  'e.g. {ref}': ['p. ex. {ref}', 'p. ej. {ref}', 'z. B. {ref}', 'bijv. {ref}'],
+  'Added to your tickets.': ['Ajouté à vos billets.', 'Añadido a tus entradas.', 'Zu Ihren Tickets hinzugefügt.', 'Aan je tickets toegevoegd.'],
+  'Emails for my tickets': ['E-mails pour mes billets', 'Correos para mis entradas', 'E-Mails für meine Tickets', 'E-mailadressen voor mijn tickets'],
+  'Find bookings made with an email address: we send it a code.': ['Retrouvez les réservations faites avec une adresse e-mail : nous y envoyons un code.', 'Encuentra las reservas hechas con un correo: le enviamos un código.', 'Finden Sie Buchungen zu einer E-Mail-Adresse: Wir senden ihr einen Code.', 'Vind boekingen op een e-mailadres: we sturen er een code naartoe.'],
+  // adding a ticket by scanning it
+  'Scan a ticket': ['Scanner un billet', 'Escanear una entrada', 'Ticket scannen', 'Een ticket scannen'],
+  'Allow camera access to scan your ticket.': ['Autorisez l’appareil photo pour scanner votre billet.', 'Permite el acceso a la cámara para escanear tu entrada.', 'Erlauben Sie den Kamerazugriff, um Ihr Ticket zu scannen.', 'Geef toegang tot de camera om je ticket te scannen.'],
+  'That isn’t a ticket code.': ['Ce n’est pas un code de billet.', 'Eso no es un código de entrada.', 'Das ist kein Ticketcode.', 'Dat is geen ticketcode.'],
+  'That ticket is already in your tickets.': ['Ce billet est déjà dans vos billets.', 'Esa entrada ya está en tus entradas.', 'Dieses Ticket ist bereits in Ihren Tickets.', 'Dat ticket staat al bij je tickets.'],
   // the tickets list
   'My Tickets': ['Mes billets', 'Mis entradas', 'Meine Tickets', 'Mijn tickets'],
   'Tap a ticket to show it at the gate': ['Touchez un billet pour le présenter à l’entrée', 'Toca una entrada para mostrarla en el acceso', 'Tippen Sie auf ein Ticket, um es am Eingang zu zeigen', 'Tik op een ticket om het bij de ingang te tonen'],

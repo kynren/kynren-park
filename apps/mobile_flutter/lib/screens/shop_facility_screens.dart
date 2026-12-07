@@ -10,6 +10,7 @@ import '../core/location.dart';
 import '../core/models.dart';
 import '../core/saved_dishes.dart';
 import '../core/shop_logic.dart';
+import '../core/search_logic.dart' show foldAccents;
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../l10n/tr.dart';
@@ -83,10 +84,10 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
     final notes = all.where((p) => p.from == null).toList();
     final savedHere = priced.where((p) => saved.contains(p.id)).length;
     if (_onlySaved && savedHere == 0) _onlySaved = false; // the last saved product was removed: the filter goes with it
-    final words = _search.text.trim().toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    final words = foldAccents(_search.text.trim()).split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
     final shown = orderProducts([
       for (final p in priced)
-        if ((!_onlySaved || saved.contains(p.id)) && words.every('${p.name} ${p.description ?? ''}'.toLowerCase().contains)) p,
+        if ((!_onlySaved || saved.contains(p.id)) && words.every(p.searchText.contains)) p,
     ], _order);
 
     final walk = walkMinsToPoi(gps, shop.placeId, bundle?.pois ?? const <Poi>[]);

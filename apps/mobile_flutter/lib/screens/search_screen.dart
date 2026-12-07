@@ -172,20 +172,20 @@ class _SearchScreenState extends State<SearchScreen> {
     final out = <_Result>[];
     for (final a in b?.attractions ?? []) {
       final extra = appLanguage == 'en' ? '' : ' ${_kindWords([categoryWords(a.category), 'Shows'])} ${tr('Show', ctx: 'kind')}';
-      out.add(_Result('a-${a.id}', Kind.show, a.name, inSection(b, a.insidePoiId) ?? ((a.tagline ?? '').isNotEmpty ? a.tagline! : categoryLine(a.category)), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis}$extra',
+      out.add(_Result('a-${a.id}', Kind.show, a.name, inSection(b, a.insidePoiId) ?? ((a.tagline ?? '').isNotEmpty ? a.tagline! : categoryLine(a.category)), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis} ${a.sourceText}$extra',
           focus: a.placeId == null ? null : a.id, poiId: a.placeId, saved: favs.contains(a.id), line: runLine(sessionsBy[a.id] ?? const [], now)));
     }
     for (final r in b?.restaurants ?? []) {
-      out.add(_Result('r-${r.id}', Kind.food, r.name, [(r.cuisine ?? '').isNotEmpty ? r.cuisine! : tr('Restaurant'), ?inSection(b, r.insidePoiId)].join(' · '), r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${inSection(b, r.insidePoiId) ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => m.name).join(' ')} ${_kindWords(const ['Restaurant', 'Food & drink'])}',
+      out.add(_Result('r-${r.id}', Kind.food, r.name, [(r.cuisine ?? '').isNotEmpty ? r.cuisine! : tr('Restaurant'), ?inSection(b, r.insidePoiId)].join(' · '), r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${inSection(b, r.insidePoiId) ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => '${m.name} ${m.sourceName}').join(' ')} ${r.sourceText} ${_kindWords(const ['Restaurant', 'Food & drink'])}',
           focus: r.placeId == null ? null : r.id, poiId: r.placeId, saved: restFavs.contains(r.id)));
     }
     for (final s in b?.shops ?? []) {
-      out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : tr('Shop'), ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')} ${_kindWords(const ['Shop', 'Shops'])}', focus: s.placeId, poiId: s.placeId));
+      out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : tr('Shop'), ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => '${i.name} ${i.sourceName}').join(' ')} ${s.sourceText} ${_kindWords(const ['Shop', 'Shops'])}', focus: s.placeId, poiId: s.placeId));
     }
     for (final p in b?.pois ?? []) {
       final kind = facilitySearch(p.type);
       if (kind == null) continue;
-      out.add(_Result('p-${p.id}', Kind.facility, p.name, kind.label, p.image ?? p.heroImage, '/facility/${p.id}', '${p.name} ${kind.words} ${p.description ?? ''} ${p.mapZone ?? ''}', focus: p.id, poiId: p.id));
+      out.add(_Result('p-${p.id}', Kind.facility, p.name, kind.label, p.image ?? p.heroImage, '/facility/${p.id}', '${p.name} ${p.sourceName} ${kind.words} ${p.description ?? ''} ${p.mapZone ?? ''}', focus: p.id, poiId: p.id));
     }
     return out;
   }

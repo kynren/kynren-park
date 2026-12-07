@@ -37,8 +37,6 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
     _tts.setCompletionHandler(() => mounted ? setState(() => _speaking = false) : null);
     _tts.setCancelHandler(() => mounted ? setState(() => _speaking = false) : null);
     _tts.setSpeechRate(0.5).catchError((_) => 0); // read-aloud is best effort: some phones have no speech engine
-    // The story is what the park's staff wrote, in English: read it with an English voice whatever the app's language.
-    _tts.setLanguage('en-GB').catchError((_) => 0);
     _tick = Timer.periodic(const Duration(seconds: 30), (_) => mounted ? setState(() {}) : null);
   }
 
@@ -57,6 +55,7 @@ class _ShowModeScreenState extends State<ShowModeScreen> {
     }
     setState(() => _speaking = true);
     try {
+      await _tts.setLanguage(voiceFor(text)).catchError((_) => 0); // in the language of the words being read
       await _tts.speak(text);
     } catch (_) {
       if (mounted) setState(() => _speaking = false);

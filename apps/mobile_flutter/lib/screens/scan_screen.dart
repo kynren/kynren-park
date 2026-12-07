@@ -6,6 +6,7 @@ import '../core/my_day.dart' show groupCodeFrom;
 import '../core/passport.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../ui/scanner_view.dart';
 import '../ui/ph.dart';
 import '../l10n/tr.dart';
 
@@ -95,54 +96,40 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ui;
-    final top = MediaQuery.paddingOf(context).top;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(fit: StackFit.expand, children: [
-        MobileScanner(
-          controller: _controller,
-          onDetect: _onScanned,
-          errorBuilder: (context, error) => Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(tr('Scan Kynren codes'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 19.5, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 10),
-              Text(tr('Allow camera access to scan a code: a spot on the map, a menu item or product, a passport stamp or a group’s plan.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFCFCFCF), fontSize: 15, height: 21 / 15)),
-              const SizedBox(height: 26),
-              FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: c.primary, padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 34), shape: const StadiumBorder()),
-                onPressed: () => _controller.start(),
-                child: Text(tr('Allow camera'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-              ),
-            ]),
-          ),
-        ),
-        IgnorePointer(
-          child: Center(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Container(width: 240, height: 240, decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0xE6FFFFFF), width: 3))),
-              const SizedBox(height: 22),
-              Text(tr('Point at a Kynren QR code'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Color(0x99000000), blurRadius: 6)])),
-            ]),
-          ),
-        ),
-        if (_error.isNotEmpty)
-          Positioned(
-            bottom: MediaQuery.paddingOf(context).bottom + 96,
-            left: 0,
-            right: 0,
-            child: Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: const Color(0xF0D64545), borderRadius: BorderRadius.circular(10)), child: Text(tr(_error), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
-          ),
-        Positioned(
-          top: top + 10,
-          right: 16,
-          child: GestureDetector(
-            onTap: () => context.canPop() ? context.pop() : context.go('/'),
-            child: Container(width: 44, height: 44, decoration: const BoxDecoration(color: Color(0x80000000), shape: BoxShape.circle), child: const Icon(Ph.x, color: Colors.white, size: 22)),
-          ),
-        ),
-      ]),
+    return ScannerView(
+      controller: _controller,
+      onDetect: _onScanned,
+      onClose: () => context.canPop() ? context.pop() : context.go('/'),
+      title: tr('Scan Kynren codes'),
+      hint: tr('Point at a Kynren QR code'),
+      needCamera: tr('Allow camera access to scan a code: a spot on the map, a menu item or product, a passport stamp or a group’s plan.'),
+      error: _error.isEmpty ? null : tr(_error),
+      footer: const _CanScan(),
     );
+  }
+}
+
+/// What the park's codes can be, so a guest knows what to point the camera at.
+class _CanScan extends StatelessWidget {
+  const _CanScan();
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ui;
+    Widget item(IconData icon, String label) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: c.link),
+            const SizedBox(width: 6),
+            Flexible(child: Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.link))),
+          ]),
+        );
+    return Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
+      item(Ph.mapPin, tr('Map spots')),
+      item(Ph.forkKnife, tr('Menus and gifts')),
+      item(Ph.gift, tr('Passport stamps')),
+      item(Ph.users, tr('Group plans')),
+    ]);
   }
 }

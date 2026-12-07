@@ -1,6 +1,7 @@
 import '../l10n/tr.dart';
 import 'eat_logic.dart';
 import 'models.dart';
+import 'search_logic.dart' show foldAccents;
 
 /// One thing a shop sells. The data holds a row for each price, so a poncho for adults and one for children are two rows of
 /// one product: they are brought together here, with each price labelled by what it is for.
@@ -17,6 +18,9 @@ class Product {
   List<int> get prices => [for (final o in options) if (o.priceCents > 0) o.priceCents]..sort();
 
   int? get from => prices.isEmpty ? null : prices.first;
+
+  /// What a search looks through: the words as shown and as staff wrote them, so either language finds it.
+  String get searchText => foldAccents('$name ${description ?? ''} ${options.first.sourceName} ${options.first.sourceDescription ?? ''}');
 
   /// True when every row is out of stock.
   bool get soldOut => options.every((o) => !o.available);
@@ -37,7 +41,7 @@ List<Product> productsOf(Shop shop) {
   final order = <String>[];
   final rows = <String, List<ShopItem>>{};
   for (final item in shop.items) {
-    final key = item.name.trim().toLowerCase();
+    final key = item.sourceName.trim().toLowerCase();
     if (!rows.containsKey(key)) order.add(key);
     rows.putIfAbsent(key, () => []).add(item);
   }
@@ -61,7 +65,7 @@ List<ProductHit> allProducts(Iterable<Shop> shops) => [
         for (final p in productsOf(s)) (shop: s, product: p),
     ];
 
-List<String> _words(String q) => q.toLowerCase().split(RegExp(r'[^a-z0-9£.]+')).where((w) => w.isNotEmpty).toList();
+List<String> _words(String q) => foldAccents(q).split(RegExp(r'[^\p{L}0-9£.]+', unicode: true)).where((w) => w.isNotEmpty).toList();
 
 /// The products whose name or description holds every word typed, those that start with the first word before the rest, in
 /// the order the shops list them otherwise. Empty for nothing typed.
@@ -70,9 +74,10 @@ List<ProductHit> findProducts(Iterable<Shop> shops, String query) {
   if (words.isEmpty) return const [];
   final hits = [
     for (final h in allProducts(shops))
-      if (h.product.from != null && words.every('${h.product.name} ${h.product.description ?? ''}'.toLowerCase().contains)) h,
+      if (h.product.from != null && words.every(h.product.searchText.contains)) h,
   ];
-  final lead = [...hits.where((h) => h.product.name.toLowerCase().startsWith(words.first)), ...hits.where((h) => !h.product.name.toLowerCase().startsWith(words.first))];
+  bool starts(ProductHit h) => foldAccents(h.product.name).startsWith(words.first) || foldAccents(h.product.options.first.sourceName).startsWith(words.first);
+  final lead = [...hits.where(starts), ...hits.where((h) => !starts(h))];
   return lead;
 }
 
@@ -80,7 +85,7 @@ List<ProductHit> findProducts(Iterable<Shop> shops, String query) {
 List<Shop> findShops(Iterable<Shop> shops, String query) {
   final words = _words(query);
   if (words.isEmpty) return const [];
-  return [for (final s in shops) if (words.every('${s.name} ${s.description ?? ''} ${s.category ?? ''}'.toLowerCase().contains)) s];
+  return [for (final s in shops) if (words.every(foldAccents('${s.name} ${s.description ?? ''} ${s.category ?? ''} ${s.sourceText}').contains)) s];
 }
 
 /// Products with a price at or under [cents], cheapest first, a product at several prices counting by its cheapest.

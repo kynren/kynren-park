@@ -56,8 +56,7 @@ class _AnnouncementMegaphoneState extends State<AnnouncementMegaphone> with Sing
   Future<void> _speak(Announcement a) async {
     try {
       await _tts.stop();
-      // announcements are staff's own words, written in English, so an English voice reads them whatever the app's language
-      await _tts.setLanguage('en-GB').catchError((_) => 0);
+      await _tts.setLanguage(voiceFor(a.body)).catchError((_) => 0); // in the language of the words being read
       setState(() => _speaking = true);
       await _tts.speak('${a.title}. ${a.body}');
     } catch (_) {

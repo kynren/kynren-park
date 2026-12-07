@@ -17,7 +17,6 @@ import '../core/visit.dart';
 import '../core/weather_tips.dart' show hourly;
 import '../screens/map/map_logic.dart' show walkMinsToPoi;
 import '../core/models.dart';
-import '../core/offline.dart';
 import '../core/right_now_logic.dart';
 import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
@@ -75,7 +74,6 @@ List<Session> upcomingShows(Iterable<Session> sessions, DateTime now) =>
 List<String> homeOrder(List<String> admin, {required bool hasUpcoming}) {
   final head = [
     if (admin.contains('welcome')) 'welcome',
-    'offline',
     'search',
     'nextUp',
     'shows',
@@ -236,20 +234,6 @@ class _HomeScreenState extends State<HomeScreen> {
           );
         case 'search':
           return Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: SearchPill(placeholder: tr('Find everything here'), onTap: () => context.go('/search')));
-        case 'offline':
-          if (sync.online) return null;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: c.line)),
-              child: Row(children: [
-                Icon(Ph.wifiSlash, size: 19, color: c.sub),
-                const SizedBox(width: 10),
-                Expanded(child: Text(offlineNote(sync.lastSynced, DateTime.now())!, style: TextStyle(fontSize: 13, height: 18 / 13, fontWeight: FontWeight.w600, color: c.sub))),
-              ]),
-            ),
-          );
         case 'nextUp':
           if (next == null) return null;
           final startsIn = _start(next).difference(ukNow()).inMinutes;

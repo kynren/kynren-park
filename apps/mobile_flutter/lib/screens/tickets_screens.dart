@@ -17,6 +17,8 @@ import '../ui/pass_card.dart';
 import '../ui/reveal.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
+import '../ui/ticket_stub.dart';
+import '../ui/add_booking_card.dart';
 import '../ui/wallet_button.dart';
 import 'ticket_gate.dart';
 import '../ui/ph.dart';
@@ -89,7 +91,7 @@ class _NoticeBanner extends StatelessWidget {
   }
 }
 
-/// One ticket in the list: what it is, when, and whose; tapping opens the ticket itself.
+/// One ticket in the list; tapping opens the ticket itself.
 class _TicketRow extends StatelessWidget {
   final TicketItem ticket;
   final String? holder;
@@ -99,37 +101,19 @@ class _TicketRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ui;
-    final meta = [ticketDay(ticket.date), ticket.priceName, holder].where((x) => x != null && x.isNotEmpty).join(' · ');
     final used = ticketIsUsed(ticket);
     final days = ticketDaysAway(ticket.date);
     final soon = !used && days != null && days >= 0 && days <= 30;
-    return KCard(
+    return TicketStub(
+      ticket: ticket,
+      holder: holder,
       onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(children: [
-        Container(width: 46, height: 46, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Ph.ticket, color: c.link, size: 22)),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(ticket.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 16, fontWeight: FontWeight.w700, height: 21 / 16, color: c.text)),
-            if (meta.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(meta, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub))),
-            if (ticket.giftedBy != null) Padding(padding: const EdgeInsets.only(top: 4), child: GiftLine(giftedByText(ticket.giftedBy!))),
-          ]),
-        ),
-        if (used) ...[
-          const SizedBox(width: 8),
-          Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)), child: Text(tr('Used', ctx: 'ticket status'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: c.sub))),
-        ] else if (soon) ...[
-          const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(color: days == 0 ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
-            child: Text(ticketCountdown(days), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: days == 0 ? Colors.white : c.link)),
-          ),
-        ],
-        const SizedBox(width: 8),
-        Icon(Ph.caretRight, color: c.placeholder, size: 20),
-      ]),
+      spent: used || ticketIsOver(ticket),
+      chip: used
+          ? (text: tr('Used', ctx: 'ticket status'), back: c.tint, ink: c.sub)
+          : soon
+              ? (text: ticketCountdown(days), back: days == 0 ? c.primary : c.tint, ink: days == 0 ? Colors.white : c.link)
+              : null,
     );
   }
 }
@@ -141,30 +125,7 @@ class TicketsScreen extends StatefulWidget {
 }
 
 class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
-  final _ref = TextEditingController();
-  bool _linking = false, _showPast = false;
-
-  @override
-  void dispose() {
-    _ref.dispose();
-    super.dispose();
-  }
-
-  Future<void> _link() async {
-    final reference = _ref.text.trim();
-    if (reference.isEmpty) return;
-    final tickets = context.read<TicketsState>();
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _linking = true);
-    try {
-      await linkBooking(reference);
-      _ref.clear();
-      await tickets.reload();
-    } catch (_) {
-      messenger.showSnackBar(SnackBar(content: Text(tr('Couldn’t link that booking. Check the reference and try again.'))));
-    }
-    if (mounted) setState(() => _linking = false);
-  }
+  bool _showPast = false;
 
   @override
   Widget build(BuildContext context) {
@@ -186,23 +147,34 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
     // Tickets for today that have not been used: the ones the guest is about to hold up at the gate.
     final today = tickets.where((x) => ticketDaysAway(x.date) == 0 && !ticketIsUsed(x)).toList();
 
-    // A booking with several tickets gets a caption over its first one, so a family's tickets read as a set.
+    // The tickets of one booking stand together, apart from the next booking's, with a caption when there are several:
+    // a family's tickets read as a set.
     Widget list(List<TicketItem> items, {bool reveal = false}) {
-      final perBooking = <String, int>{};
+      final bookings = <String, List<TicketItem>>{};
       for (final x in items) {
-        if (x.reference.isNotEmpty) perBooking[x.reference] = (perBooking[x.reference] ?? 0) + 1;
+        (bookings[x.reference.isEmpty ? x.id : x.reference] ??= []).add(x);
       }
-      final captioned = <String>{};
+      var n = 0;
+      Widget row(TicketItem x) {
+        final line = _TicketRow(ticket: x, holder: state.holderFor(x), onTap: () => open(x));
+        return reveal ? Reveal(index: n++, child: line) : line;
+      }
+
+      final groups = bookings.values.toList();
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(children: [
-          for (var i = 0; i < items.length; i++) ...[
-            if ((perBooking[items[i].reference] ?? 0) > 1 && captioned.add(items[i].reference))
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (var g = 0; g < groups.length; g++) ...[
+            if (g > 0) const SizedBox(height: 22),
+            if (groups[g].length > 1 && groups[g].first.reference.isNotEmpty)
               Padding(
-                padding: EdgeInsets.only(bottom: 8, top: i == 0 ? 0 : 4),
-                child: Align(alignment: Alignment.centerLeft, child: Text(tr('BOOKING {ref} · {n} TICKETS', args: {'ref': items[i].reference, 'n': perBooking[items[i].reference]}), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub))),
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(tr('BOOKING {ref} · {n} TICKETS', args: {'ref': groups[g].first.reference, 'n': groups[g].length}), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
               ),
-            Padding(padding: const EdgeInsets.only(bottom: 12), child: reveal ? Reveal(index: i, child: _TicketRow(ticket: items[i], holder: state.holderFor(items[i]), onTap: () => open(items[i]))) : _TicketRow(ticket: items[i], holder: state.holderFor(items[i]), onTap: () => open(items[i]))),
+            for (var i = 0; i < groups[g].length; i++) ...[
+              if (i > 0) const SizedBox(height: 10),
+              row(groups[g][i]),
+            ],
           ],
         ]),
       );
@@ -212,7 +184,6 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
       title: tr('My Tickets'),
       subtitle: tr('Tap a ticket to show it at the gate'),
       page: 'tickets',
-      back: false,
       padded: false,
       colors: featureGradient['tickets'],
       onRefresh: user == null ? null : () => context.read<TicketsState>().refresh(),
@@ -317,22 +288,25 @@ class _TicketsScreenState extends State<TicketsScreen> with _TicketsLoader {
           const SizedBox(height: 12),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: GiftedList(tickets: [for (final x in state.given) if (!ticketIsOver(x)) x])),
         ],
-        if (user != null) ...[
-          const SizedBox(height: 28),
-          SectionHeader(tr('Already booked?')),
+        Padding(padding: const EdgeInsets.fromLTRB(20, 26, 20, 0), child: AddBookingCard(signedIn: user != null)),
+        if (user != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              KButton(tr('Find my bookings by email'), full: true, variant: ButtonVariant.soft, icon: Ph.magnifyingGlass, onPressed: () => context.push('/find-bookings')),
-              Padding(padding: const EdgeInsets.only(top: 14, bottom: 8), child: Text(tr('Or enter a booking reference:'), style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub))),
-              Row(children: [
-                Expanded(child: KTextField(hint: tr('Your booking reference'), controller: _ref, capitalization: TextCapitalization.characters)),
-                const SizedBox(width: 10),
-                KButton(tr('Link', ctx: 'verb'), small: true, loading: _linking, onPressed: _link),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: KCard(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  Icon(Ph.envelope, size: 19, color: c.link),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(tr('Emails for my tickets'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text))),
+                ]),
+                const SizedBox(height: 8),
+                Text(tr('Find bookings made with an email address: we send it a code.'), style: TextStyle(fontSize: 13.5, height: 1.4, color: c.sub)),
+                const SizedBox(height: 12),
+                KButton(tr('Find my bookings by email'), full: true, variant: ButtonVariant.soft, icon: Ph.magnifyingGlass, onPressed: () => context.push('/find-bookings')),
               ]),
-            ]),
+            ),
           ),
-        ],
       ],
     );
   }

@@ -39,6 +39,18 @@ String tr(String english, {Map<String, Object?> args = const {}, String? ctx}) {
   return text;
 }
 
+const _voices = {'fr': 'fr-FR', 'es': 'es-ES', 'de': 'de-DE', 'nl': 'nl-NL'};
+final _spoken = <String, Set<String>>{};
+
+/// The voice to read [text] aloud in: the app's language when the text is one of its translations, otherwise English
+/// (words staff wrote that have no translation yet).
+String voiceFor(String text) {
+  final i = translated.indexOf(_language);
+  if (i < 0) return 'en-GB';
+  final ours = _spoken[_language] ??= {for (final t in allStrings.values) t[i]};
+  return ours.contains(text) ? _voices[_language]! : 'en-GB';
+}
+
 /// The wording for [n] of something: [one] or [other], each of which may use {n}.
 String trn(int n, String one, String other, {Map<String, Object?> args = const {}}) {
   final single = n == 1 || (n == 0 && _language == 'fr'); // French counts nought as one
