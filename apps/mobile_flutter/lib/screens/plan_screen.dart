@@ -30,6 +30,8 @@ import '../ui/screen.dart';
 import '../ui/tap.dart';
 import 'plan/assistant_sheet.dart';
 import 'plan/plan_parts.dart';
+import 'plan/plan_result.dart';
+import '../ui/show_icon.dart';
 
 /// The day being planned and what is known about it.
 class _Day {
@@ -54,7 +56,6 @@ class PlanScreen extends StatefulWidget {
 
 class _PlanScreenState extends State<PlanScreen> {
   PlanSettings? _settings;
-  DayPlan? _draft;
   SavedPlan? _saved;
   bool _editing = false, _saving = false, _assistant = false;
   String? _loadedFor, _note;
@@ -66,7 +67,6 @@ class _PlanScreenState extends State<PlanScreen> {
   String? _laterFor;
   Timer? _tick;
   MyDayState? _myDay;
-  final _result = GlobalKey();
 
   @override
   void initState() {
@@ -149,23 +149,28 @@ class _PlanScreenState extends State<PlanScreen> {
         rainAt: (m) => _rain(day, m),
       );
 
-  void _change(_Day day, PlanSettings next) => setState(() {
-        _settings = next;
-        if (_draft != null) _draft = _make(day, next);
-      });
+  void _change(PlanSettings next) => setState(() => _settings = next);
 
   void _plan(_Day day) {
-    setState(() {
-      _settings = _settingsFor(day);
-      _draft = _make(day, _settings!);
-    });
-    _showResult();
+    final settings = _settingsFor(day);
+    setState(() => _settings = settings);
+    _showResult(day, settings, _make(day, settings));
   }
 
-  void _showResult() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        final at = _result.currentContext;
-        if (at != null) Scrollable.ensureVisible(at, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
-      });
+  /// Opens the made plan on its own page, and keeps it if the guest says so there.
+  Future<void> _showResult(_Day day, PlanSettings settings, DayPlan plan) async {
+    final keep = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => PlanResultScreen(
+        settings: settings,
+        plan: plan,
+        dayName: day.today ? null : longDay(day.date),
+        share: day.today && context.read<MyDayState>().inGroup,
+        colorOf: (s) => _colorOf(day, s),
+        onOpen: (page, s) => _openStop(page, day, s),
+      ),
+    ));
+    if (keep == true && mounted) await _save(day, plan.stops, settings);
+  }
 
   /// Keeps the plan on the phone, makes its shows the day's picks (shared with a group), and asks the server to send
   /// reminders and changes when the guest is signed in.
@@ -178,7 +183,6 @@ class _PlanScreenState extends State<PlanScreen> {
     setState(() {
       _saved = plan;
       _editing = false;
-      _draft = null;
       _saving = true;
       _note = null;
       _offerSignIn = false;
@@ -233,7 +237,6 @@ class _PlanScreenState extends State<PlanScreen> {
     if (sure != true || !mounted) return;
     setState(() {
       _saved = null;
-      _draft = null;
       _note = null;
       _offerSignIn = false;
     });
@@ -271,7 +274,8 @@ class _PlanScreenState extends State<PlanScreen> {
   }
 
   void _openAssistant(_Day day) {
-    showModalBottomSheet<void>(
+    ({PlanSettings settings, DayPlan plan})? made;
+    showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useRootNavigator: true,
@@ -282,22 +286,23 @@ class _PlanScreenState extends State<PlanScreen> {
         date: day.date,
         apply: (s) {
           final plan = _make(day, s);
+          made = (settings: s, plan: plan);
           if (mounted) {
             setState(() {
               _settings = s;
-              _draft = plan;
-              _editing = true;
+              _editing = true; // so closing the chat leaves them on the choices it set
             });
           }
           return plan;
         },
       ),
-    ).then((_) {
-      if (mounted && _draft != null) _showResult();
+    ).then((see) {
+      final result = made;
+      if (see == true && result != null && mounted) _showResult(day, result.settings, result.plan);
     });
   }
 
-  void _openStop(_Day day, PlanStop stop) {
+  void _openStop(BuildContext context, _Day day, PlanStop stop) {
     if (stop.meal) {
       final place = day.bundle?.restaurants.where((r) => r.id == stop.restaurantId).firstOrNull;
       if (place != null) context.push('/restaurant/${place.slug}');
@@ -313,7 +318,7 @@ class _PlanScreenState extends State<PlanScreen> {
     return categoryColor[show?.category] ?? context.ui.primary;
   }
 
-  Widget _timeline(_Day day, List<PlanStop> stops, {int? nowMin}) => PlanTimeline(stops: stops, nowMin: nowMin, colorOf: (s) => _colorOf(day, s), onTap: (s) => _openStop(day, s));
+  Widget _timeline(_Day day, List<PlanStop> stops, {int? nowMin}) => PlanTimeline(stops: stops, nowMin: nowMin, colorOf: (s) => _colorOf(day, s), onTap: (s) => _openStop(context, day, s));
 
   /// A card about something to act on.
   Widget _prompt({required IconData icon, required Color color, required String title, required List<String> lines, String? button, VoidCallback? onPressed}) {
@@ -416,7 +421,6 @@ class _PlanScreenState extends State<PlanScreen> {
         variant: ButtonVariant.soft,
         onPressed: () => setState(() {
           _settings = saved.settings;
-          _draft = null;
           _editing = true;
         }),
       ),
@@ -439,11 +443,11 @@ class _PlanScreenState extends State<PlanScreen> {
     final c = context.ui;
     final wish = s.wishFor(a.id);
     final times = [for (final x in day.sessions) if (x.attractionId == a.id && x.status != 'CANCELLED') hhmm(sessionSpan(x).start)]..sort();
-    void set(Wish w) => _change(day, s.copyWith(wishes: {...s.wishes, a.id: wish == w ? Wish.nice : w}));
+    void set(Wish w) => _change(s.copyWith(wishes: {...s.wishes, a.id: wish == w ? Wish.nice : w}));
     return ListLine(
       color: wish == Wish.must ? c.tint : null,
       chevron: false,
-      leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle)),
+      leading: Container(width: 36, height: 36, alignment: Alignment.center, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle), child: const ShowIcon(size: 22, color: Colors.white)),
       title: a.name,
       heading: Text(a.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: listTitleStyle(context).copyWith(color: wish == Wish.skip ? c.sub : null, decoration: wish == Wish.skip ? TextDecoration.lineThrough : null)),
       sub: '${tr(categoryWords(a.category))} · ${times.join(', ')}',
@@ -457,8 +461,6 @@ class _PlanScreenState extends State<PlanScreen> {
   List<Widget> _choosing(_Day day) {
     final c = context.ui;
     final s = _settingsFor(day);
-    final myDay = context.watch<MyDayState>();
-    final draft = _draft;
     final evening = s.mode == PlanMode.evening;
     Widget chips(List<Widget> items) => Wrap(spacing: 8, runSpacing: 10, children: items);
 
@@ -481,13 +483,13 @@ class _PlanScreenState extends State<PlanScreen> {
           ]),
         ),
       chips([
-        KChip(tr('Whole day'), active: !evening, onTap: () => _change(day, s.copyWith(mode: PlanMode.day, lunch: true, dinner: false))),
-        KChip(tr('Just the evening'), active: evening, onTap: () => _change(day, s.copyWith(mode: PlanMode.evening, lunch: false, dinner: true))),
+        KChip(tr('Whole day'), active: !evening, onTap: () => _change(s.copyWith(mode: PlanMode.day, lunch: true, dinner: false))),
+        KChip(tr('Just the evening'), active: evening, onTap: () => _change(s.copyWith(mode: PlanMode.evening, lunch: false, dinner: true))),
       ]),
       Row(children: [
-        Expanded(child: TimeChoice(label: tr('Arriving'), value: s.arrive, onChanged: (v) => _change(day, s.copyWith(arrive: () => v)))),
+        Expanded(child: TimeChoice(label: tr('Arriving'), value: s.arrive, onChanged: (v) => _change(s.copyWith(arrive: () => v)))),
         const SizedBox(width: 10),
-        Expanded(child: TimeChoice(label: tr('Leaving'), value: s.leave, onChanged: (v) => _change(day, s.copyWith(leave: () => v)))),
+        Expanded(child: TimeChoice(label: tr('Leaving'), value: s.leave, onChanged: (v) => _change(s.copyWith(leave: () => v)))),
       ]),
       PickMany<String>(
         icon: Ph.usersThree,
@@ -500,7 +502,7 @@ class _PlanScreenState extends State<PlanScreen> {
           (value: 'quiet', name: tr('Noise is a problem')),
         ],
         chosen: {if (s.withChildren) 'children', if (s.stepFree) 'stepFree', if (s.slowPace) 'slow', if (s.avoidLoud) 'quiet'},
-        onChanged: (v) => _change(day, s.copyWith(withChildren: v.contains('children'), stepFree: v.contains('stepFree'), slowPace: v.contains('slow'), avoidLoud: v.contains('quiet'))),
+        onChanged: (v) => _change(s.copyWith(withChildren: v.contains('children'), stepFree: v.contains('stepFree'), slowPace: v.contains('slow'), avoidLoud: v.contains('quiet'))),
       ),
       PickMany<String>(
         icon: Ph.forkKnife,
@@ -508,7 +510,7 @@ class _PlanScreenState extends State<PlanScreen> {
         none: tr('No meal break'),
         options: [(value: 'lunch', name: tr('Lunch', ctx: 'meal')), (value: 'dinner', name: tr('Dinner', ctx: 'meal'))],
         chosen: {if (s.lunch) 'lunch', if (s.dinner) 'dinner'},
-        onChanged: (v) => _change(day, s.copyWith(lunch: v.contains('lunch'), dinner: v.contains('dinner'))),
+        onChanged: (v) => _change(s.copyWith(lunch: v.contains('lunch'), dinner: v.contains('dinner'))),
       ),
       if (s.lunch || s.dinner)
         PickMany<String>(
@@ -517,68 +519,20 @@ class _PlanScreenState extends State<PlanScreen> {
           none: tr('No preference'),
           options: [for (final d in dietFilters) (value: d, name: tr(d))],
           chosen: s.diets,
-          onChanged: (v) => _change(day, s.copyWith(diets: v)),
+          onChanged: (v) => _change(s.copyWith(diets: v)),
         ),
       PlanHeading(tr('Shows')),
       Text(tr('Star the ones you must see and cross off the ones to leave out.'), style: TextStyle(fontSize: 13.5, height: 1.35, color: c.sub)),
-      GroupedList(indent: 36, rows: [for (final a in day.shows) _showLine(day, s, a)]),
+      GroupedList(indent: 62, rows: [for (final a in day.shows) _showLine(day, s, a)]),
       KButton(evening ? tr('Plan my evening') : tr('Plan my day'), full: true, icon: Ph.sparkle, onPressed: () => _plan(day)),
-      if (draft != null) ..._outcome(day, s, draft, myDay.inGroup),
       if (_saved != null)
         Center(
           child: Tap(
-            onTap: () => setState(() {
-              _editing = false;
-              _draft = null;
-            }),
+            onTap: () => setState(() => _editing = false),
             label: tr('Back to my saved plan'),
             child: Padding(padding: const EdgeInsets.all(10), child: Text(tr('Back to my saved plan'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.link))),
           ),
         ),
-    ];
-  }
-
-  List<Widget> _outcome(_Day day, PlanSettings s, DayPlan draft, bool inGroup) {
-    final c = context.ui;
-    final shows = draft.stops.where((x) => !x.meal).length;
-    final missed = [for (final m in draft.missed) if (m.why != MissReason.notWanted) m];
-    Widget cell(String n, String label) => Expanded(
-          child: Column(children: [
-            Text(n, style: TextStyle(fontFamily: Tokens.display, fontSize: 15.5, fontWeight: FontWeight.w800, color: c.link)),
-            const SizedBox(height: 2),
-            Text(label.toUpperCase(), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, letterSpacing: 0.4, color: c.sub)),
-          ]),
-        );
-    return [
-      Padding(key: _result, padding: const EdgeInsets.only(top: 8), child: PlanHeading(s.mode == PlanMode.evening ? tr('Your evening, planned') : tr('Your day, planned'))),
-      if (draft.stops.isEmpty)
-        _prompt(icon: Ph.info, color: c.link, title: tr('Nothing could be scheduled'), lines: [tr('Try different times, or check you’re on an open day.')])
-      else ...[
-        KCard(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(children: [
-            cell('$shows', trn(shows, 'Show', 'Shows')),
-            cell('${hhmm(draft.stops.first.start)}–${hhmm(draft.stops.last.end)}', tr('Your window')),
-            cell(tr('{n}m', args: {'n': draft.walking}), tr('Walking')),
-          ]),
-        ),
-        _timeline(day, draft.stops),
-      ],
-      if (draft.noLunch) Text(tr('Lunch didn’t fit. Try other times or food choices.'), style: TextStyle(fontSize: 13.5, color: Tokens.warn)),
-      if (draft.noDinner) Text(tr('Dinner didn’t fit. Try other times or food choices.'), style: TextStyle(fontSize: 13.5, color: Tokens.warn)),
-      if (missed.isNotEmpty)
-        KCard(
-          color: c.tint,
-          padding: const EdgeInsets.all(14),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(tr('Couldn’t fit these in'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: c.text)),
-            for (final m in missed) Padding(padding: const EdgeInsets.only(top: 5), child: Text('${m.name}: ${missWords(m.why)}', style: TextStyle(fontSize: 13.5, height: 1.35, color: c.sub))),
-          ]),
-        ),
-      if (draft.stops.isNotEmpty) ...[
-        KButton(inGroup && day.today ? tr('Save and share with my group') : tr('Save my plan'), full: true, loading: _saving, onPressed: () => _save(day, draft.stops, s)),
-        Text(tr('Show times can change on the day. Come back here and the plan will tell you.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.sub)),
-      ],
     ];
   }
 
@@ -597,6 +551,8 @@ class _PlanScreenState extends State<PlanScreen> {
     final saved = _saved?.date == day.date ? _saved : null;
 
     return KScreen(
+      // a fresh page when it turns from choosing to following, so it starts at the top
+      key: ValueKey(saved != null && !_editing),
       title: tr('Build my perfect day'),
       subtitle: tr('Shows, meals and walks in the best order'),
       page: 'plan',

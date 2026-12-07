@@ -32,6 +32,7 @@ import 'place_sheet.dart';
 import 'section_fan.dart';
 import 'rotatable_viewer.dart';
 import '../../ui/ph.dart';
+import '../../ui/show_icon.dart';
 
 const _grass = Color(0xFFA9C97F);
 
@@ -1141,7 +1142,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
                         decoration: BoxDecoration(color: _cats.contains(p.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(p.emoji, style: TextStyle(fontSize: 15, color: _cats.contains(p.key) ? Colors.white : c.text)),
+                          if (p.key == Cat.shows) ShowIcon(size: 18, color: _cats.contains(p.key) ? Colors.white : c.text) else Text(p.emoji, style: TextStyle(fontSize: 15, color: _cats.contains(p.key) ? Colors.white : c.text)),
                           const SizedBox(width: 6),
                           Text(tr(p.label), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: _cats.contains(p.key) ? Colors.white : c.text)),
                         ]),

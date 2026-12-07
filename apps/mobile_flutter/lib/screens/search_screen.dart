@@ -318,6 +318,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   image: t.image,
                   color: _kindColor[t.kind]!,
                   icon: _kindIcon[t.kind]!,
+                  castle: t.kind == Kind.show,
                   label: '${tr(_kindTitle[t.kind]!)}, ${t.count}',
                   onTap: () => setState(() => _chosen = t.kind.name),
                 ),
@@ -411,7 +412,7 @@ class _SearchScreenState extends State<SearchScreen> {
         _remember(_query);
         context.push(r.to);
       },
-      leading: RowPicture(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!),
+      leading: RowPicture(image: r.image, color: _kindColor[r.kind]!, icon: _kindIcon[r.kind]!, castle: r.kind == Kind.show),
       title: r.title,
       heading: Row(children: [
         Flexible(child: _marked(r.title, words, listTitleStyle(context), c.link)),

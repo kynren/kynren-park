@@ -68,6 +68,24 @@ OpenState? restaurantState(Restaurant r, int nowMin) {
   return h == null ? null : openState(h, nowMin);
 }
 
+/// The same places with the open ones first, then those opening later (soonest first), then those whose hours are not
+/// known, then those finished for the day. Within each the order given is kept.
+List<Restaurant> openFirst(List<Restaurant> restaurants, int nowMin) {
+  (int, int) rank(Restaurant r) {
+    final hours = parseHours(r.openingHours);
+    if (hours == null) return (2, 0);
+    return switch (openState(hours, nowMin).kind) {
+      OpenKind.open || OpenKind.closingSoon => (0, 0),
+      OpenKind.opensLater => (1, hours.open),
+      OpenKind.closed => (3, 0),
+    };
+  }
+
+  final keyed = [for (var i = 0; i < restaurants.length; i++) (r: restaurants[i], rank: rank(restaurants[i]), was: i)];
+  keyed.sort((a, b) => a.rank.$1 != b.rank.$1 ? a.rank.$1 - b.rank.$1 : (a.rank.$2 != b.rank.$2 ? a.rank.$2 - b.rank.$2 : a.was - b.was));
+  return [for (final k in keyed) k.r];
+}
+
 /// The meals the shortcuts on the Eat screen stand for, and the time of day each is judged at.
 const mealMinute = {'lunch': 12 * 60 + 30, 'dinner': 17 * 60};
 

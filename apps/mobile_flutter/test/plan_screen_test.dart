@@ -12,6 +12,7 @@ import 'package:storiedlands/core/models.dart';
 import 'package:storiedlands/core/sync.dart';
 import 'package:storiedlands/main.dart';
 import 'package:storiedlands/screens/plan/plan_parts.dart';
+import 'package:storiedlands/screens/plan/plan_result.dart';
 
 class _FakePathProvider extends Fake with MockPlatformInterfaceMixin implements PathProviderPlatform {
   final String dir;
@@ -92,7 +93,13 @@ void main() {
     expect(find.text('Children'), findsOneWidget);
     expect(find.text('Nothing to note'), findsNothing);
     await _press(tester, 'Plan my day');
+    // the result is a page of its own, with a way back to the choices
+    expect(find.byType(PlanResultScreen), findsOneWidget);
     expect(find.byType(PlanTimeline), findsOneWidget);
+    await _press(tester, 'Change my choices');
+    expect(find.byType(PlanResultScreen), findsNothing);
+    expect(find.byType(PlanTimeline), findsNothing);
+    await _press(tester, 'Plan my day');
     await _press(tester, 'Save my plan');
     expect(find.text('Your plan for today'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();

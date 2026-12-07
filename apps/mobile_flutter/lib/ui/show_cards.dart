@@ -13,6 +13,7 @@ import 'kimage.dart';
 import 'skeleton.dart';
 import 'square_picture.dart';
 import 'tap.dart';
+import 'show_icon.dart';
 
 /// What a show is pictured by: the first photograph in its gallery, otherwise its featured picture.
 String? showPicture(Attraction a) => a.images.isNotEmpty ? a.images.first : a.heroImage;
@@ -142,7 +143,7 @@ class _ShowArtState extends State<ShowArt> {
       child: url == null || url.isEmpty || _failed
           ? DecoratedBox(
               decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(widget.color, -0.3), shade(widget.color, 0.12)])),
-              child: const Center(child: Text('🎭', style: TextStyle(fontSize: 38))),
+              child: const Center(child: ShowIcon(size: 52, color: Colors.white)),
             )
           : !_ready
               ? const Skeleton(radius: 0)

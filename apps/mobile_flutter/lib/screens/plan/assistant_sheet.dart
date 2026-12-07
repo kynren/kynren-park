@@ -132,7 +132,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
                 child: Text('${hhmm(s.start)}  ${s.meal ? tr(s.dinner ? 'Dinner at {place}' : 'Lunch at {place}', args: {'place': s.name}) : s.name}', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.text)),
               ),
             const SizedBox(height: 10),
-            KButton(tr('See my plan'), small: true, onPressed: () => Navigator.pop(context)),
+            KButton(tr('See my plan'), small: true, onPressed: () => Navigator.pop(context, true)),
           ],
           if (plan != null && plan.stops.isEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('Nothing could be scheduled'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.text))),
         ]),

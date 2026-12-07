@@ -163,6 +163,8 @@ const placesStrings = <String, List<String>>{
   'Hello': ['Bonjour', 'Hola', 'Hallo', 'Hallo'],
   'Hello, {name}': ['Bonjour, {name}', 'Hola, {name}', 'Hallo, {name}', 'Hallo, {name}'],
   'Sign in or create account': ['Se connecter ou créer un compte', 'Inicia sesión o crea una cuenta', 'Anmelden oder Konto erstellen', 'Inloggen of account maken'],
+  'Collect stamps around the park': ['Collectionnez des tampons dans le parc', 'Colecciona sellos por el parque', 'Stempel im Park sammeln', 'Verzamel stempels in het park'],
+  'Map spots, menus, stamps and group plans': ['Lieux du plan, menus, tampons et groupes', 'Puntos del mapa, menús, sellos y grupos', 'Kartenpunkte, Speisekarten, Stempel und Gruppen', 'Plekken op de kaart, menu’s, stempels en groepen'],
   'Everything else in the park app': ['Tout le reste de l’appli du parc', 'Todo lo demás en la app del parque', 'Alles Weitere in der Park-App', 'Al het andere in de parkapp'],
   'Sign in to see your tickets, reminders and your day.': ['Connectez-vous pour voir vos billets, vos rappels et votre journée.', 'Inicia sesión para ver tus entradas, avisos y tu día.', 'Melden Sie sich an, um Tickets, Erinnerungen und Ihren Tag zu sehen.', 'Log in om je tickets, herinneringen en je dag te zien.'],
 

@@ -3,6 +3,7 @@ import '../core/theme.dart';
 import 'cover.dart';
 import 'tap.dart';
 import 'ph.dart';
+import 'show_icon.dart';
 
 /// Where the dividing lines start, so they run under the words and not under what leads the row.
 const pictureIndent = 12 + thumbSize + 14;
@@ -53,7 +54,8 @@ class ListSymbol extends StatelessWidget {
       height: symbolSize,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: color?.withValues(alpha: 0.14) ?? c.tint, shape: BoxShape.circle),
-      child: emoji != null ? Text(emoji!, style: const TextStyle(fontSize: 19)) : Icon(icon, color: color ?? c.link, size: 20),
+      // the theatre masks stand for a show or attraction, which the park draws as its own castle
+      child: emoji == '🎭' ? ShowIcon(size: 22, color: color ?? c.link) : (emoji != null ? Text(emoji!, style: const TextStyle(fontSize: 19)) : Icon(icon, color: color ?? c.link, size: 20)),
     );
   }
 }

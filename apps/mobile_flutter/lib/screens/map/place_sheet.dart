@@ -185,6 +185,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                                 : pin.spread != null && pin.kind == PinKind.facility
                                     ? Ph.storefront // a shop inside a section, not something with times
                                     : Ph.calendarBlank,
+                            castle: pin.kind != PinKind.restaurant && !(pin.spread != null && pin.kind == PinKind.facility),
                             height: 96,
                             width: 96,
                             radius: 16,

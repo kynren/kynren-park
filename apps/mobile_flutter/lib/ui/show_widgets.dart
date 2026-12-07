@@ -46,7 +46,7 @@ class ShowRow extends StatelessWidget {
     final live = session.status != 'SCHEDULED';
     return ListLine(
       onTap: onTap,
-      leading: RowPicture(image: image, color: _catColor(session), icon: Ph.calendarBlank),
+      leading: RowPicture(image: image, color: _catColor(session), icon: Ph.calendarBlank, castle: true),
       title: session.attractionName,
       lines: [Padding(padding: const EdgeInsets.only(top: 5), child: _TimePill(fmtTime(session.revisedStart ?? session.startTime)))],
       actions: [

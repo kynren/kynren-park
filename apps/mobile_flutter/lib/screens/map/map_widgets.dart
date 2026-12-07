@@ -8,6 +8,7 @@ import '../../ui/kimage.dart';
 import '../../ui/tap.dart';
 import 'map_logic.dart';
 import '../../ui/ph.dart';
+import '../../ui/show_icon.dart';
 
 /// Pins keep a constant screen size, and stay upright, inside the zoomed and turned canvas: each marker is a real-sized
 /// box positioned at its map coordinate and counter-scaled and counter-rotated around its anchor point, so it tracks
@@ -84,12 +85,11 @@ class PinMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final glyph = pin.spread != null ? Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 16)) : switch (pin.kind) {
+    final glyph = pin.spread != null && pin.emoji != '🎭' ? Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 16)) : switch (pin.kind) {
       PinKind.restaurant => const Icon(Ph.forkKnife, color: Colors.white, size: 19),
-      PinKind.evening => const Icon(Ph.starFill, color: Colors.white, size: 19),
+      PinKind.evening => const ShowIcon(size: 21, color: Colors.white),
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
-      // an emoji, not an icon: a patch cannot add icons to the font already on phones
-      PinKind.show => const Text('🎭', style: TextStyle(fontSize: 16)),
+      PinKind.show => const ShowIcon(size: 21, color: Colors.white),
     };
     final photo = (pin.image ?? '').trim();
     return GestureDetector(
@@ -181,11 +181,11 @@ class MiniPin extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final w = height * 38 / 46, k = height / 46;
-    final glyph = pin.spread != null ? Text(pin.emoji ?? '•', style: TextStyle(fontSize: 16 * k)) : switch (pin.kind) {
+    final glyph = pin.spread != null && pin.emoji != '🎭' ? Text(pin.emoji ?? '•', style: TextStyle(fontSize: 16 * k)) : switch (pin.kind) {
       PinKind.restaurant => Icon(Ph.forkKnife, color: Colors.white, size: 19 * k),
-      PinKind.evening => Icon(Ph.starFill, color: Colors.white, size: 19 * k),
+      PinKind.evening => ShowIcon(size: 21 * k, color: Colors.white),
       PinKind.facility => Text(pin.emoji ?? '•', style: TextStyle(fontSize: 15 * k)),
-      PinKind.show => Text('🎭', style: TextStyle(fontSize: 16 * k)),
+      PinKind.show => ShowIcon(size: 21 * k, color: Colors.white),
     };
     return SizedBox(
       width: w,
@@ -522,6 +522,7 @@ class Callout extends StatelessWidget {
                     image: pin.image,
                     color: pinTint(pin),
                     icon: pin.kind == PinKind.restaurant ? Ph.forkKnife : Ph.calendarBlank,
+                    castle: pin.kind != PinKind.restaurant,
                     height: box.h,
                     width: box.w,
                     radius: box.bleed ? 0 : 12,

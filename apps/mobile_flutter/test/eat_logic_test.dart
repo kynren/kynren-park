@@ -67,6 +67,19 @@ void main() {
     });
   });
 
+  test('open places come first, then those opening later, then unknown, then finished for the day', () {
+    Restaurant named(String name, String? hours) => Restaurant.fromJson({'id': name, 'slug': name, 'name': name, 'openingHours': hours});
+    final list = [
+      named('finished', '08:00–11:00'),
+      named('tea', '16:00–20:00'),
+      named('no hours', null),
+      named('cafe', '10:00–17:00'),
+      named('lunch', '12:30–15:00'),
+      named('bar', '11:00–23:00'),
+    ];
+    expect(openFirst(list, 12 * 60).map((r) => r.name), ['cafe', 'bar', 'lunch', 'tea', 'no hours', 'finished']);
+  });
+
   group('dietary choices', () {
     test('tags read as words, and unknown ones are tidied rather than dropped', () {
       expect(dietLabel('veg'), 'Vegetarian');

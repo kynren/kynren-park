@@ -5,6 +5,7 @@ import 'header_art.dart';
 import 'kimage.dart';
 import 'skeleton.dart';
 import 'ph.dart';
+import 'show_icon.dart';
 
 /// Mix a colour with black (amount < 0) or white (amount > 0).
 Color shade(Color c, double amount) => amount < 0 ? Color.lerp(c, Colors.black, -amount)! : Color.lerp(c, Colors.white, amount)!;
@@ -24,7 +25,10 @@ const thumbRadius = 13.0;
 class IconSquare extends StatelessWidget {
   final IconData icon;
   final Color color;
-  const IconSquare({super.key, required this.icon, required this.color});
+
+  /// A show or attraction: the castle is drawn instead of [icon].
+  final bool castle;
+  const IconSquare({super.key, required this.icon, required this.color, this.castle = false});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -34,7 +38,7 @@ class IconSquare extends StatelessWidget {
           borderRadius: BorderRadius.circular(thumbRadius),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [shade(color, -0.3), shade(color, 0.12)]),
         ),
-        child: Icon(icon, color: Colors.white, size: 24),
+        child: Center(child: castle ? const ShowIcon(size: 28, color: Colors.white) : Icon(icon, color: Colors.white, size: 24)),
       );
 }
 
@@ -44,12 +48,13 @@ class RowPicture extends StatelessWidget {
   final String? image;
   final Color color;
   final IconData icon;
-  const RowPicture({super.key, this.image, required this.color, required this.icon});
+  final bool castle;
+  const RowPicture({super.key, this.image, required this.color, required this.icon, this.castle = false});
 
   @override
   Widget build(BuildContext context) => (image ?? '').isEmpty
-      ? IconSquare(icon: icon, color: color)
-      : Cover(image: image, color: color, icon: icon, width: thumbSize, height: thumbSize, radius: thumbRadius, fit: BoxFit.cover);
+      ? IconSquare(icon: icon, color: color, castle: castle)
+      : Cover(image: image, color: color, icon: icon, castle: castle, width: thumbSize, height: thumbSize, radius: thumbRadius, fit: BoxFit.cover);
 }
 
 /// The picture at the top of a card or the left of a row: the photo when there is one, otherwise an
@@ -62,6 +67,7 @@ class Cover extends StatelessWidget {
   final String? image;
   final Color color;
   final IconData icon;
+  final bool castle;
   final double? height, width;
   final double radius;
   final bool art;
@@ -75,6 +81,7 @@ class Cover extends StatelessWidget {
     this.image,
     this.color = const Color(0xFF1B2B4B),
     this.icon = Ph.starFill,
+    this.castle = false,
     this.height = 150,
     this.width,
     this.radius = 0,
@@ -126,7 +133,11 @@ class Cover extends StatelessWidget {
               if (art && (h ?? 0) >= 90) const HeaderArt(),
               Padding(
                 padding: EdgeInsets.only(bottom: (h ?? 0) >= 160 ? h! * 0.34 : 14),
-                child: Center(child: Icon(icon, color: Colors.white.withValues(alpha: 0.55), size: ((h ?? 150) * 0.38).clamp(0, 54).toDouble())),
+                child: Center(
+                  child: castle
+                      ? ShowIcon(color: Colors.white.withValues(alpha: 0.65), size: ((h ?? 150) * 0.44).clamp(0, 64).toDouble())
+                      : Icon(icon, color: Colors.white.withValues(alpha: 0.55), size: ((h ?? 150) * 0.38).clamp(0, 54).toDouble()),
+                ),
               ),
             ],
             ?child,

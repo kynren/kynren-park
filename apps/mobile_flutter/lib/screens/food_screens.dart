@@ -43,6 +43,7 @@ class _RestaurantList extends StatelessWidget {
     final gps = context.watch<LocationState>().gps;
     final pois = context.watch<SyncState>().bundle?.pois ?? const <Poi>[];
     final nowMin = nowMinute();
+    final restaurants = openFirst(this.restaurants, nowMin);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(children: [

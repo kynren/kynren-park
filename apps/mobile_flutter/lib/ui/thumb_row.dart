@@ -9,8 +9,9 @@ class ThumbRow extends StatelessWidget {
   final Color color;
   final IconData icon;
   final VoidCallback onTap;
-  const ThumbRow({super.key, required this.title, required this.text, this.image, this.label, required this.color, required this.icon, required this.onTap});
+  final bool castle;
+  const ThumbRow({super.key, required this.title, required this.text, this.image, this.label, required this.color, required this.icon, required this.onTap, this.castle = false});
 
   @override
-  Widget build(BuildContext context) => ListLine(onTap: onTap, label: label ?? title, leading: RowPicture(image: image, color: color, icon: icon), title: title, sub: text);
+  Widget build(BuildContext context) => ListLine(onTap: onTap, label: label ?? title, leading: RowPicture(image: image, color: color, icon: icon, castle: castle), title: title, sub: text);
 }

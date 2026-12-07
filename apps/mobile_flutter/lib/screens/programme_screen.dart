@@ -627,7 +627,7 @@ class _ProgramRow extends StatelessWidget {
             Tap(
               onTap: onTap,
               label: attraction.name,
-              child: RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Ph.calendarBlank),
+              child: RowPicture(image: attraction.heroImage, color: categoryColor[attraction.category] ?? Tokens.brand, icon: Ph.calendarBlank, castle: true),
             ),
             const SizedBox(width: 12),
             Expanded(

@@ -38,7 +38,7 @@ class AttractionListScreen extends StatelessWidget {
             for (final a in items)
               ListLine(
                 onTap: () => context.push('/attraction/${a.slug}'),
-                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Ph.starFill),
+                leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Ph.starFill, castle: true),
                 title: a.name,
                 sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
                 lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr(categoryWords(a.category)), style: TextStyle(fontSize: 11.5, color: c.sub)))],

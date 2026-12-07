@@ -8,6 +8,7 @@ import '../../l10n/tr.dart';
 import '../../ui/controls.dart';
 import '../../ui/ph.dart';
 import '../../ui/tap.dart';
+import '../../ui/show_icon.dart';
 
 String noteWords(PlanNote note) => switch (note) {
       PlanNote.coveredFromRain => tr('Under cover while rain is due'),
@@ -65,7 +66,7 @@ class PlanTimeline extends StatelessWidget {
                         width: 30,
                         height: 30,
                         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-                        child: Icon(s.meal ? Ph.forkKnifeFill : (over ? Ph.check : Ph.starFill), size: 15, color: Colors.white),
+                        child: Center(child: !s.meal && !over ? const ShowIcon(size: 20, color: Colors.white) : Icon(s.meal ? Ph.forkKnifeFill : Ph.check, size: 15, color: Colors.white)),
                       ),
                       if (i < stops.length - 1) Expanded(child: Container(width: 2, margin: const EdgeInsets.symmetric(vertical: 2), color: c.line)),
                     ]),
