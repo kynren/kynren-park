@@ -151,22 +151,11 @@ const homeStrings = <String, List<String>>{
 
   // plan my day
   'Build my perfect day': ['Composez votre journée', 'Organiza tu día', 'Planen Sie Ihren Tag', 'Stel je dag samen'],
-  'Build a walkable, clash-free day': ['Une journée à pied, sans chevauchements', 'Un día a pie y sin solapamientos', 'Ein Tag zu Fuß ohne Überschneidungen', 'Een dag te voet, zonder overlap'],
-  'Pick the shows you don’t want to miss and we’ll fit them into a walkable, clash-free timetable.': ['Choisissez les spectacles à ne pas manquer : nous les organisons en un horaire faisable à pied, sans chevauchements.', 'Elige los espectáculos que no te quieres perder y los encajaremos en un horario cómodo a pie y sin solapamientos.', 'Wählen Sie Ihre Wunschshows, und wir legen sie in einen Zeitplan, der zu Fuß machbar ist und ohne Überschneidungen.', 'Kies de shows die je niet wilt missen, dan passen wij ze in een schema dat te lopen is, zonder overlap.'],
-  'CHOOSE YOUR SHOWS': ['CHOISISSEZ VOS SPECTACLES', 'ELIGE TUS ESPECTÁCULOS', 'SHOWS AUSWÄHLEN', 'KIES JE SHOWS'],
-  'Clear all': ['Tout effacer', 'Borrar todo', 'Alle abwählen', 'Alles wissen'],
-  'Select all': ['Tout choisir', 'Elegir todo', 'Alle wählen', 'Alles kiezen'],
-  'Optimise my route': ['Optimiser mon parcours', 'Optimizar mi ruta', 'Meine Route optimieren', 'Mijn route optimaliseren'],
-  'Plan my evening for me': ['Planifiez ma soirée', 'Planifica mi tarde', 'Meinen Abend planen', 'Plan mijn avond'],
   'Your day, planned': ['Votre journée est prête', 'Tu día, planificado', 'Ihr Tag ist geplant', 'Je dag, gepland'],
   '{n}m': ['{n} min', '{n} min', '{n} Min.', '{n} min'],
   'Nothing could be scheduled': ['Impossible de planifier', 'No se pudo planificar nada', 'Nichts konnte eingeplant werden', 'Er kon niets worden ingepland'],
-  'Try selecting fewer shows, or check you’re on an open day.': ['Choisissez moins de spectacles, ou vérifiez qu’il s’agit d’un jour d’ouverture.', 'Prueba con menos espectáculos o comprueba que sea un día de apertura.', 'Wählen Sie weniger Shows oder prüfen Sie, ob der Park an diesem Tag geöffnet ist.', 'Kies minder shows, of controleer of het park die dag open is.'],
-  'Ends {time} · {n} min reminder': ['Fin à {time} · rappel {n} min avant', 'Termina a las {time} · aviso {n} min antes', 'Ende {time} · Erinnerung {n} Min. vorher', 'Eindigt {time} · herinnering {n} min vooraf'],
   'Couldn’t fit these in': ['Impossible de caser ceux-ci', 'Estos no han cabido', 'Diese passten nicht hinein', 'Deze pasten niet'],
-  '{names} — they clash with your other picks.': ['{names} — en conflit avec vos autres choix.', '{names} — coinciden con tus otras elecciones.', '{names} — überschneiden sich mit Ihrer übrigen Auswahl.', '{names} — vallen samen met je andere keuzes.'],
   '✓ Saved — we’ll remind you before each show starts.': ['✓ Enregistré — nous vous préviendrons avant chaque spectacle.', '✓ Guardado — te avisaremos antes de cada espectáculo.', '✓ Gespeichert — wir erinnern Sie vor jeder Show.', '✓ Opgeslagen — we herinneren je voor elke show.'],
-  'Save my day & remind me': ['Enregistrer et me prévenir', 'Guardar mi día y avisarme', 'Speichern und erinnern', 'Opslaan en herinneren'],
   'Sign in to save & get reminders': ['Connectez-vous pour enregistrer et être prévenu', 'Inicia sesión para guardar y recibir avisos', 'Anmelden zum Speichern und Erinnern', 'Log in om op te slaan en herinneringen te krijgen'],
 
   // language

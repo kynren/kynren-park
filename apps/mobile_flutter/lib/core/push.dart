@@ -18,6 +18,10 @@ String? resolveDeepLink(String raw) {
   return path;
 }
 
+/// Whether notifications can reach this phone: false until it has a token and the guest has not refused them (and on
+/// iPhone until notifications are set up for the app), so nothing promises a reminder that would never arrive.
+bool notificationsReach = false;
+
 /// Native push through Firebase Cloud Messaging: asks permission, registers this device's token with the API (guests
 /// included; it links to the guest once they sign in) and routes a tapped notification. Everything here is
 /// best-effort: where Firebase is not configured (web, a desktop build) push is simply off.
@@ -38,7 +42,7 @@ class PushState {
     try {
       await Firebase.initializeApp();
       final fm = FirebaseMessaging.instance;
-      await fm.requestPermission();
+      final allowed = (await fm.requestPermission()).authorizationStatus != AuthorizationStatus.denied;
       // iOS shows no banner for a notification that arrives while the app is open unless asked to.
       await fm.setForegroundNotificationPresentationOptions(alert: false, badge: false, sound: false);
 
@@ -47,6 +51,7 @@ class PushState {
       // API's sendEachForMulticast.
       // ignore: deprecated_member_use
       _token = await fm.getToken();
+      notificationsReach = allowed && _token != null;
       await _register();
       // ignore: deprecated_member_use
       fm.onTokenRefresh.listen((t) {

@@ -7,6 +7,7 @@ import 'strings/content.dart';
 import 'strings/explore.dart';
 import 'strings/home.dart';
 import 'strings/places.dart';
+import 'strings/planner.dart';
 import 'strings/programme.dart';
 
 /// The same files by name, so a test can check that no two of them translate one phrase differently.
@@ -17,6 +18,7 @@ const stringFiles = <String, Map<String, List<String>>>{
   'explore': exploreStrings,
   'home': homeStrings,
   'places': placesStrings,
+  'planner': plannerStrings,
   'programme': programmeStrings,
 };
 
