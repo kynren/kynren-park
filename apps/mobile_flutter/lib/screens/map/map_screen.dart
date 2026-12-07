@@ -38,7 +38,7 @@ const _grass = Color(0xFFA9C97F);
 /// The "tap the map to explore" hint is for first-time visitors: shown once, for a few seconds, then never again.
 const _hintSeenKey = 'kynren_map_hint_seen';
 const _hintFor = Duration(seconds: 5);
-const _tapZoom = 3.4; // how close the map comes to a marker that is pressed
+const _tapZoom = 5.44; // how close the map comes to a marker that is pressed, or asked for
 
 // Module-level so dismissing the "outside the park" banner sticks for the rest of this app session,
 // surviving tab switches, and only resets on an actual relaunch.
@@ -210,7 +210,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       _open = pin.id;
       _hintDismissed = true;
     });
-    _goTo(Offset(pin.x, pin.y), math.max(_scale, 2.6), maxScale, screen: Offset(_vp.width / 2, _vp.height * 0.5));
+    _goTo(Offset(pin.x, pin.y), math.max(_scale, _tapZoom), maxScale, screen: Offset(_vp.width / 2, _vp.height * 0.5));
   }
 
   void _closeSection() {
@@ -680,12 +680,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             final inner = target == id ? null : fanPins(bundle!, pin, nowMin, nextBy).where((p) => p.id == id).firstOrNull;
             if (inner != null) {
               _select(inner);
-              _focusPin(inner, 3.4, maxScale);
+              _focusPin(inner, _tapZoom, maxScale);
             }
           } else {
             _open = null;
             _select(pin);
-            _focusPin(pin, 3.4, maxScale);
+            _focusPin(pin, _tapZoom, maxScale);
           }
           return true;
         }
@@ -728,7 +728,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       void goToSelected() {
         final s = _selected;
         if (s == null) return;
-        _focusPin(s, math.max(_scale, 3.2), maxScale);
+        _focusPin(s, math.max(_scale, _tapZoom), maxScale);
         if (!locationReal) context.read<LocationState>().enable();
       }
 

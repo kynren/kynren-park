@@ -55,7 +55,7 @@ void main() {
     expect(zoom(), closeTo(1, 0.01));
     await tester.tap(find.byType(PinMarker));
     await settle();
-    expect(zoom(), closeTo(3.4, 0.01));
+    expect(zoom(), closeTo(5.44, 0.01));
     expect(tester.takeException(), isNull);
   });
 }
