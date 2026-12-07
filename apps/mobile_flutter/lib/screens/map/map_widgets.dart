@@ -44,32 +44,6 @@ class Anchored extends StatelessWidget {
   }
 }
 
-/// The shield-shaped marker body: a coloured shield with a white outline.
-class _ShieldPainter extends CustomPainter {
-  final Color color;
-  const _ShieldPainter(this.color);
-  @override
-  void paint(Canvas canvas, Size size) {
-    canvas.save();
-    canvas.scale(size.width / 38, size.height / 46);
-    final path = Path()
-      ..moveTo(19, 1.5)
-      ..lineTo(34.5, 6.8)
-      ..lineTo(34.5, 22)
-      ..cubicTo(34.5, 32.5, 27, 40.5, 19, 44.5)
-      ..cubicTo(11, 40.5, 3.5, 32.5, 3.5, 22)
-      ..lineTo(3.5, 6.8)
-      ..close();
-    canvas.drawShadow(path, Colors.black, 3, false);
-    canvas.drawPath(path, Paint()..color = color);
-    canvas.drawPath(path, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 2.4..strokeJoin = StrokeJoin.round);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(_ShieldPainter old) => old.color != color;
-}
-
 Color pinTint(Pin pin) => switch (pin.kind) {
       PinKind.evening => Tokens.brand,
       PinKind.restaurant => const Color(0xFFB4650F),
@@ -91,7 +65,6 @@ class PinMarker extends StatelessWidget {
       PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
       PinKind.show => const ShowIcon(size: 21, color: Colors.white),
     };
-    final photo = (pin.image ?? '').trim();
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -102,16 +75,7 @@ class PinMarker extends StatelessWidget {
           child: SizedBox(
             width: 38,
             height: 46,
-            child: photo.isNotEmpty
-                ? PhotoPin(
-                    url: photo,
-                    tint: pinTint(pin),
-                    fallback: glyph, // shown while the picture loads, or if it cannot
-                  )
-                : Stack(alignment: Alignment.topCenter, children: [
-                    Positioned.fill(child: CustomPaint(painter: _ShieldPainter(pinTint(pin)))),
-                    Positioned(top: 6, left: 0, right: 0, height: 26, child: Center(child: glyph)),
-                  ]),
+            child: RoundPin(url: (pin.image ?? '').trim(), tint: pinTint(pin), symbol: glyph),
           ),
         ),
         if (pin.nextTime != null && (pin.kind == PinKind.show || pin.kind == PinKind.evening))
@@ -126,18 +90,18 @@ class PinMarker extends StatelessWidget {
   }
 }
 
-/// A pin showing the place's picture: a round photo in a white ring, with a point in the pin's colour touching the
-/// spot (the bottom middle, like the shield). Until the picture has loaded, or if it cannot, the ring shows the pin's
-/// colour and symbol instead.
-class PhotoPin extends StatelessWidget {
+/// Every marker's shape: a circle in a white ring, with a point in the pin's colour touching the spot (the bottom
+/// middle). The circle holds the place's picture when it has one; otherwise, and until the picture has loaded or if it
+/// cannot, the pin's colour and symbol.
+class RoundPin extends StatelessWidget {
   final String url;
   final Color tint;
-  final Widget fallback;
-  const PhotoPin({super.key, required this.url, required this.tint, required this.fallback});
+  final Widget symbol;
+  const RoundPin({super.key, required this.url, required this.tint, required this.symbol});
 
   @override
   Widget build(BuildContext context) {
-    final plain = ColoredBox(color: tint, child: Center(child: fallback));
+    final plain = ColoredBox(color: tint, child: Center(child: symbol));
     return Stack(clipBehavior: Clip.none, alignment: Alignment.topCenter, children: [
       Positioned(bottom: 0, child: CustomPaint(size: const Size(14, 10), painter: _PointPainter(tint))),
       Positioned(
@@ -145,16 +109,16 @@ class PhotoPin extends StatelessWidget {
         child: Container(
           width: 38,
           height: 38,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 1.5))]),
+          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white, boxShadow: [BoxShadow(color: Color(0x55000000), blurRadius: 4, offset: Offset(0, 1.5))]),
           padding: const EdgeInsets.all(2.5),
-          child: ClipOval(child: KImage(url, fit: BoxFit.cover, cacheWidth: 160, placeholder: (_) => plain, error: (_) => plain)),
+          child: ClipOval(child: url.isEmpty ? SizedBox.expand(child: plain) : KImage(url, fit: BoxFit.cover, cacheWidth: 160, placeholder: (_) => plain, error: (_) => plain)),
         ),
       ),
     ]);
   }
 }
 
-/// The small downward point under a photo pin.
+/// The small downward point under a pin.
 class _PointPainter extends CustomPainter {
   final Color color;
   const _PointPainter(this.color);
@@ -172,7 +136,7 @@ class _PointPainter extends CustomPainter {
   bool shouldRepaint(_PointPainter old) => old.color != color;
 }
 
-/// The marker's shield at a small size, for headings: the same colour and symbol the map shows.
+/// The marker at a small size, for headings: the same shape, colour and symbol the map shows.
 class MiniPin extends StatelessWidget {
   final Pin pin;
   final double height;
@@ -180,20 +144,15 @@ class MiniPin extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final w = height * 38 / 46, k = height / 46;
-    final glyph = pin.spread != null && pin.emoji != '🎭' ? Text(pin.emoji ?? '•', style: TextStyle(fontSize: 16 * k)) : switch (pin.kind) {
-      PinKind.restaurant => Icon(Ph.forkKnife, color: Colors.white, size: 19 * k),
-      PinKind.evening => ShowIcon(size: 21 * k, color: Colors.white),
-      PinKind.facility => Text(pin.emoji ?? '•', style: TextStyle(fontSize: 15 * k)),
-      PinKind.show => ShowIcon(size: 21 * k, color: Colors.white),
+    final symbol = pin.spread != null && pin.emoji != '🎭' ? Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 16)) : switch (pin.kind) {
+      PinKind.restaurant => const Icon(Ph.forkKnife, color: Colors.white, size: 19),
+      PinKind.facility => Text(pin.emoji ?? '•', style: const TextStyle(fontSize: 15)),
+      PinKind.show || PinKind.evening => const ShowIcon(size: 21, color: Colors.white),
     };
     return SizedBox(
-      width: w,
+      width: height * 38 / 46,
       height: height,
-      child: Stack(alignment: Alignment.topCenter, children: [
-        Positioned.fill(child: CustomPaint(painter: _ShieldPainter(pinTint(pin)))),
-        Positioned(top: 6 * k, left: 0, right: 0, height: 26 * k, child: Center(child: glyph)),
-      ]),
+      child: FittedBox(child: SizedBox(width: 38, height: 46, child: RoundPin(url: '', tint: pinTint(pin), symbol: symbol))),
     );
   }
 }
