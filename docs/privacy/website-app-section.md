@@ -16,8 +16,11 @@ You can browse show times, the map and the park's information in the app without
 - **The email address you gift a ticket to**, if you use Gift Ticket. We store it so that person can collect the ticket, and email them to tell them, with the name on your account.
 - **Your location**, only while you use the map and only if you allow it. If you are signed in, the app also sends us your position so staff can see roughly how busy the park is. It is cleared automatically once it is more than 6 hours old.
 - **A notification token**, if you allow notifications. Google's Firebase service delivers them.
-- **Your language and accessibility preferences.**
-- **What you type to the planning assistant**, only if you choose to use it and agree first. It is sent with your planner choices (arrival time, who is coming, food needs) to an AI service, Anthropic, to set up your day plan. Your name and account are not sent to it, and we do not store or log what you type. **[Confirm how long Anthropic holds it and the transfer safeguard, from its current terms.]**
+- **Your language**, and **access needs** if you switch them on while signed in (wheelchair user, low vision, deaf or hard of hearing, sensory sensitivities). **[Confirm the consent wording for these: they are health information.]**
+- **Your favourites, "seen" list and saved plan**, when you are signed in.
+- **Ratings** you send, and **group plans** you start or join (deleted the day after).
+- **Technical details** for scanning codes (Android) and app updates, such as app version, phone model and a random number for the installation.
+- **What you type to the planning assistant**, only if you choose to use it and agree first. It is sent with your planner choices (arrival time, who is coming, food needs) to an AI service, Anthropic, to set up your day plan. Your name and account are not sent to it, and we do not store or log what you type. Anthropic deletes it within 30 days, or keeps it longer if it is flagged for breaking its rules or the law requires it. **[Confirm the transfer safeguard from its current terms.]**
 
 **If someone gifts you a ticket**, we store your email address and email you to tell you. The ticket appears in your app only after you confirm the address with a code. If you were not expecting it, you can ignore the email or ask us to delete your address.
 

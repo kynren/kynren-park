@@ -30,15 +30,19 @@ view the map and browse show times **without an account** and **without sharing 
 | **Push notification token** | If you allow notifications | Send show reminders and important park alerts | Consent |
 | **Bookings & tickets** (ticket type, visit date, party size, QR token) | When you hold or add a ticket, or link a ticket order to your email address | Provide and validate your digital ticket | Performance of a contract |
 | **The email address you gift a ticket to** | When you use Gift Ticket | So that person can collect the ticket; we email them to tell them, naming you | Performance of a contract (your request); legitimate interests for the recipient |
-| **Locale & accessibility preferences** | When you set them | Show the right language and accessibility information | Legitimate interests |
+| **Language preference** | When you set it | Show the app in your language | Legitimate interests |
+| **Access needs** (wheelchair user, low vision, deaf or hard of hearing, sensory sensitivities) | Only if you are signed in and switch them on | Highlight what suits you | Explicit consent **[CONFIRM: the app does not yet ask for it]** |
+| **Favourites, "seen" list and saved plan** | When you are signed in | Keep them with your account and send reminders | Performance of a contract |
+| **Ratings** (stars, any comment, a scrambled random number for your phone) | When you send one | Improve the park | Legitimate interests |
+| **Group plans** (show times, a group name and meeting spot if you add them) | When you start or join a group | Share a plan with your group | Performance of a contract |
 | **Aggregated usage** (e.g. which attractions are popular) | While using the app | Improve the app and plan operations — not used to identify you | Legitimate interests |
 | **What you type to the planning assistant**, with your planner choices (arrival time, who is coming, food needs) | Only if you use "Tell us about your visit" and agree first | Set up your day plan and answer your questions | Consent; explicit consent if what you type is about health or mobility **[CONFIRM]** |
 
-**Stored only on your device (never sent to us):** your favourites, your "seen" list, cached map,
-schedule and ticket data for offline use. This lives in the app's local storage and is removed when
-you delete the app. The choices you make in the day planner (who is coming, food needs) stay on your
-device too, unless you use the planning assistant. If you are signed in and save a plan, we keep the
-show times in it so we can remind you and tell you if they change.
+**Stored only on your device:** your profile picture, the cached map, schedule and ticket data for
+offline use, your parked-car spot and your passport progress. This lives in the app's local storage and
+is removed when you delete the app. The choices you make in the day planner (who is coming, food needs)
+stay on your device too, unless you use the planning assistant. If you are signed in and save a plan, we
+keep the show times in it so we can remind you and tell you if they change.
 
 ### The planning assistant
 
@@ -69,8 +73,10 @@ We use a small number of service providers who process data on our behalf, under
 - **Google (Firebase Cloud Messaging)** — delivery of push notifications to your phone. It receives your
   device's notification token and the text of the notification.
 - **Anthropic** — the AI service behind the planning assistant, only if you use it. It receives what you
-  type and your planner choices, not your name or account, and may hold them for a limited time under its
-  own terms **[CONFIRM: period]**.
+  type and your planner choices, not your name or account. It deletes them within 30 days, or keeps them
+  longer if they are flagged for breaking its usage rules or the law requires it.
+- **Google (barcode scanner, Android)** and **Shorebird (app updates)** — technical details such as app
+  version, phone model and a random number for the installation.
 - **Smeetz, our ticketing platform** — the source of your ticket orders. When you link tickets to your
   email address, we look the order up with them and keep a copy of the order so the app can show it offline.
 - **Our own servers, in the United Kingdom** — the backend API and database that store your account,
@@ -101,6 +107,8 @@ safeguard from Anthropic's current terms]**.
 - **Location/presence:** the last position the app sent us is cleared automatically, by a job that runs
   every 15 minutes, once it is more than 6 hours old, so it does not outlast your visit. It is only used to
   show staff roughly how many guests are in the park. Apart from that, your location stays on your phone.
+- **Group plans:** deleted the day after the plan's date.
+- **Ratings:** **[CONFIRM: how long]**.
 - **Backups:** our database backups are kept for up to 14 days and are then deleted, so deleted data can
   remain in a backup for that long.
 - **On-device data:** removed when you delete the app.
