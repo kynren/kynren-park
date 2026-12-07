@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../ui/popups.dart';
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../core/calendar.dart';
@@ -59,14 +60,21 @@ class _NameDialogState extends State<_NameDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        title: Text(tr('Who is this ticket for?')),
-        content: TextField(controller: _ctl, autofocus: true, maxLength: 40, textCapitalization: TextCapitalization.words, decoration: InputDecoration(hintText: tr('For example Mum, or Jack'))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: Text(tr('Cancel'))),
-          if (widget.initial.isNotEmpty) TextButton(onPressed: () => Navigator.pop(context, ''), child: Text(tr('Remove name'))),
-          TextButton(onPressed: () => Navigator.pop(context, _ctl.text), child: Text(tr('Save'))),
+  Widget build(BuildContext context) => KDialog(
+        icon: Ph.pencilSimple,
+        title: tr('Who is this ticket for?'),
+        primary: (label: tr('Save'), onPressed: () => Navigator.pop(context, _ctl.text)),
+        others: [
+          if (widget.initial.isNotEmpty) (label: tr('Remove name'), onPressed: () => Navigator.pop(context, '')),
+          (label: tr('Cancel'), onPressed: () => Navigator.pop(context)),
         ],
+        child: TextField(
+          controller: _ctl,
+          autofocus: true,
+          maxLength: 40,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(hintText: tr('For example Mum, or Jack'), filled: true, fillColor: context.ui.soft, border: OutlineInputBorder(borderRadius: BorderRadius.circular(Tokens.radiusField), borderSide: BorderSide.none)),
+        ),
       );
 }
 
@@ -370,10 +378,11 @@ class _TicketScreenState extends State<TicketScreen> with _TicketsLoader {
                 ? Tap(
                     onTap: () => showDialog(
                       context: context,
-                      builder: (ctx) => AlertDialog(
-                        title: Text(tr('Add to Wallet')),
-                        content: Text(tr('Apple/Google Wallet passes require signing certificates and are configured server-side (coming in a later release). Your offline QR above already works for entry.')),
-                        actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('OK')))],
+                      builder: (ctx) => KDialog(
+                        icon: Ph.ticket,
+                        title: tr('Add to Wallet'),
+                        message: tr('Apple/Google Wallet passes require signing certificates and are configured server-side (coming in a later release). Your offline QR above already works for entry.'),
+                        primary: (label: tr('OK'), onPressed: () => Navigator.pop(ctx)),
                       ),
                     ),
                     child: Padding(padding: const EdgeInsets.only(top: 10), child: Text(tr('Add to Apple / Google Wallet'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.link))),

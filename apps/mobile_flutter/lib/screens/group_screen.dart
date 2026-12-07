@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../ui/popups.dart';
 import '../core/api.dart';
 import '../core/format.dart';
 import '../core/location.dart';
@@ -95,13 +96,12 @@ class _GroupScreenState extends State<GroupScreen> {
   Future<void> _leave() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('Leave the group?')),
-        content: Text(tr('You keep the shows you planned on your phone. The others keep the group plan.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Stay'))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Leave', ctx: 'group'))),
-        ],
+      builder: (ctx) => KDialog(
+        icon: Ph.users,
+        title: tr('Leave the group?'),
+        message: tr('You keep the shows you planned on your phone. The others keep the group plan.'),
+        primary: (label: tr('Leave', ctx: 'group'), onPressed: () => Navigator.pop(ctx, true)),
+        others: [(label: tr('Stay'), onPressed: () => Navigator.pop(ctx, false))],
       ),
     );
     if (ok == true) await _day.leaveGroup();

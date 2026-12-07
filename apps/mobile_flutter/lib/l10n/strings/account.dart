@@ -352,13 +352,6 @@ const accountStrings = <String, List<String>>{
   'I DID IT': ['JE L’AI FAIT', 'YA LO HE HECHO', 'SCHON ERLEBT', 'GEDAAN'],
   'Write your story at Kynren': ['Écrivez votre histoire à Kynren', 'Escribe tu historia en Kynren', 'Schreiben Sie Ihre Geschichte bei Kynren', 'Schrijf je verhaal bij Kynren'],
   'Shows, restaurants and activities appear here when you mark them as done.': ['Les spectacles, restaurants et activités marqués comme faits apparaissent ici.', 'Aquí aparecen los espectáculos, restaurantes y actividades que marques como hechos.', 'Shows, Restaurants und Aktivitäten erscheinen hier, wenn Sie sie als erlebt markieren.', 'Shows, restaurants en activiteiten verschijnen hier als je ze als gedaan markeert.'],
-  'category|birds': ['oiseaux', 'aves', 'Vögel', 'vogels'],
-  'category|horse': ['chevaux', 'caballos', 'Pferde', 'paarden'],
-  'category|lake': ['lac', 'lago', 'See', 'meer'],
-  'category|vikings': ['vikings', 'vikingos', 'Wikinger', 'vikingen'],
-  'category|maze': ['labyrinthe', 'laberinto', 'Labyrinth', 'doolhof'],
-  'category|evening show': ['spectacle du soir', 'espectáculo nocturno', 'Abendshow', 'avondshow'],
-  'category|other': ['autre', 'otro', 'Sonstiges', 'overig'],
   // notifications
   'Notifications': ['Notifications', 'Notificaciones', 'Mitteilungen', 'Meldingen'],
   'Park announcements and your reminders': ['Annonces du parc et vos rappels', 'Avisos del parque y tus recordatorios', 'Parkdurchsagen und Ihre Erinnerungen', 'Parkberichten en je herinneringen'],

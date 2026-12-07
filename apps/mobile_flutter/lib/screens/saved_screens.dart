@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../core/search_logic.dart' show categoryWords;
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../core/favorites.dart';
@@ -40,7 +41,7 @@ class AttractionListScreen extends StatelessWidget {
                 leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Ph.starFill),
                 title: a.name,
                 sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
-                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr(a.category.replaceAll('_', ' ').toLowerCase(), ctx: 'category'), style: TextStyle(fontSize: 11.5, color: c.sub)))],
+                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr(categoryWords(a.category)), style: TextStyle(fontSize: 11.5, color: c.sub)))],
               ),
           ])
         else

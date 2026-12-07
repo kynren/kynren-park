@@ -6,6 +6,7 @@ import '../core/tickets.dart';
 import 'controls.dart';
 import 'grouped_list.dart';
 import 'ph.dart';
+import 'popups.dart';
 import '../l10n/tr.dart';
 
 /// What the guest is told after confirming an email with a code: bookings found, gifts collected, or both.
@@ -108,13 +109,12 @@ Future<void> confirmTakeBack(BuildContext context, TicketItem t, Future<void> Fu
   final run = takeBack ?? context.read<TicketsState>().takeBack;
   final yes = await showDialog<bool>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(tr('Take back this ticket?')),
-      content: Text(t.giftedTo == null ? tr('It will leave their app and its QR code will return to yours.') : tr('It will leave {name}’s app and its QR code will return to yours.', args: {'name': t.giftedTo})),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Take back'))),
-      ],
+    builder: (ctx) => KDialog(
+      icon: Ph.gift,
+      title: tr('Take back this ticket?'),
+      message: t.giftedTo == null ? tr('It will leave their app and its QR code will return to yours.') : tr('It will leave {name}’s app and its QR code will return to yours.', args: {'name': t.giftedTo}),
+      primary: (label: tr('Take back'), onPressed: () => Navigator.pop(ctx, true)),
+      others: [(label: tr('Cancel'), onPressed: () => Navigator.pop(ctx, false))],
     ),
   );
   if (yes != true) return;

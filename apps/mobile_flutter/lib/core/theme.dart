@@ -127,6 +127,22 @@ ThemeData buildTheme(bool dark, {Color primary = Tokens.brand, Color accent = To
   return base.copyWith(
     textTheme: base.textTheme.apply(bodyColor: c.text, displayColor: c.text),
     extensions: [UIThemeExt(c)],
+    // short messages: a rounded navy card floating clear of the bottom bar
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: dark ? const Color(0xFF263864) : const Color(0xFF16213F),
+      contentTextStyle: const TextStyle(color: Colors.white, fontSize: 14, height: 1.35, fontWeight: FontWeight.w600, fontFamily: Tokens.display),
+      actionTextColor: Tokens.gold,
+      elevation: 8,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      insetPadding: const EdgeInsets.fromLTRB(14, 8, 14, 88),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: c.card,
+      surfaceTintColor: Colors.transparent,
+      elevation: 12,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+    ),
   );
 }
 

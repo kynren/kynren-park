@@ -1,5 +1,9 @@
 /// Translations for the home screens. Each entry is 'English': [French, Spanish, German, Dutch].
 const homeStrings = <String, List<String>>{
+  // the planner's summary, under its numbers
+  'Show': ['Spectacle', 'Espectáculo', 'Show', 'Show'],
+  'Your window': ['Votre créneau', 'Tu horario', 'Ihr Zeitfenster', 'Je tijdvak'],
+  'Walking': ['Marche', 'A pie', 'Fußweg', 'Lopen'],
   // the strip shown while offline
   'You’re offline · showing what’s saved': ['Hors ligne · version enregistrée', 'Sin conexión · versión guardada', 'Offline · gespeicherter Stand', 'Offline · opgeslagen versie'],
   'You’re offline · saved at {time}': ['Hors ligne · enregistré à {time}', 'Sin conexión · guardado a las {time}', 'Offline · Stand {time} Uhr', 'Offline · opgeslagen om {time}'],
@@ -155,10 +159,6 @@ const homeStrings = <String, List<String>>{
   'Optimise my route': ['Optimiser mon parcours', 'Optimizar mi ruta', 'Meine Route optimieren', 'Mijn route optimaliseren'],
   'Plan my evening for me': ['Planifiez ma soirée', 'Planifica mi tarde', 'Meinen Abend planen', 'Plan mijn avond'],
   'Your day, planned': ['Votre journée est prête', 'Tu día, planificado', 'Ihr Tag ist geplant', 'Je dag, gepland'],
-  'show': ['spectacle', 'espectáculo', 'Show', 'show'],
-  'shows': ['spectacles', 'espectáculos', 'Shows', 'shows'],
-  'your window': ['votre créneau', 'tu horario', 'Ihr Zeitfenster', 'je tijdvak'],
-  'walking': ['de marche', 'a pie', 'zu Fuß', 'lopen'],
   '{n}m': ['{n} min', '{n} min', '{n} Min.', '{n} min'],
   'Nothing could be scheduled': ['Impossible de planifier', 'No se pudo planificar nada', 'Nichts konnte eingeplant werden', 'Er kon niets worden ingepland'],
   'Try selecting fewer shows, or check you’re on an open day.': ['Choisissez moins de spectacles, ou vérifiez qu’il s’agit d’un jour d’ouverture.', 'Prueba con menos espectáculos o comprueba que sea un día de apertura.', 'Wählen Sie weniger Shows oder prüfen Sie, ob der Park an diesem Tag geöffnet ist.', 'Kies minder shows, of controleer of het park die dag open is.'],

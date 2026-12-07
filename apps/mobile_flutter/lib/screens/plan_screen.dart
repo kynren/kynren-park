@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../core/search_logic.dart' show categoryWords;
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../core/format.dart';
@@ -138,7 +139,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 chevron: false,
                 leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle)),
                 title: a.name,
-                sub: '${tr(a.category.toLowerCase().replaceAll('_', ' '), ctx: 'category')} · ${tr('{n} min', args: {'n': a.durationMins})}',
+                sub: '${tr(categoryWords(a.category))} · ${tr('{n} min', args: {'n': a.durationMins})}',
                 actions: [
                   Container(
                     width: 30,
@@ -175,11 +176,11 @@ class _PlanScreenState extends State<PlanScreen> {
                   child: KCard(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Row(children: [
-                      summaryCell('${plan.stops.length}', trn(plan.stops.length, 'show', 'shows')),
+                      summaryCell('${plan.stops.length}', trn(plan.stops.length, 'Show', 'Shows')),
                       Container(width: 1, height: 28, color: c.line),
-                      summaryCell(summaryWindow, tr('your window'), small: true),
+                      summaryCell(summaryWindow, tr('Your window'), small: true),
                       Container(width: 1, height: 28, color: c.line),
-                      summaryCell(tr('{n}m', args: {'n': walkMins}), tr('walking')),
+                      summaryCell(tr('{n}m', args: {'n': walkMins}), tr('Walking')),
                     ]),
                   ),
                 ),

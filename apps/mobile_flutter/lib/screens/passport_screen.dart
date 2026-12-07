@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import '../ui/popups.dart';
 import '../core/passport.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
@@ -20,13 +21,12 @@ class PassportScreen extends StatelessWidget {
   Future<void> _claim(BuildContext context, PassportState state) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('For staff')),
-        content: Text(tr('Press “Reward given” once you have handed over the reward. The passport then shows it has been claimed.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Not yet'))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Reward given'))),
-        ],
+      builder: (ctx) => KDialog(
+        icon: Ph.gift,
+        title: tr('For staff'),
+        message: tr('Press “Reward given” once you have handed over the reward. The passport then shows it has been claimed.'),
+        primary: (label: tr('Reward given'), onPressed: () => Navigator.pop(ctx, true)),
+        others: [(label: tr('Not yet'), onPressed: () => Navigator.pop(ctx, false))],
       ),
     );
     if (ok == true) await state.markClaimed();

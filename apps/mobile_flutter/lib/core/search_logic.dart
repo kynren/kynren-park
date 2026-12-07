@@ -18,8 +18,8 @@ String categoryWords(String category) {
   return words.isEmpty ? '' : '${words[0].toUpperCase()}${words.substring(1)}';
 }
 
-/// The category as the line under a search result: small letters in English, as the translation writes it otherwise.
-String categoryLine(String category) => appLanguage == 'en' ? categoryWords(category).toLowerCase() : tr(categoryWords(category));
+/// The category as the line under a search result, in the guest's language.
+String categoryLine(String category) => tr(categoryWords(category));
 
 /// The words of a search box: lower case, split on spaces, empties dropped.
 List<String> searchWords(String query) => [for (final w in query.toLowerCase().split(RegExp(r'\s+'))) if (w.isNotEmpty) w];

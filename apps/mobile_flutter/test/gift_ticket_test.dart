@@ -124,7 +124,7 @@ void main() {
     expect(taken, isEmpty);
     await tester.tap(find.text('Take back'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Take back'));
+    await tester.tap(find.descendant(of: find.byType(Dialog), matching: find.text('Take back')));
     await tester.pumpAndSettle();
     expect(taken, ['g1']);
     expect(find.text('The ticket is yours again'), findsOneWidget);

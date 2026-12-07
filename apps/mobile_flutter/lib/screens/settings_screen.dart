@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../ui/popups.dart';
 import '../core/api.dart';
 import '../core/app_update.dart';
 import '../core/auth.dart';
@@ -157,13 +158,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(tr('Delete your account?')),
-        content: Text(tr('This removes your personal details from Kynren. Your booking history is kept for accounting records but is no longer linked to you. This can’t be undone.')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete account'), style: const TextStyle(color: Tokens.danger))),
-        ],
+      builder: (ctx) => KDialog(
+        icon: Ph.trash,
+        danger: true,
+        title: tr('Delete your account?'),
+        message: tr('This removes your personal details from Kynren. Your booking history is kept for accounting records but is no longer linked to you. This can’t be undone.'),
+        primary: (label: tr('Delete account'), onPressed: () => Navigator.pop(ctx, true)),
+        others: [(label: tr('Cancel'), onPressed: () => Navigator.pop(ctx, false))],
       ),
     );
     if (ok != true || !mounted) return;

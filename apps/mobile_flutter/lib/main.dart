@@ -18,6 +18,7 @@ import 'core/restaurant_favs.dart';
 import 'core/saved_dishes.dart';
 import 'core/sync.dart';
 import 'core/tickets.dart';
+import 'ui/popups.dart';
 import 'ui/status_bar.dart';
 import 'core/theme.dart';
 import 'core/theme_mode.dart';
@@ -84,12 +85,7 @@ class _KynrenAppState extends State<KynrenApp> with WidgetsBindingObserver {
     // A notification that arrives while the app is open shows as a banner, and a tap on it opens its link.
     _push.onForeground = (title, body, deepLink) {
       final route = deepLink == null ? null : resolveDeepLink(deepLink);
-      _messengerKey.currentState?.showSnackBar(SnackBar(
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), if (body.isNotEmpty) Text(body)]),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 6),
-        action: route == null ? null : SnackBarAction(label: tr('Open', ctx: 'verb'), onPressed: () => router.push(route)),
-      ));
+      _messengerKey.currentState?.showSnackBar(noticeSnackBar(title: title, body: body, onOpen: route == null ? null : () => router.push(route)));
     };
     _push.start();
   }

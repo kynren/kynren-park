@@ -1,3 +1,4 @@
+import '../../ui/popups.dart';
 import '../../core/sections.dart';
 import '../../core/search_logic.dart' show foldAccents;
 import 'dart:async';
@@ -640,13 +641,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       Future<void> forgetCar() async {
         final ok = await showDialog<bool>(
           context: context,
-          builder: (ctx) => AlertDialog(
-            title: Text(tr('Forget your parking spot?')),
-            content: Text(tr('The car marker comes off the map. You can save a new spot any time.')),
-            actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Keep it'))),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Forget'))),
-            ],
+          builder: (ctx) => KDialog(
+            icon: Ph.car,
+            title: tr('Forget your parking spot?'),
+            message: tr('The car marker comes off the map. You can save a new spot any time.'),
+            primary: (label: tr('Forget'), onPressed: () => Navigator.pop(ctx, true)),
+            others: [(label: tr('Keep it'), onPressed: () => Navigator.pop(ctx, false))],
           ),
         );
         if (ok != true || !mounted) return;
