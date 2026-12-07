@@ -9,6 +9,7 @@ import '../core/models.dart';
 import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/empty_state.dart';
 import '../ui/minute_tick.dart';
@@ -82,14 +83,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
     final c = context.ui;
     final colors = {'PENDING': c.sub, 'PREPARING': Tokens.warn, 'READY': Tokens.ok, 'COLLECTED': c.sub, 'CANCELLED': Tokens.danger};
     return KScreen(
-      title: 'My orders',
-      subtitle: 'Follow your food from kitchen to collection',
+      title: tr('My orders'),
+      subtitle: tr('Follow your food from kitchen to collection'),
       page: 'orders',
       colors: featureGradient['restaurants'],
       onRefresh: _load,
       children: [
         if (_orders.isEmpty)
-          const EmptyState(icon: Ph.receipt, title: 'No orders yet', body: 'Order ahead from the Restaurants tab and follow it here, from kitchen to collection.'),
+          EmptyState(icon: Ph.receipt, title: tr('No orders yet'), body: tr('Order ahead from the Restaurants tab and follow it here, from kitchen to collection.')),
         if (_orders.isNotEmpty)
           GroupedList(indent: 16, rows: [
           for (final o in _orders)
@@ -102,11 +103,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
                     decoration: BoxDecoration(color: colors[o['status']] ?? c.sub, borderRadius: BorderRadius.circular(999)),
-                    child: Text(_statusLabel[o['status']] ?? _statusLabel['PENDING']!, style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    child: Text(tr(_statusLabel[o['status']] ?? _statusLabel['PENDING']!), style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
                   ),
                 ]),
                 const SizedBox(height: 4),
-                Text('Pickup at ${fmtTimeUK(DateTime.parse(o['pickupSlot'] as String))}', style: TextStyle(fontSize: 14, color: c.sub)),
+                Text(tr('Pickup at {time}', args: {'time': fmtTimeUK(DateTime.parse(o['pickupSlot'] as String))}), style: TextStyle(fontSize: 14, color: c.sub)),
                 for (final it in o['items'] as List)
                   Padding(padding: const EdgeInsets.only(top: 4), child: Text('${(it as _Json)['quantity']}× ${(it['menuItem'] as _Json)['name']}', style: TextStyle(fontSize: 14.5, color: c.text))),
                 Padding(padding: const EdgeInsets.only(top: 10), child: Text(poundsFromCents((o['totalCents'] as num).toInt()), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.link))),
@@ -171,8 +172,8 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
     Widget title(String t) => Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(t, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.text)));
 
     return KScreen(
-      title: 'Accessibility',
-      subtitle: 'Your preferences and step-free information',
+      title: tr('Accessibility'),
+      subtitle: tr('Your preferences and step-free information'),
       page: 'accessibility',
       children: [
         KCard(
@@ -183,9 +184,9 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('What suits me', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
+                Text(tr('What suits me'), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
                 const SizedBox(height: 2),
-                Text('Choose what your group needs and see which attractions fit.', style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub)),
+                Text(tr('Choose what your group needs and see which attractions fit.'), style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub)),
               ]),
             ),
             Icon(Ph.caretRight, color: c.placeholder, size: 20),
@@ -195,7 +196,7 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
           KCard(
             padding: const EdgeInsets.all(18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              title('My preferences'),
+              title(tr('My preferences')),
               for (final o in _prefOptions)
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -210,8 +211,8 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
                     ),
                     Expanded(
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(o.$2, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.text)),
-                        Padding(padding: const EdgeInsets.only(top: 2), child: Text(o.$3, style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub))),
+                        Text(tr(o.$2), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.text)),
+                        Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr(o.$3), style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub))),
                       ]),
                     ),
                     Switch(value: _prefs[o.$1] ?? false, onChanged: (_) => _toggle(o.$1), activeTrackColor: c.primary, activeThumbColor: Colors.white),
@@ -225,30 +226,30 @@ class _AccessibilityScreenState extends State<AccessibilityScreen> {
             child: Row(children: [
               Icon(Ph.lock, size: 20, color: c.link),
               const SizedBox(width: 12),
-              Expanded(child: Text('Sign in to save your accessibility preferences.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub))),
-              Tap(onTap: () => context.push('/auth'), child: Text('Sign in', style: TextStyle(fontWeight: FontWeight.w800, color: c.link))),
+              Expanded(child: Text(tr('Sign in to save your accessibility preferences.'), style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub))),
+              Tap(onTap: () => context.push('/auth'), child: Text(tr('Sign in'), style: TextStyle(fontWeight: FontWeight.w800, color: c.link))),
             ]),
           ),
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          title('Around the park'),
+          title(tr('Around the park')),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: _statTile(c, Ph.wheelchair, accessible, 'step-free attraction${accessible == 1 ? '' : 's'}')),
+            Expanded(child: _statTile(c, Ph.wheelchair, accessible, trn(accessible, 'step-free attraction', 'step-free attractions'))),
             const SizedBox(width: 10),
-            Expanded(child: _statTile(c, Ph.ear, audio, 'with audio description')),
+            Expanded(child: _statTile(c, Ph.ear, audio, tr('with audio description'))),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            Expanded(child: _statTile(c, Ph.closedCaptioning, captioned, 'with captions or BSL')),
+            Expanded(child: _statTile(c, Ph.closedCaptioning, captioned, tr('with captions or BSL'))),
             const SizedBox(width: 10),
-            Expanded(child: _statTile(c, Ph.mapPinFill, facilities.length, 'facilit${facilities.length == 1 ? 'y' : 'ies'} on the map')),
+            Expanded(child: _statTile(c, Ph.mapPinFill, facilities.length, trn(facilities.length, 'facility on the map', 'facilities on the map'))),
           ]),
         ]),
         if (facilities.isNotEmpty)
           KCard(
             padding: const EdgeInsets.all(18),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              title('Accessibility facilities'),
+              title(tr('Accessibility facilities')),
               for (final f in facilities)
                 Container(
                   width: double.infinity,
@@ -309,19 +310,19 @@ class _ShuttleScreenState extends State<ShuttleScreen> with MinuteTick<ShuttleSc
     final routes = _routes;
     final now = ukNow();
     return KScreen(
-      title: 'Shuttle',
-      subtitle: 'Timetable and stops',
+      title: tr('Shuttle'),
+      subtitle: tr('Timetable and stops'),
       page: 'shuttle',
       onRefresh: _load,
       children: [
         if (routes == null) ...const [SkeletonRow(), SkeletonRow()]
         else if (routes.isEmpty)
-          const EmptyState(icon: Ph.bus, title: 'No shuttle routes yet', body: 'When the park sets up a shuttle, its stops and departure times will appear here.')
+          EmptyState(icon: Ph.bus, title: tr('No shuttle routes yet'), body: tr('When the park sets up a shuttle, its stops and departure times will appear here.'))
         else ...[
           Row(children: [
             Icon(Ph.clock, size: 16, color: c.sub),
             const SizedBox(width: 8),
-            Expanded(child: Text('A fixed timetable, not live bus tracking.', style: TextStyle(fontSize: 13, color: c.sub))),
+            Expanded(child: Text(tr('A fixed timetable, not live bus tracking.'), style: TextStyle(fontSize: 13, color: c.sub))),
           ]),
           for (final r in routes)
             KCard(
@@ -359,15 +360,19 @@ class _ShuttleScreenState extends State<ShuttleScreen> with MinuteTick<ShuttleSc
         Row(children: [
           Expanded(child: Text(s['name'] as String, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.text))),
           if (next != null)
-            Container(
+            // the longer languages wrap inside the pill instead of squeezing the stop's name out
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 190),
+              child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
-              child: Text(next.tomorrow ? 'Next: ${next.time} tomorrow' : 'Next ${next.time} · ${untilText(next.minutes)}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.link)),
+              child: Text(next.tomorrow ? tr('Next: {time} tomorrow', args: {'time': next.time}) : tr('Next {time} · {until}', args: {'time': next.time, 'until': untilText(next.minutes)}), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.link)),
+              ),
             ),
         ]),
         const SizedBox(height: 8),
         if (times.isEmpty)
-          Text('No times set', style: TextStyle(fontSize: 13.5, color: c.sub))
+          Text(tr('No times set'), style: TextStyle(fontSize: 13.5, color: c.sub))
         else
           Wrap(spacing: 6, runSpacing: 6, children: [
             for (final t in times)

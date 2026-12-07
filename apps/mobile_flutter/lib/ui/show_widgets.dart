@@ -3,6 +3,7 @@ import '../core/format.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
 import '../core/visit.dart' show crowdLabel;
+import '../l10n/tr.dart';
 import 'cover.dart';
 import 'grouped_list.dart';
 import 'ph.dart';
@@ -54,7 +55,7 @@ class ShowRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 10),
               decoration: BoxDecoration(color: statusColor[session.status] ?? c.sub, borderRadius: BorderRadius.circular(999)),
-              child: Text(session.status, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+              child: Text(tr(session.status, ctx: 'status'), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
             ),
           ] else if (crowdNote(session) case final note?) ...[
             const SizedBox(width: 8),

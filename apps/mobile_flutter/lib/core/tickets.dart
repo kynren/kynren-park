@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/tr.dart';
 import 'api.dart';
 import 'auth.dart';
 import 'format.dart';
@@ -181,7 +182,7 @@ List<TicketItem> _fromPark(List tickets) => [
 String? ticketDay(String? date) {
   if (date == null) return null;
   if (!RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(date)) return date;
-  return DateFormat('d MMM yyyy').format(DateTime.parse(date.substring(0, 10)));
+  return DateFormat('d MMM yyyy', dateLocale).format(DateTime.parse(date.substring(0, 10)));
 }
 
 /// Whether the ticket's day has gone, by the park's calendar (tickets with no usable date are not judged here: see [ticketIsOver]).
@@ -209,11 +210,11 @@ int? ticketDaysAway(String? date, {String? today}) {
 
 /// "Today", "Tomorrow", "In 5 days", "Yesterday", "3 days ago".
 String ticketCountdown(int days) => switch (days) {
-      0 => 'Today',
-      1 => 'Tomorrow',
-      -1 => 'Yesterday',
-      > 1 => 'In $days days',
-      _ => '${-days} days ago',
+      0 => tr('Today'),
+      1 => tr('Tomorrow'),
+      -1 => tr('Yesterday'),
+      > 1 => tr('In {n} days', args: {'n': days}),
+      _ => tr('{n} days ago', args: {'n': -days}),
     };
 
 /// Whether the booking system has marked the ticket as already scanned.
@@ -229,13 +230,13 @@ class TicketNotice {
 }
 
 TicketNotice? ticketNotice(TicketItem t, {String? today}) {
-  if (ticketIsUsed(t)) return const TicketNotice('This ticket has already been scanned.', serious: true);
+  if (ticketIsUsed(t)) return TicketNotice(tr('This ticket has already been scanned.'), serious: true);
   final days = ticketDaysAway(t.date, today: today);
   if (days == null || days == 0) return null;
   final day = ticketDay(t.date);
   return days > 0
-      ? TicketNotice('This ticket is for $day, not today.', serious: false)
-      : TicketNotice('This ticket was for $day. That day has passed.', serious: true);
+      ? TicketNotice(tr('This ticket is for {day}, not today.', args: {'day': day}), serious: false)
+      : TicketNotice(tr('This ticket was for {day}. That day has passed.', args: {'day': day}), serious: true);
 }
 
 /// The tickets in the same booking as [t] (including it), in the order they are held. A ticket with no booking
@@ -265,11 +266,11 @@ String? ticketIcs(TicketItem t, {String place = 'Kynren – The Storied Lands'})
     'DTEND;VALUE=DATE:${ymd(d.add(const Duration(days: 1)))}',
     'SUMMARY:${esc('Kynren – $what')}',
     'LOCATION:${esc(place)}',
-    'DESCRIPTION:${esc('${t.bookingRef.isEmpty ? '' : 'Booking ${t.bookingRef}. '}Show the QR code in the Kynren app at the gate.')}',
+    'DESCRIPTION:${esc(t.bookingRef.isEmpty ? tr('Show the QR code in the Kynren app at the gate.') : tr('Booking {ref}. Show the QR code in the Kynren app at the gate.', args: {'ref': t.bookingRef}))}',
     'BEGIN:VALARM',
     'TRIGGER:-PT15H',
     'ACTION:DISPLAY',
-    'DESCRIPTION:${esc('Kynren is tomorrow: your tickets are in the app')}',
+    'DESCRIPTION:${esc(tr('Kynren is tomorrow: your tickets are in the app'))}',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',

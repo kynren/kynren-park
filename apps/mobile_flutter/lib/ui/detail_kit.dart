@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'controls.dart';
 import 'flat_art.dart';
 import 'header_art.dart';
@@ -192,7 +193,7 @@ class CloseButton extends StatelessWidget {
   const CloseButton({super.key});
   @override
   Widget build(BuildContext context) => Tap(
-        label: 'Close',
+        label: tr('Close'),
         onTap: () => context.canPop() ? context.pop() : context.go('/'),
         child: ClipOval(
           child: BackdropFilter(

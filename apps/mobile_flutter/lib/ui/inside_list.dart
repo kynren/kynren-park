@@ -5,6 +5,7 @@ import '../core/format.dart';
 import '../core/models.dart';
 import '../core/sections.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'grouped_list.dart';
 
 /// "Inside Fruma": the places listed under a park section, each opening its own page. Draws nothing for an empty pin.
@@ -21,7 +22,7 @@ class InsideList extends StatelessWidget {
     if (places.isEmpty) return const SizedBox.shrink();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SizedBox(height: 16),
-      Text('INSIDE ${section.name.toUpperCase()}', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
+      Text(tr('INSIDE {name}', args: {'name': section.name.toUpperCase()}), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
       const SizedBox(height: 8),
       GroupedList(indent: symbolIndent, rows: [
         for (final p in places)

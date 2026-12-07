@@ -22,6 +22,7 @@ import '../core/right_now_logic.dart';
 import '../core/shuttle_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/hero_art.dart';
 import '../ui/kimage.dart';
@@ -42,19 +43,19 @@ import '../ui/ph.dart';
 
 /// The sky in a word or two, for the weather tile; what the park is doing today when the forecast is not in.
 String weatherWords(int? code) => switch (code) {
-      null => 'In the park',
-      0 => 'Clear',
-      1 => 'Mostly clear',
-      2 => 'Partly cloudy',
-      3 => 'Cloudy',
-      45 || 48 => 'Fog',
-      >= 51 && <= 57 => 'Drizzle',
-      >= 61 && <= 67 => 'Rain',
-      >= 71 && <= 77 => 'Snow',
-      >= 80 && <= 82 => 'Showers',
-      85 || 86 => 'Snow showers',
-      >= 95 => 'Thunder',
-      _ => 'In the park',
+      null => tr('In the park'),
+      0 => tr('Clear', ctx: 'weather'),
+      1 => tr('Mostly clear'),
+      2 => tr('Partly cloudy'),
+      3 => tr('Cloudy'),
+      45 || 48 => tr('Fog'),
+      >= 51 && <= 57 => tr('Drizzle'),
+      >= 61 && <= 67 => tr('Rain'),
+      >= 71 && <= 77 => tr('Snow'),
+      >= 80 && <= 82 => tr('Showers'),
+      85 || 86 => tr('Snow showers'),
+      >= 95 => tr('Thunder'),
+      _ => tr('In the park'),
     };
 
 // What Home shows when no layout has been saved in admin. A saved layout is honoured as it is;
@@ -168,8 +169,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final home = bundle?.home;
-    final tagline = (home?.tagline?.isNotEmpty ?? false) ? home!.tagline! : 'An epic tale\nof England';
-    final greeting = (home?.greeting?.isNotEmpty ?? false) ? home!.greeting! : 'Welcome';
+    // the standard wording is translated; anything else staff wrote shows as written
+    final tagline = tr((home?.tagline?.isNotEmpty ?? false) ? home!.tagline! : 'An epic tale\nof England');
+    final greeting = tr((home?.greeting?.isNotEmpty ?? false) ? home!.greeting! : 'Welcome');
     final saved = (home?.sections.isNotEmpty ?? false) ? home!.sections : null;
     final order = saved != null
         ? [...saved.where((s) => s.visible).map((s) => s.key), ..._newSections.where((k) => !saved.any((s) => s.key == k))]
@@ -219,12 +221,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       width: (box.maxWidth / 4).floorToDouble(),
                       child: Tap(
                         onTap: () => a.tab ? context.go(a.to) : go(a.to),
-                        label: a.label,
+                        label: tr(a.label, ctx: 'shortcut'),
                         child: Column(children: [
                           Container(width: 50, height: 50, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(a.icon, color: c.link, size: 23)),
                           const SizedBox(height: 7),
                           // shrinks rather than being cut off when the phone's text is set large
-                          FittedBox(fit: BoxFit.scaleDown, child: Text(a.label, maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text))),
+                          Padding(padding: const EdgeInsets.symmetric(horizontal: 2), child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr(a.label, ctx: 'shortcut'), maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.text)))),
                         ]),
                       ),
                     ),
@@ -233,7 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         case 'search':
-          return Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: SearchPill(placeholder: 'Find everything here', onTap: () => context.go('/search')));
+          return Padding(padding: const EdgeInsets.fromLTRB(20, 14, 20, 0), child: SearchPill(placeholder: tr('Find everything here'), onTap: () => context.go('/search')));
         case 'offline':
           if (sync.online) return null;
           return Padding(
@@ -254,12 +256,12 @@ class _HomeScreenState extends State<HomeScreen> {
           final attraction = (bundle?.attractions ?? const <Attraction>[]).where((a) => a.id == next.attractionId).firstOrNull;
           final leave = isToday ? leaveInfo(next, walkMinsToPoi(gps, attraction?.placeId, bundle?.pois ?? const []), ukNow()) : null;
           final crowd = crowdLabel(next.crowd);
-          final countdown = startsIn <= 0 ? 'On now' : startsIn < 60 ? '$startsIn min' : '${startsIn ~/ 60} h ${(startsIn % 60).toString().padLeft(2, '0')} min';
+          final countdown = startsIn <= 0 ? tr('On now') : durationText(startsIn);
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
             child: Tap(
               onTap: () => go('/attraction/${next.attractionSlug}'),
-              label: '${next.attractionName}, ${startsIn <= 0 ? 'on now' : 'in $countdown'}',
+              label: startsIn <= 0 ? tr('{name}, on now', args: {'name': next.attractionName}) : tr('{name}, in {time}', args: {'name': next.attractionName, 'time': countdown}),
               child: Container(
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(Tokens.radiusCard), border: context.isDark ? Border.all(color: c.line) : null),
@@ -271,20 +273,22 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Text(startsIn <= 0 ? 'HAPPENING NOW' : mine != null ? 'YOUR NEXT SHOW' : 'NEXT UP', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Color(0xB3FFFFFF))),
+                        Flexible(child: Text(startsIn <= 0 ? tr('HAPPENING NOW') : mine != null ? tr('YOUR NEXT SHOW') : tr('NEXT UP'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.3, color: Color(0xB3FFFFFF)))),
                         if (crowd != null && next.status != 'FULL') ...[
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                            decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
-                            child: Text(crowd, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: const Color(0x33FFFFFF), borderRadius: BorderRadius.circular(999)),
+                              child: Text(crowd, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Colors.white)),
+                            ),
                           ),
                         ],
                       ]),
                       const SizedBox(height: 5),
                       Text(next.attractionName, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 18, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
                       const SizedBox(height: 3),
-                      Text(startsIn <= 0 ? 'Started at ${fmtTime(next.revisedStart ?? next.startTime)}' : 'In $countdown · ${fmtTime(next.revisedStart ?? next.startTime)}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xCCFFFFFF))),
+                      Text(startsIn <= 0 ? tr('Started at {time}', args: {'time': fmtTime(next.revisedStart ?? next.startTime)}) : tr('In {time} · {at}', args: {'time': countdown, 'at': fmtTime(next.revisedStart ?? next.startTime)}), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: Color(0xCCFFFFFF))),
                       if (leave != null && startsIn > 0) ...[
                         const SizedBox(height: 7),
                         Row(children: [
@@ -292,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              '${leave.text} · ${leave.walk} min walk',
+                              '${leave.text} · ${tr('{n} min walk', args: {'n': leave.walk})}',
                               style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: leave.now ? Tokens.gold : const Color(0xE6FFFFFF)),
                             ),
                           ),
@@ -319,8 +323,8 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 22),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SectionHeader('Our shows', action: 'See All', onAction: () => go('/shows')),
-              if (back != null) Padding(padding: const EdgeInsets.fromLTRB(20, 3, 20, 0), child: Text('Next show day: ${longDay(back)}', style: TextStyle(color: c.sub, fontSize: 13))),
+              SectionHeader(tr('Our shows'), action: tr('See All'), onAction: () => go('/shows')),
+              if (back != null) Padding(padding: const EdgeInsets.fromLTRB(20, 3, 20, 0), child: Text(tr('Next show day: {day}', args: {'day': longDay(back)}), style: TextStyle(color: c.sub, fontSize: 13))),
               const SizedBox(height: 10),
               ShowCarousel(cards: [
                 for (final a in shows) ShowCard(attraction: a, when: showWhen(sessions, a.id, reference), onTap: () => go('/attraction/${a.slug}')),
@@ -337,9 +341,9 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
             child: IntrinsicHeight(
               child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (bus != null) Expanded(child: _NowTile(icon: Ph.bus, label: 'Next shuttle', big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
+                if (bus != null) Expanded(child: _NowTile(icon: Ph.bus, label: tr('Next shuttle'), big: untilText(bus.minutes), sub: '${bus.stop} · ${bus.time}', onTap: () => go('/shuttle'))),
                 if (bus != null && open > 0) const SizedBox(width: 12),
-                if (open > 0) Expanded(child: _NowTile(icon: Ph.storefront, label: 'Open now', big: '$open ${open == 1 ? 'place' : 'places'}', sub: 'Food and shops', onTap: () => context.go('/food'))),
+                if (open > 0) Expanded(child: _NowTile(icon: Ph.storefront, label: tr('Open now'), big: trn(open, '{n} place', '{n} places'), sub: tr('Food and shops'), onTap: () => context.go('/food'))),
               ]),
             ),
           );
@@ -362,8 +366,8 @@ class _HomeScreenState extends State<HomeScreen> {
           final opening = (home?.greetingSub?.isNotEmpty ?? false)
               ? home!.greetingSub!
               : hoursOpen != null
-                  ? 'Today, the park will be open from $hoursOpen to $hoursClose'
-                  : 'Plan your day at Kynren – The Storied Lands';
+                  ? tr('Today, the park will be open from {from} to {to}', args: {'from': hoursOpen, 'to': hoursClose})
+                  : tr('Plan your day at Kynren – The Storied Lands');
           final clock = ukNow();
           final rainNow = hourly(_weather).where((h) => h.at.hour == clock.hour).firstOrNull?.rain;
           // the welcome and the sky in one card, when the forecast is in and staff have the weather switched on
@@ -393,11 +397,11 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
             child: GroupedList(rows: [
               user != null
-                  ? ThumbRow(image: showImage, icon: Ph.ticket, color: featureGradient['tickets']![1], title: 'My tickets', text: 'Your QR codes and bookings, ready for the gate.', onTap: () => go('/tickets'))
-                  : ThumbRow(image: showImage, icon: Ph.user, color: Tokens.brand, title: 'Your tickets', text: 'Sign in to bring your bookings into the app, with reminders before each show.', onTap: () => go('/auth')),
+                  ? ThumbRow(image: showImage, icon: Ph.ticket, color: featureGradient['tickets']![1], title: tr('My tickets'), text: tr('Your QR codes and bookings, ready for the gate.'), onTap: () => go('/tickets'))
+                  : ThumbRow(image: showImage, icon: Ph.user, color: Tokens.brand, title: tr('Your tickets'), text: tr('Sign in to bring your bookings into the app, with reminders before each show.'), onTap: () => go('/auth')),
               // the services list below has its own way to the food, so it is only offered here without that list
               if (!order.contains('services'))
-                ThumbRow(image: foodImage, icon: Ph.forkKnife, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? 'Order food' : 'Eat and drink', text: onlineOrderingOpen ? 'Order ahead and collect without the queue.' : 'See the menus, what is open now and the dietary choices.', onTap: () => context.go('/food')),
+                ThumbRow(image: foodImage, icon: Ph.forkKnife, color: featureGradient['restaurants']![0], title: onlineOrderingOpen ? tr('Order food') : tr('Eat and drink'), text: onlineOrderingOpen ? tr('Order ahead and collect without the queue.') : tr('See the menus, what is open now and the dietary choices.'), onTap: () => context.go('/food')),
             ]),
           );
         case 'services':
@@ -406,15 +410,15 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(children: [
-              const SectionHeader('Theme park services'),
+              SectionHeader(tr('Theme park services')),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: GroupedList(rows: [
-                  tile('Shows', upcoming.isNotEmpty ? '${upcoming.length} coming up today' : 'The full programme', showImage, featureGradient['programme']![0], Ph.calendarBlank, () => go('/shows')),
-                  tile('Attractions', 'Find your way around', attractionImage, Tokens.brand, Ph.mapPinFill, () => context.go('/map')),
-                  tile('Restaurants', onlineOrderingOpen ? 'Menus and order ahead' : 'Menus and opening times', foodImage, featureGradient['restaurants']![0], Ph.forkKnife, () => context.go('/food')),
-                  tile('Shops', 'Gifts and souvenirs', shopImage, const Color(0xFF4B5D73), Ph.storefront, () => context.push('/shops')),
+                  tile(tr('Shows'), upcoming.isNotEmpty ? tr('{n} coming up today', args: {'n': upcoming.length}) : tr('The full programme'), showImage, featureGradient['programme']![0], Ph.calendarBlank, () => go('/shows')),
+                  tile(tr('Attractions'), tr('Find your way around'), attractionImage, Tokens.brand, Ph.mapPinFill, () => context.go('/map')),
+                  tile(tr('Restaurants'), onlineOrderingOpen ? tr('Menus and order ahead') : tr('Menus and opening times'), foodImage, featureGradient['restaurants']![0], Ph.forkKnife, () => context.go('/food')),
+                  tile(tr('Shops'), tr('Gifts and souvenirs'), shopImage, const Color(0xFF4B5D73), Ph.storefront, () => context.push('/shops')),
                 ]),
               ),
             ]),
@@ -423,7 +427,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.fromLTRB(20, 22, 20, 0),
             child: GroupedList(indent: symbolIndent, rows: [
-              ListLine(onTap: () => go('/plan'), leading: const ListSymbol(icon: Ph.calendarBlank), title: 'Plan your perfect visit', sub: 'Pick the shows you don’t want to miss'),
+              ListLine(onTap: () => go('/plan'), leading: const ListSymbol(icon: Ph.calendarBlank), title: tr('Plan your perfect visit'), sub: tr('Pick the shows you don’t want to miss')),
             ]),
           );
         case 'announcement':
@@ -446,7 +450,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 22),
             child: Column(children: [
-              const SectionHeader('Today’s changes'),
+              SectionHeader(tr('Today’s changes')),
               const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -456,7 +460,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       onTap: () => go('/attraction/${s.attractionSlug}'),
                       leading: ListSymbol(icon: Ph.warning, color: statusColor[s.status] ?? c.sub),
                       title: s.attractionName,
-                      sub: '${s.status == 'CANCELLED' ? 'Cancelled' : 'Delayed to ${fmtTime(s.revisedStart ?? s.startTime)}'}${s.note != null ? ' · ${s.note}' : ''}',
+                      sub: '${s.status == 'CANCELLED' ? tr('Cancelled') : tr('Delayed to {time}', args: {'time': fmtTime(s.revisedStart ?? s.startTime)})}${s.note != null ? ' · ${s.note}' : ''}',
                     ),
                 ]),
               ),
@@ -466,12 +470,12 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SectionHeader('Coming up', action: 'See All', onAction: () => go('/shows')),
+              SectionHeader(tr('Coming up'), action: tr('See All'), onAction: () => go('/shows')),
               const SizedBox(height: 12),
               if (bundle == null)
                 const Padding(padding: EdgeInsets.symmetric(horizontal: 20), child: Column(children: [SkeletonRow(), SkeletonRow(), SkeletonRow()]))
               else if (upcoming.isEmpty)
-                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text('No more shows today.', style: TextStyle(color: c.sub, fontSize: 13)))
+                Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: Text(tr('No more shows today.'), style: TextStyle(color: c.sub, fontSize: 13)))
               else
                 showList(upcoming),
             ]),
@@ -482,7 +486,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return Padding(
             padding: const EdgeInsets.only(top: 26),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SectionHeader('Your favourites', action: 'See All', onAction: () => go('/favorites')),
+              SectionHeader(tr('Your favourites'), action: tr('See All'), onAction: () => go('/favorites')),
               const SizedBox(height: 12),
               showList(favouriteUpcoming),
             ]),

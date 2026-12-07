@@ -8,6 +8,7 @@ import '../core/models.dart';
 import '../core/park_geo.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/meeting_card.dart';
 import '../ui/screen.dart';
@@ -38,7 +39,7 @@ class HelpScreen extends StatelessWidget {
   Future<void> _call(BuildContext context, String number) async {
     final ok = await launchUrl(Uri(scheme: 'tel', path: number.replaceAll(RegExp(r'[^0-9+]'), ''))).catchError((_) => false);
     if (!ok && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Couldn’t start a call. The number is $number.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t start a call. The number is {number}.', args: {'number': number}))));
     }
   }
 
@@ -55,8 +56,8 @@ class HelpScreen extends StatelessWidget {
     final phone = bundle?.guest.helpPhone;
 
     return KScreen(
-      title: 'Need help?',
-      subtitle: 'Staff, first aid and where you are',
+      title: tr('Need help?'),
+      subtitle: tr('Staff, first aid and where you are'),
       page: 'help',
       padded: false,
       colors: featureGradient['essentials'],
@@ -65,18 +66,18 @@ class HelpScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
           child: Tap(
             onTap: () => _call(context, '999'),
-            label: 'Emergency: call 999',
+            label: tr('Emergency: call 999'),
             child: Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(color: Tokens.danger, borderRadius: BorderRadius.circular(20)),
-              child: const Row(children: [
-                Icon(Ph.phoneFill, color: Colors.white, size: 26),
-                SizedBox(width: 12),
+              child: Row(children: [
+                const Icon(Ph.phoneFill, color: Colors.white, size: 26),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Emergency? Call 999', style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
-                    SizedBox(height: 2),
-                    Text('Then tell the nearest member of staff.', style: TextStyle(color: Color(0xE6FFFFFF), fontSize: 13.5)),
+                    Text(tr('Emergency? Call 999'), style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(tr('Then tell the nearest member of staff.'), style: const TextStyle(color: Color(0xE6FFFFFF), fontSize: 13.5)),
                   ]),
                 ),
               ]),
@@ -94,7 +95,7 @@ class HelpScreen extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Call the park', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
+                    Text(tr('Call the park'), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
                     Text(phone, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.link)),
                     if (bundle?.guest.helpText case final t?) ...[const SizedBox(height: 4), Text(t, style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub))],
                   ]),
@@ -110,28 +111,30 @@ class HelpScreen extends StatelessWidget {
               Row(children: [
                 Icon(Ph.crosshair, size: 19, color: c.link),
                 const SizedBox(width: 8),
-                Text('Where you are', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                Flexible(child: Text(tr('Where you are'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
               ]),
               const SizedBox(height: 8),
               if (landmark != null) ...[
                 Text(
-                  landmark.meters < 30 ? 'At ${landmark.poi.name}' : 'Near ${landmark.poi.name}, about ${(landmark.meters / 10).round() * 10} m away',
+                  landmark.meters < 30
+                      ? tr('At {name}', args: {'name': landmark.poi.name})
+                      : tr('Near {name}, about {n} m away', args: {'name': landmark.poi.name, 'n': (landmark.meters / 10).round() * 10}),
                   style: TextStyle(fontFamily: Tokens.display, fontSize: 22, height: 1.2, fontWeight: FontWeight.w800, color: c.text),
                 ),
                 const SizedBox(height: 6),
-                Text('Show this screen to a member of staff. Your position is only on your phone.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                Text(tr('Show this screen to a member of staff. Your position is only on your phone.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),
-                KButton('Show me on the map', small: true, variant: ButtonVariant.soft, icon: Ph.mapTrifoldFill, onPressed: () => context.go('/map')),
+                KButton(tr('Show me on the map'), small: true, variant: ButtonVariant.soft, icon: Ph.mapTrifoldFill, onPressed: () => context.go('/map')),
               ] else ...[
-                Text('Turn on location to see where you are in the park, to tell staff.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                Text(tr('Turn on location to see where you are in the park, to tell staff.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),
-                KButton('Turn on location', small: true, onPressed: location.enable),
+                KButton(tr('Turn on location'), small: true, onPressed: location.enable),
               ],
             ]),
           ),
         ),
         if (points.isNotEmpty) ...[
-          const Padding(padding: EdgeInsets.only(top: 22), child: SectionHeader('Nearest help')),
+          Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(tr('Nearest help'))),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             child: GroupedList(indent: symbolIndent, rows: [
@@ -154,9 +157,9 @@ class HelpScreen extends StatelessWidget {
           child: KCard(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Lost someone?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+              Text(tr('Lost someone?'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
               const SizedBox(height: 4),
-              Text('Tell any member of staff straight away, or go to the nearest information point. Agree a meeting place with your group before you split up.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+              Text(tr('Tell any member of staff straight away, or go to the nearest information point. Agree a meeting place with your group before you split up.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
             ]),
           ),
         ),

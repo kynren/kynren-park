@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/tr.dart';
 import 'location.dart';
 
 const _key = 'kynren_meeting_spot';
@@ -29,7 +30,7 @@ class MeetSpot {
 String meetLink(MeetSpot s) => 'https://www.google.com/maps/search/?api=1&query=${s.lat.toStringAsFixed(6)},${s.lng.toStringAsFixed(6)}';
 
 /// The message sent to the group.
-String meetText(MeetSpot s) => 'Meet me here at Kynren – The Storied Lands:\n${meetLink(s)}';
+String meetText(MeetSpot s) => '${tr('Meet me here at Kynren – The Storied Lands:')}\n${meetLink(s)}';
 
 Future<MeetSpot?> loadMeetSpot() async {
   try {

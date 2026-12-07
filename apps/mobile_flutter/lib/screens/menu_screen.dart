@@ -7,6 +7,7 @@ import '../core/profile.dart';
 import '../core/tickets.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/header_art.dart';
 import '../ui/managed_image.dart';
@@ -22,6 +23,7 @@ class MenuEntry {
 }
 
 /// What the park app offers beyond the tabs, grouped: the More tab shows it (and the side menu, when that is on).
+/// Titles and labels are held in English and put through tr() where they are shown.
 final menuGroups = [
   (title: 'Your visit', entries: [
     const MenuEntry('My tickets', Ph.ticket, '/tickets', personal: true),
@@ -130,15 +132,15 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
                           Expanded(child: Text((bundle?.branding?.appName ?? 'Kynren').toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800, letterSpacing: 3))),
-                          Tap(onTap: () => _close(), label: 'Close menu', child: const Icon(Ph.x, color: Colors.white, size: 24)),
+                          Tap(onTap: () => _close(), label: tr('Close menu'), child: const Icon(Ph.x, color: Colors.white, size: 24)),
                         ]),
                         const SizedBox(height: 18),
                         if (user != null)
-                          Text('Hello${name.isNotEmpty ? ', $name' : ''}', style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800))
+                          Text(name.isNotEmpty ? tr('Hello, {name}', args: {'name': name}) : tr('Hello'), style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800))
                         else ...[
-                          const Text('Welcome', style: TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
+                          Text(tr('Welcome'), style: TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 21, fontWeight: FontWeight.w800)),
                           const SizedBox(height: 12),
-                          KButton('Sign in or create account', small: true, onPressed: () => _close(() => router.push('/auth'))),
+                          KButton(tr('Sign in or create account'), small: true, onPressed: () => _close(() => router.push('/auth'))),
                         ],
                       ]),
                     ),
@@ -153,18 +155,18 @@ class _MenuScreenState extends State<MenuScreen> with SingleTickerProviderStateM
                         Padding(
                           padding: const EdgeInsets.only(top: 14),
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 4), child: Text(g.title.toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: c.sub))),
+                            Padding(padding: const EdgeInsets.fromLTRB(22, 0, 22, 4), child: Text(tr(g.title).toUpperCase(), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.5, color: c.sub))),
                             for (final e in g.entries)
                               if (!e.personal || user != null)
                               Tap(
                                 onTap: () => _close(() => router.push(e.to)),
-                                label: e.label,
+                                label: tr(e.label),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
                                   child: Row(children: [
                                     Container(width: 38, height: 38, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(e.icon, color: c.link, size: 20)),
                                     const SizedBox(width: 14),
-                                    Expanded(child: Text(e.label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text))),
+                                    Expanded(child: Text(tr(e.label), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text))),
                                     Icon(Ph.caretRight, color: c.placeholder, size: 20),
                                   ]),
                                 ),

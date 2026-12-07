@@ -13,6 +13,7 @@ import '../ui/screen.dart';
 import '../ui/tap.dart';
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 class _Item {
   final String id;
@@ -38,6 +39,19 @@ IconData _typeIcon(String type) => switch (type) {
       _ => Ph.bell,
     };
 
+/// The server writes its own notices in English; the ones with fixed wording are put into the guest's language here.
+/// Anything else (staff wording) is shown as it came.
+String _serverWords(String text) {
+  for (final p in const [
+    (end: ' is delayed', phrase: '{name} is delayed'),
+    (end: ' has been cancelled', phrase: '{name} has been cancelled'),
+    (end: ' has gifted you a ticket.', phrase: '{name} has gifted you a ticket.'),
+  ]) {
+    if (text.endsWith(p.end)) return tr(p.phrase, args: {'name': text.substring(0, text.length - p.end.length)});
+  }
+  return tr(text);
+}
+
 /// A single feed merging park-wide announcements (public, from the offline bundle) with this guest's own
 /// delay / order / reminder history (personal, sign-in required), sorted together by when each happened.
 class NotificationsScreen extends StatefulWidget {
@@ -59,6 +73,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     _tts.setCompletionHandler(() => mounted ? setState(() => _speakingId = null) : null);
     _tts.setCancelHandler(() => mounted ? setState(() => _speakingId = null) : null);
     _tts.setSpeechRate(0.5).catchError((_) => 0); // read-aloud is best effort: some phones have no speech engine
+    _tts.setLanguage('en-GB').catchError((_) => 0); // announcements are written in English, so read them in an English voice
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -136,7 +151,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(color: c.accent, borderRadius: BorderRadius.circular(999)),
-                      child: const Text('LIVE', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.6)),
+                      child: Text(tr('LIVE'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 10, letterSpacing: 0.6)),
                     ),
                     const SizedBox(width: 8),
                   ],
@@ -155,14 +170,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         padding: const EdgeInsets.only(top: 10),
         child: Tap(
           onTap: () => _toggleSpeak(id, text),
-          label: speaking ? 'Stop reading aloud' : 'Listen to this announcement',
+          label: speaking ? tr('Stop reading aloud') : tr('Listen to this announcement'),
           child: Container(
             padding: const EdgeInsets.fromLTRB(11, 7, 14, 7),
             decoration: BoxDecoration(color: speaking ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(speaking ? Ph.stopFill : Ph.speakerHigh, size: 16, color: speaking ? Colors.white : c.link),
               const SizedBox(width: 6),
-              Text(speaking ? 'Stop' : 'Listen', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: speaking ? Colors.white : c.link)),
+              Text(speaking ? tr('Stop') : tr('Listen'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: speaking ? Colors.white : c.link)),
             ]),
           ),
         ),
@@ -172,7 +187,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     Widget row(_Item item) {
       final mine = item.personal;
       if (mine != null) {
-        final content = entry(icon: _typeIcon(mine.type), title: mine.title, at: item.at, body: mine.body);
+        final content = entry(icon: _typeIcon(mine.type), title: _serverWords(mine.title), at: item.at, body: _serverWords(mine.body));
         return mine.deepLink == null ? content : Tap(onTap: () => context.push(mine.deepLink!), scaleTo: 0.985, child: content);
       }
       final a = item.announcement!;
@@ -183,12 +198,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final today = ukTodayStr();
 
     return KScreen(
-      title: 'Notifications',
-      subtitle: 'Park announcements and your reminders',
+      title: tr('Notifications'),
+      subtitle: tr('Park announcements and your reminders'),
       page: 'notifications',
       onRefresh: _load,
       children: [
-        if (items.isEmpty) Text('No notifications yet. Park announcements and your show reminders will appear here.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
+        if (items.isEmpty) Text(tr('No notifications yet. Park announcements and your show reminders will appear here.'), style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
         // newest day first, each under its date
         for (final section in byDay(items, (i) => i.at))
           Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

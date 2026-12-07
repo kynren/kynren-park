@@ -5,6 +5,7 @@ import '../core/api.dart';
 import '../core/tickets.dart';
 import 'controls.dart';
 import 'ph.dart';
+import '../l10n/tr.dart';
 
 /// Which wallets the park has set up, asked once per app run. Until the park's signing accounts are on the server the
 /// answer is "none", and no button shows.
@@ -46,11 +47,11 @@ class _WalletButtonState extends State<WalletButton> {
       final r = await api('/wallet/$wallet', method: 'POST', body: body) as Map;
       final url = wallet == 'google' ? r['url'] as String : '$apiUrl${r['path']}';
       final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!ok) msg.showSnackBar(const SnackBar(content: Text('Couldn’t open your wallet. Try again.')));
+      if (!ok) msg.showSnackBar(SnackBar(content: Text(tr('Couldn’t open your wallet. Try again.'))));
     } on ApiError catch (e) {
-      msg.showSnackBar(SnackBar(content: Text(e.serverMessage ?? 'Couldn’t add the ticket. Try again.')));
+      msg.showSnackBar(SnackBar(content: Text(tr(e.serverMessage ?? 'Couldn’t add the ticket. Try again.'))));
     } catch (_) {
-      msg.showSnackBar(const SnackBar(content: Text('Couldn’t add the ticket. Check your connection and try again.')));
+      msg.showSnackBar(SnackBar(content: Text(tr('Couldn’t add the ticket. Check your connection and try again.'))));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -68,7 +69,7 @@ class _WalletButtonState extends State<WalletButton> {
         return Padding(
           padding: const EdgeInsets.only(top: 10),
           child: KButton(
-            wallet == 'apple' ? 'Add to Apple Wallet' : 'Add to Google Wallet',
+            wallet == 'apple' ? tr('Add to Apple Wallet') : tr('Add to Google Wallet'),
             small: true,
             full: true,
             variant: ButtonVariant.soft,

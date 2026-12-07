@@ -11,6 +11,7 @@ import '../core/right_now_logic.dart';
 import '../core/theme.dart';
 import '../core/visit.dart';
 import '../core/weather_tips.dart';
+import '../l10n/tr.dart';
 import 'controls.dart';
 import 'feature_tile.dart';
 import 'rating_sheet.dart';
@@ -60,17 +61,17 @@ class TodayPanel extends StatelessWidget {
       if (rate != null)
         _Ask(
           emoji: '⭐',
-          title: 'How was ${rate.attractionName}?',
-          text: 'Tap to rate it. It helps the park make every show better.',
-          onRate: () => showRatingSheet(context, kind: 'attraction', targetId: rate.attractionId, title: 'How was ${rate.attractionName}?'),
+          title: tr('How was {name}?', args: {'name': rate.attractionName}),
+          text: tr('Tap to rate it. It helps the park make every show better.'),
+          onRate: () => showRatingSheet(context, kind: 'attraction', targetId: rate.attractionId, title: tr('How was {name}?', args: {'name': rate.attractionName})),
           onLater: () => ratings.dismiss('attraction', rate.attractionId),
         ),
       if (survey)
         _Ask(
           emoji: '💬',
-          title: 'How was your day?',
-          text: 'Two taps: how it went, and whether you would recommend us.',
-          onRate: () => showRatingSheet(context, kind: 'visit', title: 'How was your day at Kynren?'),
+          title: tr('How was your day?'),
+          text: tr('Two taps: how it went, and whether you would recommend us.'),
+          onRate: () => showRatingSheet(context, kind: 'visit', title: tr('How was your day at Kynren?')),
           onLater: () => ratings.dismiss('visit', ''),
         ),
       if (tip != null) _Tip(tip: tip),
@@ -95,25 +96,25 @@ class _HeadingHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bus = soonestShuttle(shuttles ?? const [], now);
-    final carText = car == null ? null : here == null ? 'Saved on your map' : carDistance(here!, car!.lat, car!.lng);
+    final carText = car == null ? null : here == null ? tr('Saved on your map') : carDistance(here!, car!.lat, car!.lng);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(gradient: const LinearGradient(colors: [Tokens.bandFrom, Tokens.bandDusk], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(22)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('HEADING HOME?', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xB3FFFFFF))),
+        Text(tr('HEADING HOME?'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Color(0xB3FFFFFF))),
         const SizedBox(height: 6),
         Text(
-          bus != null ? 'Next shuttle ${bus.time} from ${bus.stop}' : 'Thank you for coming tonight',
+          bus != null ? tr('Next shuttle {time} from {stop}', args: {'time': bus.time, 'stop': bus.stop}) : tr('Thank you for coming tonight'),
           style: const TextStyle(fontFamily: Tokens.display, fontSize: 21, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white),
         ),
         if (carText != null) ...[
           const SizedBox(height: 4),
-          Text('Your car: $carText', style: const TextStyle(fontSize: 14, color: Color(0xE6FFFFFF))),
+          Text(tr('Your car: {where}', args: {'where': carText}), style: const TextStyle(fontSize: 14, color: Color(0xE6FFFFFF))),
         ],
         const SizedBox(height: 14),
         Wrap(spacing: 10, runSpacing: 10, children: [
-          if (car != null) KButton('Walk me to my car', small: true, icon: Ph.car, onPressed: () => context.go('/map?focus=parked-car')),
-          KButton('Shuttle times', small: true, variant: car != null ? ButtonVariant.soft : ButtonVariant.solid, icon: Ph.bus, onPressed: () => context.push('/shuttle')),
+          if (car != null) KButton(tr('Walk me to my car'), small: true, icon: Ph.car, onPressed: () => context.go('/map?focus=parked-car')),
+          KButton(tr('Shuttle times'), small: true, variant: car != null ? ButtonVariant.soft : ButtonVariant.solid, icon: Ph.bus, onPressed: () => context.push('/shuttle')),
         ]),
       ]),
     );
@@ -145,7 +146,7 @@ class _Ask extends StatelessWidget {
             ]),
           ]),
         ),
-        Tap(onTap: onLater, label: 'Not now', child: Padding(padding: const EdgeInsets.all(6), child: Icon(Ph.x, size: 20, color: c.placeholder))),
+        Tap(onTap: onLater, label: tr('Not now'), child: Padding(padding: const EdgeInsets.all(6), child: Icon(Ph.x, size: 20, color: c.placeholder))),
       ]),
     );
   }
@@ -197,20 +198,20 @@ class _Tiles extends StatelessWidget {
     final spot = ParkedSpot(gps.lat, gps.lng, DateTime.now());
     await saveParkedSpot(spot);
     onCar(spot);
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved where you parked. Tap Your car to be walked back.')));
+    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Saved where you parked. Tap Your car to be walked back.'))));
   }
 
   @override
   Widget build(BuildContext context) {
     final tiles = <Widget>[
-      FeatureTile(color: Tokens.accent, icon: Ph.headset, title: 'Need help?', sub: 'Staff and first aid', onTap: () => context.push('/help')),
+      FeatureTile(color: Tokens.accent, icon: Ph.headset, title: tr('Need help?'), sub: tr('Staff and first aid'), onTap: () => context.push('/help')),
       if (passport != null && passport!.stamps.isNotEmpty)
-        FeatureTile(color: const Color(0xFFD08A12), icon: Ph.gift, title: 'Passport', sub: '$found of ${passport!.stamps.length} stamps', onTap: () => context.push('/passport')),
-      FeatureTile(color: const Color(0xFF2F6FB5), icon: Ph.usersThree, title: 'My group', sub: inGroup ? 'Plan shared' : 'Share your plan', onTap: () => context.push('/group')),
+        FeatureTile(color: const Color(0xFFD08A12), icon: Ph.gift, title: tr('Passport'), sub: tr('{found} of {total} stamps', args: {'found': found, 'total': passport!.stamps.length}), onTap: () => context.push('/passport')),
+      FeatureTile(color: const Color(0xFF2F6FB5), icon: Ph.usersThree, title: tr('My group'), sub: inGroup ? tr('Plan shared') : tr('Share your plan'), onTap: () => context.push('/group')),
       if (car != null)
-        FeatureTile(color: const Color(0xFF4B5D73), icon: Ph.car, title: 'Your car', sub: here == null ? 'On your map' : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
+        FeatureTile(color: const Color(0xFF4B5D73), icon: Ph.car, title: tr('Your car'), sub: here == null ? tr('On your map') : carDistance(here!, car!.lat, car!.lng), onTap: () => context.go('/map?focus=parked-car'))
       else if (visiting)
-        FeatureTile(color: const Color(0xFF4B5D73), icon: Ph.car, title: 'Parked?', sub: 'Save the spot', onTap: () => _saveCar(context)),
+        FeatureTile(color: const Color(0xFF4B5D73), icon: Ph.car, title: tr('Parked?'), sub: tr('Save the spot'), onTap: () => _saveCar(context)),
     ];
     // Two to a row at matching heights; a lone last tile takes the whole width, so there is never a gap.
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

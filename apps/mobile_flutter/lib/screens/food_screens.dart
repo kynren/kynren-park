@@ -10,6 +10,7 @@ import '../core/restaurant_favs.dart';
 import '../core/saved_dishes.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/filter_chips.dart';
 import '../ui/minute_tick.dart';
@@ -83,13 +84,13 @@ class _SavedDishes extends StatelessWidget {
           Row(children: [
             const Icon(Ph.heartFill, color: Tokens.danger, size: 18),
             const SizedBox(width: 8),
-            Text('Your saved dishes', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+            Flexible(child: Text(tr('Your saved dishes'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
           ]),
           const SizedBox(height: 4),
           for (final d in dishes)
             Tap(
               onTap: () => context.push('/restaurant/${d.r.slug}'),
-              label: '${d.m.name} at ${d.r.name}',
+              label: tr('{name} at {place}', args: {'name': d.m.name, 'place': d.r.name}),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Row(children: [
@@ -101,7 +102,7 @@ class _SavedDishes extends StatelessWidget {
                   ),
                   Tap(
                     onTap: () => saved.toggle(d.m.id),
-                    label: 'Remove ${d.m.name} from saved dishes',
+                    label: tr('Remove {name} from saved dishes', args: {'name': d.m.name}),
                     child: Padding(padding: const EdgeInsets.all(10), child: Icon(Ph.x, size: 18, color: c.sub)),
                   ),
                 ]),
@@ -158,13 +159,13 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
     ];
     final collect = onlineOrderingOpen ? all.where((r) => r.clickCollect != false && r.menuItems.isNotEmpty).length : 0;
     return KScreen(
-      title: 'Restaurants',
-      subtitle: onlineOrderingOpen ? 'Menus, opening hours and order ahead' : 'Menus, opening hours and dietary choices',
+      title: tr('Restaurants'),
+      subtitle: onlineOrderingOpen ? tr('Menus, opening hours and order ahead') : tr('Menus, opening hours and dietary choices'),
       page: 'restaurants',
       back: false,
       padded: false,
       colors: featureGradient['restaurants'],
-      below: SearchPill(placeholder: 'Find a restaurant or a dish', onTap: () => context.go('/search?filter=food')),
+      below: SearchPill(placeholder: tr('Find a restaurant or a dish'), onTap: () => context.go('/search?filter=food')),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -174,14 +175,17 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
               Expanded(
                 child: Tap(
                   onTap: () => context.push('/restaurants?slot=${_slots[i].slot}'),
-                  label: _slots[i].label,
+                  label: tr(_slots[i].label),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18)),
                     child: Column(children: [
                       Container(width: 44, height: 44, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(_slots[i].icon, color: c.link, size: 22)),
                       const SizedBox(height: 8),
-                      Text(_slots[i].label, maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.text)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr(_slots[i].label), maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.text))),
+                      ),
                     ]),
                   ),
                 ),
@@ -195,9 +199,11 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
             child: Row(children: [
               Container(width: 8, height: 8, decoration: BoxDecoration(color: openCount > 0 ? Tokens.ok : c.sub, shape: BoxShape.circle)),
               const SizedBox(width: 8),
-              Text(
-                openCount == 0 ? 'Nothing is open right now' : openCount == 1 ? '1 place is open now' : '$openCount places are open now',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.text),
+              Flexible(
+                child: Text(
+                  openCount == 0 ? tr('Nothing is open right now') : trn(openCount, '{n} place is open now', '{n} places are open now'),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.text),
+                ),
               ),
             ]),
           ),
@@ -207,11 +213,11 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
             child: KCard(
               padding: const EdgeInsets.all(18),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Click & Collect', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.text)),
+                Text(tr('Click & Collect'), style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: c.text)),
                 const SizedBox(height: 4),
-                Text('Order online, pick up on-site. Available only on the day of your visit.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                Text(tr('Order online, pick up on-site. Available only on the day of your visit.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),
-                KButton('Order food', small: true, onPressed: () => context.push('/restaurants?slot=collect')),
+                KButton(tr('Order food'), small: true, onPressed: () => context.push('/restaurants?slot=collect')),
               ]),
             ),
           ),
@@ -220,13 +226,13 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
           const SizedBox(height: 16),
           FilterChips(labels: labels, chosen: _filter, onPick: (l) => setState(() => _filter = l)),
         ],
-        const Padding(padding: EdgeInsets.only(top: 18), child: SectionHeader('Our restaurants')),
+        Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader(tr('Our restaurants'))),
         _RestaurantList(
           restaurants: shown,
           emptyText: switch (_filter) {
-            'Open now' => 'Nothing is open right now. Check the opening times below.',
-            'All' || 'Nearest' => 'Nothing to show here yet.',
-            _ => 'No restaurants match this filter.',
+            'Open now' => tr('Nothing is open right now. Check the opening times below.'),
+            'All' || 'Nearest' => tr('Nothing to show here yet.'),
+            _ => tr('No restaurants match this filter.'),
           },
           loading: bundle == null,
         ),
@@ -235,7 +241,7 @@ class _FoodScreenState extends State<FoodScreen> with MinuteTick {
   }
 }
 
-const _slotTitle = {'lunch': 'Lunch', 'dinner': 'Dinner', 'sweet': 'Sweet break', 'collect': 'Click & Collect'};
+const _slotTitle = {'sweet': 'Sweet break', 'collect': 'Click & Collect'};
 
 /// The list of restaurants reached from a meal shortcut: those open at the time of day the meal stands for (lunch around
 /// half past twelve, dinner at five), or the ones with something sweet on the menu.
@@ -258,15 +264,18 @@ class _RestaurantsScreenState extends State<RestaurantsScreen> with MinuteTick {
       'sweet' => all.where(restaurantHasSweet).toList(),
       _ => all,
     };
-    final slotName = _slotTitle[slot];
-    final heading = (slot == 'lunch' || slot == 'dinner')
-        ? '$slotName of ${DateFormat('d MMMM').format(DateTime.parse('${sync.date}T00:00:00.000Z'))}'
-        : slotName ?? 'Our restaurants';
+    // "4 December", written the way each language writes a day and month
+    String day() => (dateLocale == null ? DateFormat('d MMMM') : DateFormat.MMMMd(dateLocale)).format(DateTime.parse('${sync.date}T00:00:00.000Z'));
+    final heading = switch (slot) {
+      'lunch' => tr('Lunch of {date}', args: {'date': day()}),
+      'dinner' => tr('Dinner of {date}', args: {'date': day()}),
+      _ => tr(_slotTitle[slot] ?? 'Our restaurants'),
+    };
     final empty = switch (slot) {
-      'lunch' => 'Nothing is open for lunch today.',
-      'dinner' => 'Nothing is open for dinner today.',
-      'sweet' => 'No sweet treats on the menus yet.',
-      _ => 'Nothing to show here yet.',
+      'lunch' => tr('Nothing is open for lunch today.'),
+      'dinner' => tr('Nothing is open for dinner today.'),
+      'sweet' => tr('No sweet treats on the menus yet.'),
+      _ => tr('Nothing to show here yet.'),
     };
     return KScreen(
       title: heading,

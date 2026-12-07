@@ -6,11 +6,10 @@ import '../core/models.dart';
 import '../core/programme_logic.dart';
 import '../core/theme.dart';
 import 'controls.dart';
-import 'cover.dart';
 import 'skeleton.dart';
-import 'tap.dart';
-import 'grouped_list.dart';
-import 'ph.dart';
+import 'programme_card.dart';
+import 'show_cards.dart';
+import '../l10n/tr.dart';
 
 Future<List<Session>> _fetchDay(String date) async => [for (final j in await api('/schedule?date=$date') as List) Session.fromJson(j as Map<String, dynamic>)];
 
@@ -63,6 +62,32 @@ class _NextDayProgrammeState extends State<NextDayProgramme> {
     }
   }
 
+  /// One show on that day: its picture and name (open it), and its times (add one to the calendar).
+  Widget _dayShow(BuildContext context, Attraction? attraction, List<Session> sessions) {
+    final first = sessions.first;
+    final name = attraction?.name ?? first.attractionName;
+    final slug = attraction?.slug ?? first.attractionSlug;
+    return ProgrammeCard(
+      name: name,
+      picture: attraction == null ? null : showPicture(attraction),
+      color: categoryColor[attraction?.category ?? first.attractionCategory] ?? Tokens.brand,
+      meta: attraction == null || attraction.durationMins == 0 ? null : tr('{n} mins', args: {'n': attraction.durationMins}),
+      times: [
+        for (final s in sessions)
+          if (s.status == 'CANCELLED')
+            TimeButton(text: tr('{time} cancelled', args: {'time': fmtTime(s.startTime)}), kind: TimeKind.cancelled)
+          else
+            TimeButton(
+              text: fmtTime(s.revisedStart ?? s.startTime),
+              kind: TimeKind.later,
+              label: tr('Add {name} at {time} to your calendar', args: {'name': name, 'time': fmtTime(s.revisedStart ?? s.startTime)}),
+              onTap: () => widget.onCalendar(s),
+            ),
+      ],
+      onOpen: () => context.push('/attraction/$slug'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.ui;
@@ -78,77 +103,27 @@ class _NextDayProgrammeState extends State<NextDayProgramme> {
     Widget note(String text) => Padding(padding: const EdgeInsets.only(top: 4), child: Text(text, style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)));
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(widget.hadShowsToday ? 'That’s all for today' : 'No shows today', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
+      Text(widget.hadShowsToday ? tr('That’s all for today') : tr('No shows today'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
       const SizedBox(height: 2),
       Semantics(header: true, child: Text(dayHeading(widget.date, widget.today), style: TextStyle(fontFamily: Tokens.display, fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text))),
       if (_failed) ...[
-        note('The show times couldn’t be loaded. Check your connection and try again.'),
+        note(tr('The show times couldn’t be loaded. Check your connection and try again.')),
         const SizedBox(height: 12),
-        Align(alignment: Alignment.centerLeft, child: KButton('Try again', small: true, onPressed: _load)),
+        Align(alignment: Alignment.centerLeft, child: KButton(tr('Try again'), small: true, onPressed: _load)),
       ] else if (sessions == null) ...[
         const SizedBox(height: 14),
         const SkeletonCard(),
       ] else if (shows.isEmpty)
-        note('The show times will appear here soon.')
+        note(tr('The show times will appear here soon.'))
       else ...[
-        note('Tap a time to add it to your calendar.'),
+        note(tr('Tap a time to add it to your calendar.')),
         const SizedBox(height: 14),
-        GroupedList(rows: [
-          for (final id in shows)
-            _DayShow(
-              attraction: known[id],
-              sessions: byShow[id]!..sort((a, b) => (a.revisedStart ?? a.startTime).compareTo(b.revisedStart ?? b.startTime)),
-              onCalendar: widget.onCalendar,
-            ),
-        ]),
+        for (final id in shows)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: _dayShow(context, known[id], byShow[id]!..sort((a, b) => (a.revisedStart ?? a.startTime).compareTo(b.revisedStart ?? b.startTime))),
+          ),
       ],
     ]);
-  }
-}
-
-/// One show on that day: its picture and name (open it), and its times (add one to the calendar).
-class _DayShow extends StatelessWidget {
-  final Attraction? attraction;
-  final List<Session> sessions;
-  final ValueChanged<Session> onCalendar;
-  const _DayShow({required this.attraction, required this.sessions, required this.onCalendar});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ui;
-    final first = sessions.first;
-    final name = attraction?.name ?? first.attractionName;
-    final slug = attraction?.slug ?? first.attractionSlug;
-    return ListLine(
-      onTap: () => context.push('/attraction/$slug'),
-      alignTop: true,
-      chevron: false,
-      leading: RowPicture(image: attraction?.heroImage, color: featureGradient['programme']![0], icon: Ph.calendarBlank),
-      title: name,
-      lines: [
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final s in sessions)
-                if (s.status == 'CANCELLED')
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(999)),
-                    child: Text('${fmtTime(s.startTime)} cancelled', style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Tokens.danger)),
-                  )
-                else
-                  Tap(
-                    onTap: () => onCalendar(s),
-                    label: 'Add $name at ${fmtTime(s.revisedStart ?? s.startTime)} to your calendar',
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
-                      child: Text(fmtTime(s.revisedStart ?? s.startTime), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.link)),
-                    ),
-                  ),
-            ]),
-        ),
-      ],
-    );
   }
 }

@@ -9,9 +9,11 @@ import '../core/favorites.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../core/ratings.dart';
+import '../core/search_logic.dart' show categoryWords;
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../core/visit.dart';
+import '../l10n/tr.dart';
 import '../ui/rating_sheet.dart';
 import '../ui/show_widgets.dart' show crowdNote, crowdColor;
 import '../ui/detail_kit.dart';
@@ -48,7 +50,7 @@ class _AttractionScreenState extends State<AttractionScreen> {
     final favs = context.watch<FavoritesState>();
     final bundle = sync.bundle;
     final attraction = bundle?.attractions.where((a) => a.slug == widget.slug).firstOrNull;
-    if (attraction == null) return NotFound('Show not found.', loading: bundle == null);
+    if (attraction == null) return NotFound(tr('Show not found.'), loading: bundle == null);
     _loadSeen(attraction, user);
 
     final sessions = (bundle?.sessions ?? []).where((s) => s.attractionSlug == widget.slug).toList()
@@ -63,17 +65,17 @@ class _AttractionScreenState extends State<AttractionScreen> {
     final sensory = sensoryTag(attraction.sensoryLevel);
 
     final access = <Feature>[
-      if (attraction.wheelchairAccessible) (icon: Ph.wheelchair, label: 'Step-free access'),
-      if (attraction.hasAudioDescription) (icon: Ph.speakerHigh, label: 'Audio described'),
-      if (attraction.hasCaptioning) (icon: Ph.closedCaptioning, label: 'Captioned performances'),
-      if (attraction.hasBSL) (icon: Ph.ear, label: 'BSL interpreted'),
+      if (attraction.wheelchairAccessible) (icon: Ph.wheelchair, label: tr('Step-free access')),
+      if (attraction.hasAudioDescription) (icon: Ph.speakerHigh, label: tr('Audio described')),
+      if (attraction.hasCaptioning) (icon: Ph.closedCaptioning, label: tr('Captioned performances')),
+      if (attraction.hasBSL) (icon: Ph.ear, label: tr('BSL interpreted')),
     ];
     final features = <Feature>[
       ...access,
-      if (sensory != null) (icon: Ph.speakerLow, label: sensory.$2),
-      if (attraction.covered) (icon: Ph.umbrella, label: 'Under cover'),
+      if (sensory != null) (icon: Ph.speakerLow, label: tr(sensory.$2)),
+      if (attraction.covered) (icon: Ph.umbrella, label: tr('Under cover')),
     ];
-    final kind = attraction.category.replaceAll('_', ' ').toLowerCase();
+    final kind = categoryWords(attraction.category);
 
     Future<void> markSeen() async {
       if (user == null) {
@@ -87,7 +89,8 @@ class _AttractionScreenState extends State<AttractionScreen> {
       });
     }
 
-    final dateLong = DateFormat('EEEE, d MMMM').format(DateTime.parse('${sync.date}T00:00:00.000Z'));
+    final day = DateFormat('EEEE, d MMMM', dateLocale).format(DateTime.parse('${sync.date}T00:00:00.000Z'));
+    final dateLong = '${day[0].toUpperCase()}${day.substring(1)}'; // it heads its line
 
     return DetailPage(
       images: images,
@@ -106,21 +109,21 @@ class _AttractionScreenState extends State<AttractionScreen> {
         Padding(
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
-            PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${attraction.id}')),
+            PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${attraction.id}')),
             PlaceAction(
               icon: favorite ? Ph.heartFill : Ph.heart,
-              label: favorite ? 'Favourited' : 'Favourite',
+              label: favorite ? tr('Favourited') : tr('Favourite'),
               on: favorite,
               onTap: () => user == null ? context.push('/auth') : favs.toggle(attraction.id),
             ),
-            PlaceAction(icon: Ph.check, label: _seen ? 'Seen it' : 'I did it', on: _seen, onTap: markSeen),
-            if (attraction.category == 'EVENING_SHOW') PlaceAction(icon: Ph.moonStars, label: 'Show mode', onTap: () => context.push('/show-mode/${attraction.slug}')),
+            PlaceAction(icon: Ph.check, label: _seen ? tr('Seen it') : tr('I did it'), on: _seen, onTap: markSeen),
+            if (attraction.category == 'EVENING_SHOW') PlaceAction(icon: Ph.moonStars, label: tr('Show mode'), onTap: () => context.push('/show-mode/${attraction.slug}')),
             if (canRate)
               PlaceAction(
                 icon: rated ? Ph.starFill : Ph.star,
-                label: rated ? 'Rated' : 'Rate it',
+                label: rated ? tr('Rated') : tr('Rate it'),
                 on: rated,
-                onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: 'How was ${attraction.name}?'),
+                onTap: rated ? () {} : () => showRatingSheet(context, kind: 'attraction', targetId: attraction.id, title: tr('How was {name}?', args: {'name': attraction.name})),
               ),
           ]),
         ),
@@ -128,21 +131,21 @@ class _AttractionScreenState extends State<AttractionScreen> {
           padding: const EdgeInsets.only(top: 12),
           child: FactCard(
             facts: [
-              (icon: attraction.category == 'EVENING_SHOW' ? Ph.moonStars : Ph.compass, value: kind.isEmpty ? 'Show' : '${kind[0].toUpperCase()}${kind.substring(1)}', caption: 'Type'),
-              (icon: Ph.clock, value: '${attraction.durationMins} min', caption: 'Duration'),
+              (icon: attraction.category == 'EVENING_SHOW' ? Ph.moonStars : Ph.compass, value: kind.isEmpty ? tr('Show', ctx: 'kind') : tr(kind), caption: tr('Type')),
+              (icon: Ph.clock, value: tr('{n} min', args: {'n': attraction.durationMins}), caption: tr('Duration')),
             ],
             features: features,
           ),
         ),
-        const SectionLabel('Schedules'),
-        Transform.translate(offset: const Offset(0, -4), child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(sessions.isEmpty ? dateLong : '$dateLong  ·  tap a time to add it to your calendar', style: TextStyle(color: c.sub, fontSize: 12.5)))),
+        SectionLabel(tr('Schedules')),
+        Transform.translate(offset: const Offset(0, -4), child: Padding(padding: const EdgeInsets.only(bottom: 10), child: Text(sessions.isEmpty ? dateLong : tr('{date}  ·  tap a time to add it to your calendar', args: {'date': dateLong}), style: TextStyle(color: c.sub, fontSize: 12.5)))),
         if (sessions.isEmpty)
-          const Muted('No sessions listed for this day.')
+          Muted(tr('No sessions listed for this day.'))
         else
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final s in sessions)
               Tap(
-                label: 'Add ${fmtTime(s.revisedStart ?? s.startTime)} to your calendar',
+                label: tr('Add {time} to your calendar', args: {'time': fmtTime(s.revisedStart ?? s.startTime)}),
                 onTap: s.status == 'CANCELLED' ? null : () => addSessionToCalendar(s),
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(16, 8, 12, 8),
@@ -179,7 +182,7 @@ class _AttractionScreenState extends State<AttractionScreen> {
                   child: Row(children: [
                     const ListSymbol(icon: Ph.info),
                     const SizedBox(width: 14),
-                    Expanded(child: Text('Accessibility & Other Information', style: listTitleStyle(context))),
+                    Expanded(child: Text(tr('Accessibility & Other Information'), style: listTitleStyle(context))),
                     Icon(_showAccess ? Ph.caretUp : Ph.caretDown, color: c.placeholder),
                   ]),
                 ),
@@ -200,11 +203,11 @@ class _AttractionScreenState extends State<AttractionScreen> {
                           ]),
                         )
                     else
-                      const Padding(padding: EdgeInsets.symmetric(vertical: 6), child: Muted('No specific accessibility features listed.')),
+                      Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Muted(tr('No specific accessibility features listed.'))),
                     if (attraction.sensoryNotes != null)
-                      Padding(padding: const EdgeInsets.only(top: 6), child: Text('Sensory: ${attraction.sensoryNotes}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+                      Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Sensory: {notes}', args: {'notes': attraction.sensoryNotes}), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
                     if (attraction.loudMoments != null)
-                      Padding(padding: const EdgeInsets.only(top: 6), child: Text('Loud moments: ${attraction.loudMoments}', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
+                      Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Loud moments: {moments}', args: {'moments': attraction.loudMoments}), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub))),
                   ]),
                 ),
               ],

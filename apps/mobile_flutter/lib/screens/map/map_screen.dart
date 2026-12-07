@@ -19,6 +19,7 @@ import '../../core/programme_logic.dart';
 import '../../core/sync.dart';
 import '../../core/side_menu.dart';
 import '../../core/theme.dart';
+import '../../l10n/tr.dart';
 import '../../ui/controls.dart';
 import '../../ui/cover.dart';
 import '../../ui/kimage.dart';
@@ -382,7 +383,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           if (def == null || !def.visible) continue; // attractions and restaurants have their own filters; hidden kinds stay off the map
           if (_facilityPicked.isNotEmpty && !_facilityPicked.contains(poi.type)) continue;
           final p = toXY(poi.lat, poi.lng);
-          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage ?? (sections.contains(poi.id) ? poi.heroImage : null)), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: (bundle == null ? null : insideCount(bundle, poi.id)) ?? def.label, zone: poi.mapZone));
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage ?? (sections.contains(poi.id) ? poi.heroImage : null)), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: (bundle == null ? null : insideCount(bundle, poi.id)) ?? tr(def.label), zone: poi.mapZone));
         }
       }
       final showAll = _cats.contains(Cat.shows), showFavs = _cats.contains(Cat.favorites), showSoon = _cats.contains(Cat.soon);
@@ -425,7 +426,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         if (!_cats.contains(Cat.facilities)) {
           for (final poi in pois.where((p) => p.type == 'QUIET_SPACE' && kindBy[p.type]?.visible != false)) {
             final p = toXY(poi.lat, poi.lng);
-            pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : '🤫', color: parseHex(poi.color, const Color(0xFF6D5DF6)), title: poi.name, subtitle: 'Quiet space', zone: poi.mapZone));
+            pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : '🤫', color: parseHex(poi.color, const Color(0xFF6D5DF6)), title: poi.name, subtitle: tr('Quiet space'), zone: poi.mapZone));
           }
         }
         for (final a in bundle?.attractions ?? <Attraction>[]) {
@@ -442,7 +443,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       if (car != null) {
         final at = mapFrameOf(Geo(car.lat, car.lng)); // saved from the phone's GPS: put it on the picture the way the guest's own dot is
         final p = toXY(at.lat, at.lng);
-        pins.add(Pin(id: parkedCarId, x: p.dx, y: p.dy, lat: at.lat, lng: at.lng, kind: PinKind.facility, emoji: '🚗', color: const Color(0xFF1F7A5C), title: 'Your car', subtitle: 'Saved ${fmtRelative(car.savedAt)}', hint: 'Forget this spot'));
+        pins.add(Pin(id: parkedCarId, x: p.dx, y: p.dy, lat: at.lat, lng: at.lng, kind: PinKind.facility, emoji: '🚗', color: const Color(0xFF1F7A5C), title: tr('Your car'), subtitle: tr('Saved {when}', args: {'when': fmtRelative(car.savedAt)}), hint: tr('Forget this spot')));
       }
 
       // The open section, while its pin is on the map, and the markers that came out of it.
@@ -557,12 +558,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       // ---- search + near you
       final searchIndex = [
-        for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? 'Evening show' : 'Show'),
-        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? 'Restaurant'),
+        for (final a in bundle?.attractions ?? <Attraction>[]) (id: a.id, name: a.name, kind: Cat.shows, sub: a.category == 'EVENING_SHOW' ? tr('Evening show') : tr('Show', ctx: 'kind')),
+        for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? tr('Restaurant')),
         // shops inside a section have no pin of their own, so they are searched by name here
         for (final s in bundle?.shops ?? <Shop>[])
-          if (s.insidePoiId != null) (id: s.id, name: s.name, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? 'Shop'),
-        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, kind: Cat.facilities, sub: kindBy[p.type]!.label),
+          if (s.insidePoiId != null) (id: s.id, name: s.name, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? tr('Shop')),
+        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, kind: Cat.facilities, sub: tr(kindBy[p.type]!.label)),
       ];
       final q = _searchCtl.text.trim().toLowerCase();
       final searchResults = q.isEmpty ? [] : searchIndex.where((s) => s.name.toLowerCase().contains(q)).take(6).toList();
@@ -624,24 +625,24 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         // floats above the bottom bar instead of sliding over it
         void say(String text) => msg.showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, margin: EdgeInsets.fromLTRB(16, 0, 16, barTop + 8)));
         if (!locationReal) {
-          say('Turn on location while you’re in the park to save where you parked.');
+          say(tr('Turn on location while you’re in the park to save where you parked.'));
           return;
         }
         final spot = ParkedSpot(gps.lat, gps.lng, DateTime.now());
         saveParkedSpot(spot);
         setState(() => _car = spot);
-        say('Saved. Tap the P button any time to be walked back to your car.');
+        say(tr('Saved. Tap the P button any time to be walked back to your car.'));
       }
 
       Future<void> forgetCar() async {
         final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Forget your parking spot?'),
-            content: const Text('The car marker comes off the map. You can save a new spot any time.'),
+            title: Text(tr('Forget your parking spot?')),
+            content: Text(tr('The car marker comes off the map. You can save a new spot any time.')),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
-              TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Forget')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Keep it'))),
+              TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Forget'))),
             ],
           ),
         );
@@ -888,7 +889,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               left: 24,
               right: 24,
               child: IgnorePointer(
-                child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: const Text('Nothing is on or starting within the hour.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
+                child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: Text(tr('Nothing is on or starting within the hour.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
               ),
             ),
           if (_cats.contains(Cat.favorites) && pins.isEmpty)
@@ -897,7 +898,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               left: 24,
               right: 24,
               child: IgnorePointer(
-                child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: const Text('No favourites yet — open a show and tap ♡ to add it here.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
+                child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: Text(tr('No favourites yet — open a show and tap ♡ to add it here.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
               ),
             ),
           // While a list is open, a tap anywhere outside it closes it.
@@ -909,7 +910,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   _nearOpen = false;
                   _searchOpen = false;
                 }),
-                child: Semantics(label: 'Close the list', button: true, child: const SizedBox.expand()),
+                child: Semantics(label: tr('Close the list'), button: true, child: const SizedBox.expand()),
               ),
             ),
           // Floating controls: menu, search and scan sit straight on the map, so nothing covers it.
@@ -920,12 +921,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             child: Column(children: [
               Row(children: [
                 if (sideMenuEnabled) ...[
-                  roundBtn(Icon(Ph.list, color: c.text, size: 24), 'Open menu', () => context.push('/menu'), size: 54),
+                  roundBtn(Icon(Ph.list, color: c.text, size: 24), tr('Open menu'), () => context.push('/menu'), size: 54),
                   const SizedBox(width: 10),
                 ],
                 Expanded(
                   child: SearchPill(
-                    placeholder: 'Find attractions',
+                    placeholder: tr('Find attractions'),
                     controller: _searchCtl,
                     onChanged: (t) => setState(() {
                       _searchOpen = true;
@@ -936,11 +937,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                       _nearOpen = !_nearOpen;
                     }),
                     filterIcon: Ph.compass,
-                    filterLabel: _nearOpen ? 'Hide places near you' : 'Show places near you',
+                    filterLabel: _nearOpen ? tr('Hide places near you') : tr('Show places near you'),
                   ),
                 ),
                 const SizedBox(width: 10),
-                roundBtn(Icon(Ph.scan, color: c.text, size: 22), 'Scan a QR code', () => context.push('/scan'), size: 54),
+                roundBtn(Icon(Ph.scan, color: c.text, size: 22), tr('Scan a QR code'), () => context.push('/scan'), size: 54),
               ]),
               if (_nearOpen && q.isEmpty)
                 listCard([
@@ -954,18 +955,18 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                               setState(() => _nearOpen = false);
                               goToResult(n.id, n.kind);
                             },
-                            label: 'Nearest ${n.label}, ${fmtDist(n.dist)}',
+                            label: tr('Nearest {place}, {distance}', args: {'place': tr(n.label), 'distance': fmtDist(n.dist)}),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
-                              child: Text('${n.emoji} ${n.label} · ${fmtDist(n.dist)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.link)),
+                              child: Text('${n.emoji} ${tr(n.label)} · ${fmtDist(n.dist)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.link)),
                             ),
                           ),
                       ]),
                     ),
-                  Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 4), child: Text(locationReal ? 'NEAR YOU' : 'AROUND THE PARK', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: c.sub))),
+                  Padding(padding: const EdgeInsets.fromLTRB(18, 14, 18, 4), child: Text(locationReal ? tr('NEAR YOU') : tr('AROUND THE PARK'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: c.sub))),
                   if (nearList.isEmpty)
-                    Padding(padding: const EdgeInsets.all(16), child: Text('Nothing to show yet', style: TextStyle(fontSize: 13, color: c.sub)))
+                    Padding(padding: const EdgeInsets.all(16), child: Text(tr('Nothing to show yet'), style: TextStyle(fontSize: 13, color: c.sub)))
                   else
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxHeight: 330),
@@ -985,7 +986,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               if (_searchOpen && q.isNotEmpty)
                 listCard([
                   if (searchResults.isEmpty)
-                    Padding(padding: const EdgeInsets.all(16), child: Text('No matches', style: TextStyle(fontSize: 13, color: c.sub)))
+                    Padding(padding: const EdgeInsets.all(16), child: Text(tr('No matches'), style: TextStyle(fontSize: 13, color: c.sub)))
                   else
                     for (final r in searchResults) listRow(r.name, r.sub, () => goToResult(r.id, r.kind)),
                 ]),
@@ -1004,19 +1005,19 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   if (a.abs() < 0.005) return const SizedBox.shrink();
                   return Padding(
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: roundBtn(Transform.rotate(angle: a, child: const Icon(Ph.navigationArrowFill, color: Tokens.accent, size: 22)), 'Point the map north', () => _goTo(viewToContent(_view.value, Offset(_vp.width / 2, _vp.height / 2)), _scale, maxScale, angle: 0)),
+                    child: roundBtn(Transform.rotate(angle: a, child: const Icon(Ph.navigationArrowFill, color: Tokens.accent, size: 22)), tr('Point the map north'), () => _goTo(viewToContent(_view.value, Offset(_vp.width / 2, _vp.height / 2)), _scale, maxScale, angle: 0)),
                   );
                 },
               ),
-              roundBtn(Text('＋', style: TextStyle(fontFamily: Tokens.display, fontSize: 17.5, fontWeight: FontWeight.w700, color: c.text)), 'Zoom in', () => zoomBy(_scale + 0.4)),
+              roundBtn(Text('＋', style: TextStyle(fontFamily: Tokens.display, fontSize: 17.5, fontWeight: FontWeight.w700, color: c.text)), tr('Zoom in'), () => zoomBy(_scale + 0.4)),
               const SizedBox(height: 10),
-              roundBtn(Text('－', style: TextStyle(fontFamily: Tokens.display, fontSize: 17.5, fontWeight: FontWeight.w700, color: c.text)), 'Zoom out', () => zoomBy(_scale - 0.4)),
+              roundBtn(Text('－', style: TextStyle(fontFamily: Tokens.display, fontSize: 17.5, fontWeight: FontWeight.w700, color: c.text)), tr('Zoom out'), () => zoomBy(_scale - 0.4)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Ph.mapTrifold, color: c.link, size: 20), 'Show the whole park', () => _goTo(Offset(fit.width / 2, fit.height / 2), 1, maxScale, angle: 0)),
+              roundBtn(Icon(Ph.mapTrifold, color: c.link, size: 20), tr('Show the whole park'), () => _goTo(Offset(fit.width / 2, fit.height / 2), 1, maxScale, angle: 0)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Ph.crosshair, color: c.link, size: 20), 'Centre on my location', () => _goTo(youAreHere, 2, maxScale)),
+              roundBtn(Icon(Ph.crosshair, color: c.link, size: 20), tr('Centre on my location'), () => _goTo(youAreHere, 2, maxScale)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Ph.car, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? 'Take me to my car' : 'Save where I parked', parkingTap),
+              roundBtn(Icon(Ph.car, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? tr('Take me to my car') : tr('Save where I parked'), parkingTap),
             ]),
           ),
           // "Tap the map to explore" hint, until the guest opens something
@@ -1028,7 +1029,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               child: Center(
                 child: Tap(
                   onTap: () => setState(() => _hintDismissed = true),
-                  child: Container(padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16), decoration: BoxDecoration(color: const Color(0xE6111111), borderRadius: BorderRadius.circular(8)), child: const Text('TAP THE MAP TO EXPLORE', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
+                  child: Container(padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16), decoration: BoxDecoration(color: const Color(0xE6111111), borderRadius: BorderRadius.circular(8)), child: Text(tr('TAP THE MAP TO EXPLORE'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 0.6))),
                 ),
               ),
             ),
@@ -1044,7 +1045,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   final t = Curves.easeOutCubic.transform(_popupIn.value);
                   return IgnorePointer(ignoring: _selected == null, child: Opacity(opacity: t, child: Transform.translate(offset: Offset(0, (1 - t) * 60), child: child)));
                 },
-                child: PlaceSheet(key: ValueKey(_displayPin!.id), pin: _displayPin!, distance: selectedDist, bottomInset: MediaQuery.paddingOf(context).bottom - 6, onClose: _dismissPopup, onOpen: openDetail, onGoTo: goToSelected),
+                child: PlaceSheet(key: ValueKey(_displayPin!.id), pin: selPin!, distance: selectedDist, bottomInset: MediaQuery.paddingOf(context).bottom - 6, onClose: _dismissPopup, onOpen: openDetail, onGoTo: goToSelected),
               ),
             ),
           // While a section's outlets are out: its name, its own page and a way to put them away.
@@ -1078,12 +1079,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                               setState(() => _facilityPicked.contains(k.key) ? _facilityPicked.remove(k.key) : _facilityPicked.add(k.key));
                               _dismissPopup();
                             },
-                            label: k.label,
+                            label: tr(k.label),
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 13),
                               alignment: Alignment.center,
                               decoration: BoxDecoration(color: _facilityPicked.contains(k.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
-                              child: Text('${k.emoji} ${k.label}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: _facilityPicked.contains(k.key) ? Colors.white : c.text)),
+                              child: Text('${k.emoji} ${tr(k.label)}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: _facilityPicked.contains(k.key) ? Colors.white : c.text)),
                             ),
                           ),
                         ),
@@ -1102,7 +1103,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
-                  child: Text('🌿 Calm   🎶 Lively   🔊 Loud moments   🤫 Quiet space', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.text)),
+                  child: Text('🌿 ${tr('Calm')}   🎶 ${tr('Lively')}   🔊 ${tr('Loud moments')}   🤫 ${tr('Quiet space')}', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.text)),
                 ),
               ),
             ),
@@ -1126,14 +1127,14 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                         setState(() => _cats.contains(p.key) ? _cats.remove(p.key) : _cats.add(p.key));
                         _dismissPopup();
                       },
-                      label: p.label,
+                      label: tr(p.label),
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
                         decoration: BoxDecoration(color: _cats.contains(p.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
                           Text(p.emoji, style: TextStyle(fontSize: 15, color: _cats.contains(p.key) ? Colors.white : c.text)),
                           const SizedBox(width: 6),
-                          Text(p.label, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: _cats.contains(p.key) ? Colors.white : c.text)),
+                          Text(tr(p.label), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: _cats.contains(p.key) ? Colors.white : c.text)),
                         ]),
                       ),
                     ),

@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'eat_logic.dart';
 import 'models.dart';
 import 'shuttle_logic.dart';
@@ -21,7 +22,7 @@ SoonestShuttle? soonestShuttle(List<dynamic> routes, DateTime now) {
       final next = nextDeparture(times, now);
       if (next == null || next.tomorrow) continue;
       if (best == null || next.minutes < best.minutes) {
-        best = SoonestShuttle('${r['name'] ?? 'Shuttle'}', '${s['name'] ?? ''}', next.time, next.minutes);
+        best = SoonestShuttle('${r['name'] ?? tr('Shuttle')}', '${s['name'] ?? ''}', next.time, next.minutes);
       }
     }
   }

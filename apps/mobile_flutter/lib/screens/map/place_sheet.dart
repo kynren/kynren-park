@@ -13,6 +13,7 @@ import '../../core/restaurant_favs.dart';
 import '../../core/shuttle_logic.dart';
 import '../../core/sync.dart';
 import '../../core/theme.dart';
+import '../../l10n/tr.dart';
 import '../../ui/cover.dart';
 import '../../ui/square_picture.dart';
 import '../../ui/tap.dart';
@@ -115,9 +116,9 @@ class _PlaceSheetState extends State<PlaceSheet> {
     final favorite = _isShow ? shows.ids.contains(pin.id) : eats.ids.contains(pin.id);
     final seen = _seenIds?.contains(pin.id) ?? false;
 
-    final walk = widget.distance != null ? '${fmtDist(widget.distance!)} · ${walkMins(widget.distance!)} min walk' : null;
+    final walk = widget.distance != null ? '${fmtDist(widget.distance!)} · ${tr('{n} min walk', args: {'n': walkMins(widget.distance!)})}' : null;
     final sub = _isShow && attraction != null && attraction.durationMins > 0
-        ? '${attraction.durationMins} minutes'
+        ? tr('{n} minutes', args: {'n': attraction.durationMins})
         : _isCar
             ? (pin.subtitle ?? '')
             : (pin.subtitle ?? pin.zone ?? '');
@@ -136,19 +137,19 @@ class _PlaceSheetState extends State<PlaceSheet> {
     }
 
     final pills = <Widget>[
-      _Pill(icon: Ph.personSimpleWalk, label: 'Go to', onTap: widget.onGoTo),
+      _Pill(icon: Ph.personSimpleWalk, label: tr('Go to'), onTap: widget.onGoTo),
       if (_isShow)
         _Pill(
           icon: favorite ? Ph.heartFill : Ph.heart,
-          label: favorite ? 'Favourited' : 'Favourite',
+          label: favorite ? tr('Favourited') : tr('Favourite'),
           on: favorite,
           onTap: () => user == null ? context.push('/auth') : shows.toggle(pin.id),
         )
       else if (pin.kind == PinKind.restaurant)
-        _Pill(icon: favorite ? Ph.heartFill : Ph.heart, label: favorite ? 'Favourited' : 'Favourite', on: favorite, onTap: () => eats.toggle(pin.id)),
-      if (_isShow) _Pill(icon: Ph.check, label: seen ? 'Done' : 'I did it', on: seen, onTap: markSeen),
-      if (pin.kind == PinKind.restaurant) _Pill(icon: Ph.forkKnife, label: 'Menu', onTap: widget.onOpen),
-      if (_isCar) _Pill(icon: Ph.trash, label: 'Forget spot', onTap: widget.onOpen),
+        _Pill(icon: favorite ? Ph.heartFill : Ph.heart, label: favorite ? tr('Favourited') : tr('Favourite'), on: favorite, onTap: () => eats.toggle(pin.id)),
+      if (_isShow) _Pill(icon: Ph.check, label: seen ? tr('Done', ctx: 'seen') : tr('I did it', ctx: 'seen'), on: seen, onTap: markSeen),
+      if (pin.kind == PinKind.restaurant) _Pill(icon: Ph.forkKnife, label: tr('Menu'), onTap: widget.onOpen),
+      if (_isCar) _Pill(icon: Ph.trash, label: tr('Forget spot'), onTap: widget.onOpen),
     ];
 
     return GestureDetector(
@@ -175,7 +176,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                 Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Tap(
                     onTap: widget.onOpen,
-                    label: 'More about ${pin.title}',
+                    label: tr('More about {name}', args: {'name': pin.title}),
                     child: (pin.image ?? '').isEmpty
                         ? Cover(
                             color: pinTint(pin),
@@ -212,7 +213,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   const SizedBox(width: 4),
                   Tap(
                     onTap: widget.onClose,
-                    label: 'Close',
+                    label: tr('Close'),
                     child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(Ph.x, size: 18, color: c.text)),
                   ),
                 ]),
@@ -223,11 +224,11 @@ class _PlaceSheetState extends State<PlaceSheet> {
                   const SizedBox(height: 6),
                   Tap(
                     onTap: widget.onOpen,
-                    label: pin.hint ?? (pin.kind == PinKind.restaurant ? 'See the menu' : 'More information'),
+                    label: pin.hint ?? (pin.kind == PinKind.restaurant ? tr('See the menu') : tr('More information')),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: Row(children: [
-                        Text(pin.hint ?? (pin.kind == PinKind.restaurant ? 'See the menu' : 'More information'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link)),
+                        Flexible(child: Text(pin.hint ?? (pin.kind == PinKind.restaurant ? tr('See the menu') : tr('More information')), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link))),
                         const SizedBox(width: 4),
                         Icon(Ph.caretRight, size: 20, color: c.link),
                       ]),
@@ -245,24 +246,26 @@ class _PlaceSheetState extends State<PlaceSheet> {
   // ------------------------------------------------------------ shows
 
   List<Widget> _showTimes(UIColors c) {
-    final labels = ['Today', 'Tomorrow', DateFormat('EEEE').format(DateTime.parse('${_dateOf(2)}T00:00:00.000Z'))];
+    final weekday = DateFormat('EEEE', dateLocale).format(DateTime.parse('${_dateOf(2)}T00:00:00.000Z'));
+    // some languages write days small; a tab's name starts with a capital
+    final labels = [tr('Today'), tr('Tomorrow'), '${weekday[0].toUpperCase()}${weekday.substring(1)}'];
     final list = _sessions(_day);
     final nowMin = ukNow().hour * 60 + ukNow().minute;
 
     Widget status() {
-      if (list == null) return Text('Loading times…', style: TextStyle(fontSize: 13.5, color: c.sub));
-      if (list.isEmpty) return Text(_day == 0 ? 'No shows today' : 'No shows listed', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sub));
+      if (list == null) return Text(tr('Loading times…'), style: TextStyle(fontSize: 13.5, color: c.sub));
+      if (list.isEmpty) return Text(_day == 0 ? tr('No shows today') : tr('No shows listed'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sub));
       final live = list.where((s) => s.status != 'CANCELLED').toList();
       if (_day == 0) {
         int start(Session s) => minutesOfDay(fmtTime(s.revisedStart ?? s.startTime)) ?? 0;
         int end(Session s) => minutesOfDay(fmtTime(s.endTime)) ?? start(s);
         final onNow = live.where((s) => start(s) <= nowMin && nowMin < end(s)).firstOrNull;
-        if (onNow != null) return _Dot(Tokens.ok, 'On now · started ${fmtTime(onNow.revisedStart ?? onNow.startTime)}');
+        if (onNow != null) return _Dot(Tokens.ok, tr('On now · started {time}', args: {'time': fmtTime(onNow.revisedStart ?? onNow.startTime)}));
         final next = live.where((s) => start(s) > nowMin).firstOrNull;
-        if (next != null) return _Dot(Tokens.ok, 'Next show ${fmtTime(next.revisedStart ?? next.startTime)} · ${untilText(start(next) - nowMin)}');
-        return const _Dot(Tokens.danger, 'Closed');
+        if (next != null) return _Dot(Tokens.ok, tr('Next show {time} · {until}', args: {'time': fmtTime(next.revisedStart ?? next.startTime), 'until': untilText(start(next) - nowMin)}));
+        return _Dot(Tokens.danger, tr('Closed'));
       }
-      return _Dot(live.isEmpty ? Tokens.danger : Tokens.ok, live.isEmpty ? 'Cancelled' : '${live.length} show${live.length == 1 ? '' : 's'}');
+      return _Dot(live.isEmpty ? Tokens.danger : Tokens.ok, live.isEmpty ? tr('Cancelled') : trn(live.length, '{n} show', '{n} shows'));
     }
 
     return [
@@ -298,8 +301,8 @@ class _PlaceSheetState extends State<PlaceSheet> {
     final hours = parseHours(r.openingHours);
     return [
       const SizedBox(height: 14),
-      if (st != null) _Dot(st.isOpen ? Tokens.ok : Tokens.danger, st.text) else Text('Opening hours not listed', style: TextStyle(fontSize: 13.5, color: c.sub)),
-      if (hours != null) Padding(padding: const EdgeInsets.only(top: 4, left: 18), child: Text('Today ${hoursText(hours)}', style: TextStyle(fontSize: 13, color: c.sub))),
+      if (st != null) _Dot(st.isOpen ? Tokens.ok : Tokens.danger, st.text) else Text(tr('Opening hours not listed'), style: TextStyle(fontSize: 13.5, color: c.sub)),
+      if (hours != null) Padding(padding: const EdgeInsets.only(top: 4, left: 18), child: Text(tr('Today {hours}', args: {'hours': hoursText(hours)}), style: TextStyle(fontSize: 13, color: c.sub))),
     ];
   }
 
@@ -366,7 +369,7 @@ class _TimeChip extends StatelessWidget {
     final cancelled = session.status == 'CANCELLED';
     final time = fmtTime(session.revisedStart ?? session.startTime);
     return Tap(
-      label: 'Add $time to your calendar',
+      label: tr('Add {time} to your calendar', args: {'time': time}),
       onTap: cancelled ? null : () => addSessionToCalendar(session),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),

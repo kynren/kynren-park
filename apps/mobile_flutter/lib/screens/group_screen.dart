@@ -11,6 +11,7 @@ import '../core/models.dart';
 import '../core/my_day.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../core/visit.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
@@ -18,7 +19,7 @@ import '../ui/ph.dart';
 
 /// The message sent to the rest of the group.
 String groupInvite(GroupPlan g) =>
-    'Join our plan for Kynren – The Storied Lands: open the Kynren app, go to My group and enter ${g.spaced}. Or scan the code on my screen.';
+    tr('Join our plan for Kynren – The Storied Lands: open the Kynren app, go to My group and enter {code}. Or scan the code on my screen.', args: {'code': g.spaced});
 
 /// A plan for the day shared with the rest of the group: everyone with the code sees and changes the same shows and the
 /// same meeting spot. No names or accounts: just the code.
@@ -33,7 +34,7 @@ class GroupScreen extends StatefulWidget {
 class _GroupScreenState extends State<GroupScreen> {
   final _code = TextEditingController();
   bool _busy = false;
-  String _error = '';
+  String Function()? _error; // worded when drawn, so it follows the language
   late final MyDayState _day = context.read<MyDayState>();
 
   @override
@@ -53,14 +54,14 @@ class _GroupScreenState extends State<GroupScreen> {
   Future<void> _run(Future<void> Function() job, String failed) async {
     setState(() {
       _busy = true;
-      _error = '';
+      _error = null;
     });
     try {
       await job();
     } on ApiError catch (e) {
-      _error = e.status == 404 ? 'No group plan with that code. Check it with whoever shared it.' : (e.serverMessage ?? failed);
+      _error = () => e.status == 404 ? tr('No group plan with that code. Check it with whoever shared it.') : tr(e.serverMessage ?? failed);
     } catch (_) {
-      _error = '$failed Check your connection and try again.';
+      _error = () => '${tr(failed)} ${tr('Check your connection and try again.')}';
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -68,7 +69,7 @@ class _GroupScreenState extends State<GroupScreen> {
   Future<void> _join(String raw) async {
     final code = groupCodeFrom(raw);
     if (code == null) {
-      setState(() => _error = 'A group code has 6 letters and numbers, like AB3 K7M.');
+      setState(() => _error = () => tr('A group code has 6 letters and numbers, like AB3 K7M.'));
       return;
     }
     await _run(() async {
@@ -95,11 +96,11 @@ class _GroupScreenState extends State<GroupScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Leave the group?'),
-        content: const Text('You keep the shows you planned on your phone. The others keep the group plan.'),
+        title: Text(tr('Leave the group?')),
+        content: Text(tr('You keep the shows you planned on your phone. The others keep the group plan.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Stay')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Leave')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Stay'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Leave', ctx: 'group'))),
         ],
       ),
     );
@@ -114,16 +115,16 @@ class _GroupScreenState extends State<GroupScreen> {
     final sessions = context.watch<SyncState>().bundle?.sessions ?? const <Session>[];
 
     return KScreen(
-      title: 'My group',
-      subtitle: g == null ? 'One plan for everyone you came with' : 'Plan ${g.spaced}',
+      title: tr('My group'),
+      subtitle: g == null ? tr('One plan for everyone you came with') : tr('Plan {code}', args: {'code': g.spaced}),
       page: 'group',
       padded: false,
       colors: featureGradient['programme'],
       children: [
-        if (_error.isNotEmpty)
+        if (_error != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Text(_error, style: const TextStyle(color: Tokens.danger, fontWeight: FontWeight.w700)),
+            child: Text(_error!(), style: const TextStyle(color: Tokens.danger, fontWeight: FontWeight.w700)),
           ),
         if (g == null) ..._outside(c) else ..._inside(c, g, day, sessions),
         const SizedBox(height: 16),
@@ -137,11 +138,11 @@ class _GroupScreenState extends State<GroupScreen> {
           child: KCard(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Start a group plan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
+              Text(tr('Start a group plan'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
               const SizedBox(height: 4),
-              Text('Your picks for today become the group’s plan. Share the code, and everyone sees the same shows and meeting spot, and can change them.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+              Text(tr('Your picks for today become the group’s plan. Share the code, and everyone sees the same shows and meeting spot, and can change them.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
               const SizedBox(height: 12),
-              KButton('Start a group plan', small: true, icon: Ph.usersThree, loading: _busy, onPressed: _start),
+              KButton(tr('Start a group plan'), small: true, icon: Ph.usersThree, loading: _busy, onPressed: _start),
             ]),
           ),
         ),
@@ -150,13 +151,13 @@ class _GroupScreenState extends State<GroupScreen> {
           child: KCard(
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Join a group', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
+              Text(tr('Join a group'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: c.text)),
               const SizedBox(height: 10),
-              KTextField(hint: 'Code, e.g. AB3 K7M', controller: _code, capitalization: TextCapitalization.characters),
+              KTextField(hint: tr('Code, e.g. AB3 K7M'), controller: _code, capitalization: TextCapitalization.characters),
               const SizedBox(height: 12),
               Wrap(spacing: 10, runSpacing: 10, children: [
-                KButton('Join', small: true, loading: _busy, onPressed: () => _join(_code.text)),
-                KButton('Scan their code', small: true, variant: ButtonVariant.soft, icon: Ph.scan, onPressed: () => context.push('/scan')),
+                KButton(tr('Join'), small: true, loading: _busy, onPressed: () => _join(_code.text)),
+                KButton(tr('Scan their code'), small: true, variant: ButtonVariant.soft, icon: Ph.scan, onPressed: () => context.push('/scan')),
               ]),
             ]),
           ),
@@ -172,7 +173,7 @@ class _GroupScreenState extends State<GroupScreen> {
         child: KCard(
           padding: const EdgeInsets.all(18),
           child: Column(children: [
-            Text('Group code', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
+            Text(tr('Group code'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
             const SizedBox(height: 4),
             SelectableText(g.spaced, style: TextStyle(fontFamily: Tokens.display, fontSize: 34, letterSpacing: 4, fontWeight: FontWeight.w800, color: c.text)),
             const SizedBox(height: 12),
@@ -182,23 +183,23 @@ class _GroupScreenState extends State<GroupScreen> {
               child: QrImageView(data: g.link, size: 168, backgroundColor: Colors.white),
             ),
             const SizedBox(height: 8),
-            Text('The others scan this with the app’s scanner, or type the code.', textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
+            Text(tr('The others scan this with the app’s scanner, or type the code.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
             const SizedBox(height: 12),
-            KButton('Share the code', small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: groupInvite(g)))),
+            KButton(tr('Share the code'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: groupInvite(g)))),
             if (day.groupStale) ...[
               const SizedBox(height: 10),
-              Text('Offline: showing the plan as it last was.', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
+              Text(tr('Offline: showing the plan as it last was.'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
             ],
           ]),
         ),
       ),
-      Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader('Our shows today', action: 'Change', onAction: () => context.push('/shows'))),
+      Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(tr('Our shows today'), action: tr('Change'), onAction: () => context.push('/shows'))),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
         child: KCard(
           padding: const EdgeInsets.all(14),
           child: picked.isEmpty
-              ? Text('No shows picked yet. Anyone in the group can add them from Shows.', style: TextStyle(fontSize: 13.5, color: c.sub))
+              ? Text(tr('No shows picked yet. Anyone in the group can add them from Shows.'), style: TextStyle(fontSize: 13.5, color: c.sub))
               : Column(children: [
                   for (final s in picked)
                     Padding(
@@ -206,34 +207,38 @@ class _GroupScreenState extends State<GroupScreen> {
                       child: Row(children: [
                         SizedBox(width: 54, child: Text(fmtTime(s.revisedStart ?? s.startTime), style: TextStyle(fontWeight: FontWeight.w800, color: c.text))),
                         Expanded(child: Text(s.attractionName, style: TextStyle(fontWeight: FontWeight.w700, color: c.text))),
-                        if (s.status != 'SCHEDULED') Text(s.status, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: statusColor[s.status])),
+                        if (s.status != 'SCHEDULED') Text(tr(s.status, ctx: 'status'), style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: statusColor[s.status])),
                       ]),
                     ),
                 ]),
         ),
       ),
-      const Padding(padding: EdgeInsets.only(top: 22), child: SectionHeader('Where we meet')),
+      Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(tr('Where we meet'))),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
         child: KCard(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
-              meet == null ? 'No meeting spot yet. Stand where you want to meet and save it, and everyone sees it.' : 'Saved${meet.note != null ? ': ${meet.note}' : ''}. Everyone in the group sees it.',
+              meet == null
+                  ? tr('No meeting spot yet. Stand where you want to meet and save it, and everyone sees it.')
+                  : meet.note != null
+                      ? tr('Saved: {note}. Everyone in the group sees it.', args: {'note': meet.note})
+                      : tr('Saved. Everyone in the group sees it.'),
               style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub),
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 10, runSpacing: 10, children: [
-              KButton(meet == null ? 'Meet here' : 'Move it to here', small: true, icon: Ph.mapPinPlus, loading: _busy, onPressed: _setMeet),
+              KButton(meet == null ? tr('Meet here') : tr('Move it to here'), small: true, icon: Ph.mapPinPlus, loading: _busy, onPressed: _setMeet),
               if (meet != null)
-                KButton('Directions', small: true, variant: ButtonVariant.soft, icon: Ph.personSimpleWalk, onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${meet.lat},${meet.lng}'), mode: LaunchMode.externalApplication)),
+                KButton(tr('Directions'), small: true, variant: ButtonVariant.soft, icon: Ph.personSimpleWalk, onPressed: () => launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=${meet.lat},${meet.lng}'), mode: LaunchMode.externalApplication)),
             ]),
           ]),
         ),
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        child: Center(child: TextButton(onPressed: _leave, child: Text('Leave the group', style: TextStyle(color: c.sub, fontWeight: FontWeight.w700)))),
+        child: Center(child: TextButton(onPressed: _leave, child: Text(tr('Leave the group'), style: TextStyle(color: c.sub, fontWeight: FontWeight.w700)))),
       ),
     ];
   }

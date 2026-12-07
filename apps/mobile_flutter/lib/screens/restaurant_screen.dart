@@ -17,6 +17,7 @@ import '../core/restaurant_favs.dart';
 import '../core/saved_dishes.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/detail_kit.dart';
 import '../ui/dish_picture.dart';
 import '../ui/tap.dart';
@@ -47,7 +48,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     try {
       await SharePlus.instance.share(ShareParams(text: menuText(r)));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t open sharing. Try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open sharing. Try again.'))));
     }
   }
 
@@ -59,7 +60,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final user = context.watch<AuthState>().user;
     final bundle = context.watch<SyncState>().bundle;
     final restaurant = bundle?.restaurants.where((r) => r.slug == widget.slug).firstOrNull;
-    if (restaurant == null) return NotFound('Outlet not found.', loading: bundle == null);
+    if (restaurant == null) return NotFound(tr('Outlet not found.'), loading: bundle == null);
 
     final images = restaurant.images.isNotEmpty ? restaurant.images : (restaurant.heroImage != null ? [restaurant.heroImage!] : <String>[]);
     final canOrder = onlineOrderingOpen && restaurant.clickCollect != false && restaurant.menuItems.isNotEmpty;
@@ -99,19 +100,19 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
         setState(_qty.clear);
         if (mounted) {
           messenger.showSnackBar(SnackBar(
-            content: Text('Order placed. We\'ll have it ready to collect around ${fmtTimeUK(pickup)}.'),
-            action: SnackBarAction(label: 'Track order', onPressed: () => context.push('/orders')),
+            content: Text(tr('Order placed. We\'ll have it ready to collect around {time}.', args: {'time': fmtTimeUK(pickup)})),
+            action: SnackBarAction(label: tr('Track order'), onPressed: () => context.push('/orders')),
           ));
         }
       } catch (_) {
-        messenger.showSnackBar(const SnackBar(content: Text('Something went wrong. Please try again.')));
+        messenger.showSnackBar(SnackBar(content: Text(tr('Something went wrong. Please try again.'))));
       }
       if (mounted) setState(() => _submitting = false);
     }
 
     Widget stepButton(String label, VoidCallback onTap, {bool on = false}) => Tap(
           onTap: onTap,
-          label: label,
+          label: tr(label),
           child: Container(
             width: 34,
             height: 34,
@@ -128,7 +129,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
       bottom: canOrder && count > 0
           ? Tap(
               onTap: _submitting ? null : placeOrder,
-              label: user != null ? 'Order ahead' : 'Sign in to order',
+              label: user != null ? tr('Order ahead') : tr('Sign in to order'),
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
                 decoration: BoxDecoration(
@@ -147,7 +148,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                           child: Center(child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14))),
                         ),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(user != null ? 'Order ahead' : 'Sign in to order', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))),
+                        Expanded(child: Text(user != null ? tr('Order ahead') : tr('Sign in to order'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))),
                         Text(poundsFromCents(total), style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16)),
                       ]),
               ),
@@ -166,7 +167,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 const SizedBox(width: 7),
                 Flexible(child: Text(state.text, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: stateColor))),
               ],
-              if (walk != null) Text('${state != null ? ' · ' : ''}$walk min walk', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.sub)),
+              if (walk != null) Text('${state != null ? ' · ' : ''}${tr('{n} min walk', args: {'n': walk})}', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: c.sub)),
             ]),
           ),
         Padding(
@@ -178,19 +179,19 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
             final canRate = isVisitDay(tickets: [...tickets.booking, ...tickets.park], here: context.watch<LocationState>().gps, today: ukTodayStr());
             final rated = canRate && context.watch<RatingsState>().isDone('restaurant', restaurant.id);
             return ActionBar(actions: [
-              PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
-              PlaceAction(icon: Ph.forkKnife, label: 'Menu', onTap: () {
+              PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
+              PlaceAction(icon: Ph.forkKnife, label: tr('Menu'), onTap: () {
                 final ctx = _menuKey.currentContext;
                 if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
               }),
-              PlaceAction(icon: saved ? Ph.heartFill : Ph.heart, label: saved ? 'Saved' : 'Save', on: saved, onTap: () => favs.toggle(restaurant.id)),
-              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: Ph.export, label: 'Share', spoken: 'Share menu', onTap: () => _shareMenu(restaurant)),
+              PlaceAction(icon: saved ? Ph.heartFill : Ph.heart, label: saved ? tr('Saved') : tr('Save'), on: saved, onTap: () => favs.toggle(restaurant.id)),
+              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share'), spoken: tr('Share menu'), onTap: () => _shareMenu(restaurant)),
               if (canRate)
                 PlaceAction(
                   icon: rated ? Ph.starFill : Ph.star,
-                  label: rated ? 'Rated' : 'Rate it',
+                  label: rated ? tr('Rated') : tr('Rate it'),
                   on: rated,
-                  onTap: rated ? () {} : () => showRatingSheet(context, kind: 'restaurant', targetId: restaurant.id, title: 'How was ${restaurant.name}?'),
+                  onTap: rated ? () {} : () => showRatingSheet(context, kind: 'restaurant', targetId: restaurant.id, title: tr('How was {name}?', args: {'name': restaurant.name})),
                 ),
             ]);
           }),
@@ -199,24 +200,24 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 12),
             child: FactCard(facts: [
-              if (inSection(bundle, restaurant.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, restaurant.insidePoiId)!, caption: 'Where'),
-              if ((restaurant.cuisine ?? '').isNotEmpty) (icon: Ph.forkKnife, value: restaurant.cuisine!, caption: 'Food'),
-              if (range != null) (icon: Ph.receipt, value: range, caption: 'Prices'),
+              if (inSection(bundle, restaurant.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, restaurant.insidePoiId)!, caption: tr('Where')),
+              if ((restaurant.cuisine ?? '').isNotEmpty) (icon: Ph.forkKnife, value: restaurant.cuisine!, caption: tr('Food')),
+              if (range != null) (icon: Ph.receipt, value: range, caption: tr('Prices')),
             ]),
           ),
         if ((restaurant.openingHours ?? '').isNotEmpty) ...[
-          const SectionLabel('Schedules'),
+          SectionLabel(tr('Schedules')),
           Align(
             alignment: Alignment.centerLeft,
             child: Container(
               padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
               decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
               // read from the text so the times always have a clean dash between them; text we cannot read is shown as typed
-              child: Text(hours != null ? 'Today ${hoursText(hours)}' : 'From ${restaurant.openingHours}', style: TextStyle(color: c.link, fontWeight: FontWeight.w700, fontSize: 13.5)),
+              child: Text(hours != null ? tr('Today {hours}', args: {'hours': hoursText(hours)}) : tr('From {hours}', args: {'hours': restaurant.openingHours}), style: TextStyle(color: c.link, fontWeight: FontWeight.w700, fontSize: 13.5)),
             ),
           ),
         ],
-        KeyedSubtree(key: _menuKey, child: const SectionLabel('Menu')),
+        KeyedSubtree(key: _menuKey, child: SectionLabel(tr('Menu'))),
         if (restaurant.menuItems.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
@@ -224,31 +225,31 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
               for (final d in diets)
                 Tap(
                   onTap: () => setState(() => _diet = _diet == d ? '' : d),
-                  label: _diet == d ? 'Show every dish' : 'Only $d dishes',
+                  label: _diet == d ? tr('Show every dish') : tr('Only {diet} dishes', args: {'diet': tr(d)}),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
                     decoration: BoxDecoration(color: _diet == d ? c.primary : c.soft, borderRadius: BorderRadius.circular(999)),
-                    child: Text(d, style: TextStyle(color: _diet == d ? Colors.white : c.text, fontWeight: FontWeight.w700, fontSize: 13)),
+                    child: Text(tr(d), style: TextStyle(color: _diet == d ? Colors.white : c.text, fontWeight: FontWeight.w700, fontSize: 13)),
                   ),
                 ),
               if (restaurant.menuItems.length > 2)
                 Tap(
                   onTap: () => setState(() => _byPrice = !_byPrice),
-                  label: _byPrice ? 'Back to menu order' : 'Sort by price',
+                  label: _byPrice ? tr('Back to menu order') : tr('Sort by price'),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 14),
                     decoration: BoxDecoration(color: _byPrice ? c.primary : c.soft, borderRadius: BorderRadius.circular(999)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Ph.arrowsDownUp, size: 16, color: _byPrice ? Colors.white : c.text),
                       const SizedBox(width: 4),
-                      Text('Price: low to high', style: TextStyle(color: _byPrice ? Colors.white : c.text, fontWeight: FontWeight.w700, fontSize: 13)),
+                      Flexible(child: Text(tr('Price: low to high'), style: TextStyle(color: _byPrice ? Colors.white : c.text, fontWeight: FontWeight.w700, fontSize: 13))),
                     ]),
                   ),
                 ),
             ]),
           ),
         if (restaurant.menuItems.isEmpty)
-          const Muted('Menu coming soon.')
+          Muted(tr('Menu coming soon.'))
         else
           for (var i = 0; i < items.length; i++)
             () {
@@ -272,7 +273,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                 decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(999)),
-                                child: Text(t, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Tokens.ok)),
+                                child: Text(tr(t), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Tokens.ok)),
                               ),
                           ]),
                         ),
@@ -280,7 +281,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                   ),
                   Tap(
                     onTap: () => saved.toggle(m.id),
-                    label: saved.ids.contains(m.id) ? 'Remove ${m.name} from saved dishes' : 'Save ${m.name}',
+                    label: saved.ids.contains(m.id) ? tr('Remove {name} from saved dishes', args: {'name': m.name}) : tr('Save {name}', args: {'name': m.name}),
                     child: Padding(
                       padding: const EdgeInsets.all(8),
                       child: Icon(saved.ids.contains(m.id) ? Ph.heartFill : Ph.heart, size: 21, color: saved.ids.contains(m.id) ? Tokens.danger : c.link),
@@ -291,7 +292,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                     if (n == 0)
                       Tap(
                         onTap: () => _bump(m.id, 1),
-                        label: 'Add ${m.name}',
+                        label: tr('Add {name}', args: {'name': m.name}),
                         child: Container(width: 40, height: 40, decoration: BoxDecoration(color: c.primary, shape: BoxShape.circle), child: const Center(child: Text('+', style: TextStyle(color: Colors.white, fontSize: 24)))),
                       )
                     else
@@ -304,15 +305,15 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
                 ]),
               );
             }(),
-        if (restaurant.menuItems.isNotEmpty && items.isEmpty) Muted('No $_diet dishes on this menu.'),
+        if (restaurant.menuItems.isNotEmpty && items.isEmpty) Muted(tr('No {diet} dishes on this menu.', args: {'diet': tr(_diet)})),
         if (restaurant.menuItems.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: Muted('Allergies or intolerances? Please tell a member of the team before you eat. The labels above are a guide.'),
+            child: Muted(tr('Allergies or intolerances? Please tell a member of the team before you eat. The labels above are a guide.')),
           ),
         if (canOrder) ...[
-          const SectionLabel('Order ahead'),
-          const Muted('Pick a collection time — pay at the outlet, no card needed now.'),
+          SectionLabel(tr('Order ahead')),
+          Muted(tr('Pick a collection time — pay at the outlet, no card needed now.')),
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Wrap(spacing: 8, runSpacing: 8, children: [

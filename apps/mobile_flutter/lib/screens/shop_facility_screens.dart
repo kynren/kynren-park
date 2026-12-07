@@ -12,6 +12,7 @@ import '../core/saved_dishes.dart';
 import '../core/shop_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/detail_kit.dart';
 import '../ui/minute_tick.dart';
@@ -23,14 +24,14 @@ import '../ui/ph.dart';
 /// "Today 10:30 – 18:00" when the hours can be read, else the text as it was typed.
 String _hoursLine(String hours) {
   final h = parseHours(hours);
-  return h == null ? hours : 'Today ${hoursText(h)}';
+  return h == null ? hours : tr('Today {hours}', args: {'hours': hoursText(h)});
 }
 
 Widget _hours(BuildContext context, String? hours) {
   final c = context.ui;
   if (hours == null || hours.isEmpty) return const SizedBox.shrink();
   return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    const SectionLabel('Schedules'),
+    SectionLabel(tr('Schedules')),
     Container(
       padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 16),
       decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
@@ -72,7 +73,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
     final c = context.ui;
     final bundle = context.watch<SyncState>().bundle;
     final shop = bundle?.shops.where((s) => s.slug == widget.slug).firstOrNull;
-    if (shop == null) return NotFound('Shop not found.', loading: bundle == null);
+    if (shop == null) return NotFound(tr('Shop not found.'), loading: bundle == null);
     final saved = context.watch<SavedDishes>().ids;
     final gps = context.watch<LocationState>().gps;
     final images = shop.images.isNotEmpty ? shop.images : (shop.heroImage != null ? [shop.heroImage!] : <String>[]);
@@ -107,25 +108,25 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
         Padding(
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
-            PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
-            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: 'Share prices', onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
+            PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
+            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share prices'), onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
           ]),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: FactCard(facts: [
-            if (inSection(bundle, shop.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, shop.insidePoiId)!, caption: 'Where'),
-            if ((shop.category ?? '').isNotEmpty) (icon: Ph.storefront, value: shop.category!, caption: 'Shop'),
-            if (priced.isNotEmpty) (icon: Ph.gift, value: '${priced.length}', caption: priced.length == 1 ? 'Product' : 'Products'),
-            if (range != null) (icon: Ph.receipt, value: range, caption: 'Prices'),
+            if (inSection(bundle, shop.insidePoiId) != null) (icon: Ph.mapPin, value: inSection(bundle, shop.insidePoiId)!, caption: tr('Where')),
+            if ((shop.category ?? '').isNotEmpty) (icon: Ph.storefront, value: shop.category!, caption: tr('Shop')),
+            if (priced.isNotEmpty) (icon: Ph.gift, value: '${priced.length}', caption: priced.length == 1 ? tr('Product') : tr('Products')),
+            if (range != null) (icon: Ph.receipt, value: range, caption: tr('Prices')),
           ]),
         ),
         _hours(context, shop.openingHours),
-        const SectionLabel('What’s in store'),
+        SectionLabel(tr('What’s in store')),
         if (priced.isEmpty && notes.isEmpty)
-          const Muted('Product list coming soon.')
+          Muted(tr('Product list coming soon.'))
         else ...[
-          if (priced.length >= _searchFrom) Padding(padding: const EdgeInsets.only(bottom: 12), child: SearchPill(placeholder: 'Search ${shop.name}', controller: _search, onChanged: (_) => setState(() {}))),
+          if (priced.length >= _searchFrom) Padding(padding: const EdgeInsets.only(bottom: 12), child: SearchPill(placeholder: tr('Search {name}', args: {'name': shop.name}), controller: _search, onChanged: (_) => setState(() {}))),
           if (priced.length > 2)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
@@ -141,14 +142,14 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
           if (shown.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16),
-              child: Muted(_onlySaved ? 'You have not saved anything here yet.' : words.isNotEmpty ? 'Nothing here matches “${_search.text.trim()}”.' : 'No products listed yet.'),
+              child: Muted(_onlySaved ? tr('You have not saved anything here yet.') : words.isNotEmpty ? tr('Nothing here matches “{query}”.', args: {'query': _search.text.trim()}) : tr('No products listed yet.')),
             )
           else
             DividedCard(rows: [
               for (final p in shown) ProductRow(product: p, saved: saved.contains(p.id), onSave: () => toggle(p.id)),
             ]),
           if (notes.isNotEmpty && !_onlySaved && words.isEmpty) ...[
-            const SectionLabel('Also in store'),
+            SectionLabel(tr('Also in store')),
             for (final n in notes)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -169,7 +170,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
           ],
         ],
         if (others.isNotEmpty) ...[
-          const SectionLabel('More shops'),
+          SectionLabel(tr('More shops')),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final o in others)
               Tap(
@@ -206,11 +207,11 @@ class _Sorts extends StatelessWidget {
       for (final l in labels)
         Tap(
           onTap: () => onPick(l),
-          label: l,
+          label: tr(l),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             decoration: BoxDecoration(color: chosen == l ? c.primary : c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: chosen == l ? c.primary : c.line)),
-            child: Text(l, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: chosen == l ? Colors.white : c.text)),
+            child: Text(tr(l), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: chosen == l ? Colors.white : c.text)),
           ),
         ),
     ]);
@@ -225,7 +226,7 @@ class FacilityScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final bundle = context.watch<SyncState>().bundle;
     final poi = bundle?.pois.where((p) => p.id == id).firstOrNull;
-    if (poi == null) return NotFound('Place not found.', loading: bundle == null);
+    if (poi == null) return NotFound(tr('Place not found.'), loading: bundle == null);
     final images = poi.images.isNotEmpty ? poi.images : (poi.heroImage != null ? [poi.heroImage!] : <String>[]);
     final label = facilityLabel(poi.type);
     return DetailPage(
@@ -236,7 +237,7 @@ class FacilityScreen extends StatelessWidget {
         // the kind of place, unless that is already its name
         SheetTitle(poi.name, subtitle: label == poi.name ? null : label),
         _desc(context, poi.description),
-        Padding(padding: const EdgeInsets.only(top: 18), child: ActionBar(actions: [PlaceAction(icon: Ph.navigationArrowFill, label: 'Go to', primary: true, onTap: () => context.go('/map?focus=${poi.id}'))])),
+        Padding(padding: const EdgeInsets.only(top: 18), child: ActionBar(actions: [PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${poi.id}'))])),
         _hours(context, poi.openingHours),
         InsideList(bundle: bundle!, section: poi),
       ],

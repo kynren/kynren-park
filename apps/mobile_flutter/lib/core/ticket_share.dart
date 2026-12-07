@@ -5,6 +5,7 @@ import 'package:flutter/painting.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+import '../l10n/tr.dart';
 import 'tickets.dart';
 
 /// The ticket's QR on a white square with a margin round it (a QR needs a quiet border to scan), as PNG bytes.
@@ -29,7 +30,11 @@ Future<Uint8List> ticketQrPng(String code, {double size = 1000, double margin = 
 /// What goes with a shared ticket: which night, whose, and the booking it belongs to.
 String ticketShareText(TicketItem t, {String? holder}) {
   final bits = [t.title, ticketDay(t.date), t.priceName, holder ?? t.holder].where((x) => x != null && x.isNotEmpty).join(' · ');
-  return 'My Kynren ticket: $bits${t.bookingRef.isEmpty ? '' : '\nBooking ${t.bookingRef}'}\nShow the QR code at the gate.';
+  return [
+    tr('My Kynren ticket: {details}', args: {'details': bits}),
+    if (t.bookingRef.isNotEmpty) tr('Booking {ref}', args: {'ref': t.bookingRef}),
+    tr('Show the QR code at the gate.'),
+  ].join('\n');
 }
 
 /// Sends a ticket to someone (a friend coming along) as its QR picture, through the phone's share sheet.
@@ -40,10 +45,14 @@ Future<void> shareTickets(List<TicketItem> tickets, {String? Function(TicketItem
   if (tickets.isEmpty) return;
   final text = tickets.length == 1
       ? ticketShareText(tickets.first, holder: holderFor?.call(tickets.first))
-      : '${tickets.length} Kynren tickets${tickets.first.bookingRef.isEmpty ? '' : ' (booking ${tickets.first.bookingRef})'}:\n${[
+      : [
+          tickets.first.bookingRef.isEmpty
+              ? tr('{n} Kynren tickets:', args: {'n': tickets.length})
+              : tr('{n} Kynren tickets (booking {ref}):', args: {'n': tickets.length, 'ref': tickets.first.bookingRef}),
           for (var i = 0; i < tickets.length; i++) '${i + 1}. ${[ticketDay(tickets[i].date), tickets[i].priceName, holderFor?.call(tickets[i]) ?? tickets[i].holder].where((x) => x != null && x.isNotEmpty).join(' · ')}',
-        ].join('\n')}\nShow each QR code at the gate.';
-  final title = tickets.length == 1 ? tickets.first.title : '${tickets.length} Kynren tickets';
+          tr('Show each QR code at the gate.'),
+        ].join('\n');
+  final title = tickets.length == 1 ? tickets.first.title : tr('{n} Kynren tickets', args: {'n': tickets.length});
   if (kIsWeb) {
     await SharePlus.instance.share(ShareParams(text: text, title: title));
     return;

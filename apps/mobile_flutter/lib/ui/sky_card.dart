@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 
 /// What the sky is doing, as far as the picture on Home needs to know.
 enum Sky { sun, moon, partly, cloud, fog, rain, snow, storm }
@@ -79,7 +80,9 @@ class SkyCard extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Semantics(
-              label: '${temperature.round()} degrees, $words${wet ? ', $rain percent chance of rain' : ''}',
+              label: wet
+                  ? tr('{temp} degrees, {words}, {rain} percent chance of rain', args: {'temp': temperature.round(), 'words': words, 'rain': rain})
+                  : tr('{temp} degrees, {words}', args: {'temp': temperature.round(), 'words': words}),
               excludeSemantics: true,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minWidth: 82, maxWidth: 110),

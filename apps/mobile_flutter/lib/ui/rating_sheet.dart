@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/ratings.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'controls.dart';
 import 'tap.dart';
 import 'ph.dart';
@@ -51,7 +52,7 @@ class _RatingSheetState extends State<_RatingSheet> {
       await context.read<RatingsState>().rate(widget.kind, widget.targetId, _stars, comment: _comment.text, recommend: widget.kind == 'visit' ? _recommend : null);
       if (mounted) Navigator.pop(context, true);
     } catch (_) {
-      if (mounted) setState(() => _error = 'Couldn’t send it. Check your connection and try again.');
+      if (mounted) setState(() => _error = 'Couldn’t send it. Check your connection and try again.'); // translated where shown
     }
     if (mounted) setState(() => _sending = false);
   }
@@ -65,39 +66,40 @@ class _RatingSheetState extends State<_RatingSheet> {
       child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(widget.title, style: TextStyle(fontFamily: Tokens.display, fontSize: 21, fontWeight: FontWeight.w800, color: c.text)),
         const SizedBox(height: 4),
-        Text('Only the park’s staff see this. It is not linked to your name.', style: TextStyle(fontSize: 13, color: c.sub)),
+        Text(tr('Only the park’s staff see this. It is not linked to your name.'), style: TextStyle(fontSize: 13, color: c.sub)),
         const SizedBox(height: 14),
         Row(children: [
           for (var i = 1; i <= 5; i++)
             Tap(
               onTap: () => setState(() => _stars = i),
-              label: '$i star${i == 1 ? '' : 's'}',
+              label: trn(i, '{n} star', '{n} stars'),
               child: Padding(
                 padding: const EdgeInsets.only(right: 6),
                 child: Icon(i <= _stars ? Ph.starFill : Ph.star, size: 40, color: i <= _stars ? Tokens.warn : c.placeholder),
               ),
             ),
           const SizedBox(width: 8),
-          Text(_starWords[_stars], style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.sub)),
+          // shrinks rather than overflowing: some languages' words are long
+          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(tr(_starWords[_stars]), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.sub)))),
         ]),
         if (visit) ...[
           const SizedBox(height: 16),
-          Text('Would you recommend Kynren to a friend?', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
+          Text(tr('Would you recommend Kynren to a friend?'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text)),
           const SizedBox(height: 8),
           Row(children: [
-            KChip('Yes', active: _recommend == true, onTap: () => setState(() => _recommend = true)),
+            KChip(tr('Yes'), active: _recommend == true, onTap: () => setState(() => _recommend = true)),
             const SizedBox(width: 8),
-            KChip('No', active: _recommend == false, onTap: () => setState(() => _recommend = false)),
+            KChip(tr('No'), active: _recommend == false, onTap: () => setState(() => _recommend = false)),
           ]),
         ],
         const SizedBox(height: 16),
-        KTextField(hint: visit ? 'What could we do better? (optional)' : 'Anything to tell us? (optional)', controller: _comment, capitalization: TextCapitalization.sentences),
+        KTextField(hint: visit ? tr('What could we do better? (optional)') : tr('Anything to tell us? (optional)'), controller: _comment, capitalization: TextCapitalization.sentences),
         if (_error.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Text(_error, style: const TextStyle(color: Tokens.danger, fontWeight: FontWeight.w700)),
+          Text(tr(_error), style: const TextStyle(color: Tokens.danger, fontWeight: FontWeight.w700)),
         ],
         const SizedBox(height: 16),
-        KButton('Send', full: true, loading: _sending, onPressed: _stars == 0 ? null : _send),
+        KButton(tr('Send'), full: true, loading: _sending, onPressed: _stars == 0 ? null : _send),
       ]),
     );
   }

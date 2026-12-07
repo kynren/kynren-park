@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'tap.dart';
 import 'ph.dart';
 
@@ -122,7 +123,8 @@ class KButton extends StatelessWidget {
               SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: ink))
             else ...[
               if (icon != null) ...[Icon(icon, color: ink, size: small ? 16 : 19), const SizedBox(width: 8)],
-              Text(label, style: TextStyle(color: ink, fontSize: small ? 13 : 15.5, fontWeight: FontWeight.w700, letterSpacing: 0.2)),
+              // wraps rather than overflowing where another language runs long
+              Flexible(child: Text(label, textAlign: TextAlign.center, style: TextStyle(color: ink, fontSize: small ? 13 : 15.5, fontWeight: FontWeight.w700, letterSpacing: 0.2))),
             ],
           ],
         ),
@@ -141,7 +143,7 @@ class SearchPill extends StatelessWidget {
   final VoidCallback? onFilter;
   final ValueChanged<String>? onSubmitted;
   final IconData filterIcon;
-  final String filterLabel;
+  final String? filterLabel;
   final bool autofocus;
   const SearchPill({
     super.key,
@@ -152,7 +154,7 @@ class SearchPill extends StatelessWidget {
     this.onFilter,
     this.onSubmitted,
     this.filterIcon = Ph.slidersHorizontal,
-    this.filterLabel = 'Filters',
+    this.filterLabel,
     this.autofocus = false,
   });
 
@@ -188,7 +190,7 @@ class SearchPill extends StatelessWidget {
           ),
           if (onFilter != null) ...[
             const SizedBox(width: 12),
-            Tap(onTap: onFilter, label: filterLabel, child: Icon(filterIcon, color: c.sub, size: 22)),
+            Tap(onTap: onFilter, label: filterLabel ?? tr('Filters'), child: Icon(filterIcon, color: c.sub, size: 22)),
           ],
         ],
       ),

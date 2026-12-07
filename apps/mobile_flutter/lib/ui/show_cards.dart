@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../core/format.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'cover.dart' show shade;
 import 'kimage.dart';
 import 'skeleton.dart';
@@ -26,12 +27,12 @@ enum ShowMood { onNow, next, over, off }
   if (mine.isEmpty) return null;
   final left = mine.where((s) => s.status != 'CANCELLED' && DateTime.parse(s.endTime).isAfter(now)).toList()..sort((a, b) => _start(a).compareTo(_start(b)));
   if (left.isEmpty) {
-    return mine.every((s) => s.status == 'CANCELLED') ? (text: 'Cancelled today', mood: ShowMood.off) : (text: 'Finished for today', mood: ShowMood.over);
+    return mine.every((s) => s.status == 'CANCELLED') ? (text: tr('Cancelled today'), mood: ShowMood.off) : (text: tr('Finished for today'), mood: ShowMood.over);
   }
   final s = left.first;
-  if (!_start(s).isAfter(now)) return (text: 'On now', mood: ShowMood.onNow);
+  if (!_start(s).isAfter(now)) return (text: tr('On now'), mood: ShowMood.onNow);
   final time = fmtTime(s.revisedStart ?? s.startTime);
-  return (text: s.status == 'DELAYED' ? 'Delayed to $time' : 'Next $time', mood: ShowMood.next);
+  return (text: s.status == 'DELAYED' ? tr('Delayed to {time}', args: {'time': time}) : tr('Next {time}', args: {'time': time}), mood: ShowMood.next);
 }
 
 /// The shows in the order their cards stand: the ones still to come today first, soonest leading, then the rest as the
@@ -165,7 +166,7 @@ class ShowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ui;
     final w = when;
-    final line = attraction.tagline ?? (attraction.category == 'EVENING_SHOW' ? 'The evening show' : null);
+    final line = attraction.tagline ?? (attraction.category == 'EVENING_SHOW' ? tr('The evening show') : null);
     return Tap(
       onTap: onTap,
       label: [attraction.name, ?w?.text].join(', '),

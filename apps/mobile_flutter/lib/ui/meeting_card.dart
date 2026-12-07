@@ -7,6 +7,7 @@ import '../core/format.dart';
 import '../core/location.dart';
 import '../core/meeting.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'controls.dart';
 import 'tap.dart';
 import 'ph.dart';
@@ -57,24 +58,24 @@ class _MeetingCardState extends State<MeetingCard> {
         Row(children: [
           Icon(Ph.usersThree, size: 20, color: c.link),
           const SizedBox(width: 8),
-          Text('Meeting spot', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+          Flexible(child: Text(tr('Meeting spot'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
         ]),
         const SizedBox(height: 4),
         if (spot == null) ...[
-          Text('Stand where your group should meet, mark it, and send them a link that opens in their maps app. It is saved on your phone.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+          Text(tr('Stand where your group should meet, mark it, and send them a link that opens in their maps app. It is saved on your phone.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
           const SizedBox(height: 12),
-          KButton('Mark where I am', small: true, icon: Ph.mapPinPlus, onPressed: gps == null ? null : () => _set(gps)),
-          if (gps == null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Turn on location to mark a spot.', style: TextStyle(fontSize: 12.5, color: c.sub))),
+          KButton(tr('Mark where I am'), small: true, icon: Ph.mapPinPlus, onPressed: gps == null ? null : () => _set(gps)),
+          if (gps == null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr('Turn on location to mark a spot.'), style: TextStyle(fontSize: 12.5, color: c.sub))),
         ] else ...[
           Text(
-            'Marked at ${fmtTimeUK(spot.savedAt)}${away != null ? ' · $away' : ''}',
+            '${tr('Marked at {time}', args: {'time': fmtTimeUK(spot.savedAt)})}${away != null ? ' · $away' : ''}',
             style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.link),
           ),
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            KButton('Send to my group', small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: meetText(spot), title: 'Meeting spot'))),
-            KButton('Open in Maps', small: true, variant: ButtonVariant.soft, onPressed: () => _open(spot)),
-            Tap(onTap: _clear, label: 'Clear the meeting spot', child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8), child: Text('Clear', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.sub)))),
+            KButton(tr('Send to my group'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: meetText(spot), title: tr('Meeting spot')))),
+            KButton(tr('Open in Maps'), small: true, variant: ButtonVariant.soft, onPressed: () => _open(spot)),
+            Tap(onTap: _clear, label: tr('Clear the meeting spot'), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8), child: Text(tr('Clear'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.sub)))),
           ]),
         ],
       ]),

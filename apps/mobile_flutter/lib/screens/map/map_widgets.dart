@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import '../../core/format.dart';
 import '../../core/theme.dart';
+import '../../l10n/tr.dart';
 import '../../ui/cover.dart';
 import '../../ui/kimage.dart';
 import '../../ui/tap.dart';
@@ -459,19 +460,19 @@ class LocationNotice extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(fake ? 'A fake location is switched on' : awayFromPark ? 'You seem to be outside the park' : 'Location is off', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 18 / 14, color: c.text)),
-            Text(fake ? 'Turn off the mock-location app in your phone settings to see where you really are.' : awayFromPark ? 'Distances and walking directions work once you arrive.' : 'Turn it on to see where you are and how far things are.', style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub)),
+            Text(fake ? tr('A fake location is switched on') : awayFromPark ? tr('You seem to be outside the park') : tr('Location is off'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, height: 18 / 14, color: c.text)),
+            Text(fake ? tr('Turn off the mock-location app in your phone settings to see where you really are.') : awayFromPark ? tr('Distances and walking directions work once you arrive.') : tr('Turn it on to see where you are and how far things are.'), style: TextStyle(fontSize: 12.5, height: 17 / 12.5, color: c.sub)),
           ]),
         ),
         if (!awayFromPark && !fake) ...[
           const SizedBox(width: 8),
           Tap(
             onTap: onEnable,
-            label: 'Turn on location',
-            child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)), child: const Text('Turn on', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white))),
+            label: tr('Turn on location'),
+            child: Container(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)), child: Text(tr('Turn on'), style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Colors.white))),
           ),
         ],
-        Tap(onTap: onClose, label: 'Dismiss', child: Padding(padding: const EdgeInsets.all(8), child: Icon(Ph.x, size: 18, color: c.sub))),
+        Tap(onTap: onClose, label: tr('Dismiss'), child: Padding(padding: const EdgeInsets.all(8), child: Icon(Ph.x, size: 18, color: c.sub))),
       ]),
     );
   }
@@ -491,9 +492,9 @@ class Callout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final sub = distance != null
-        ? '${fmtDist(distance!)} away · ~${walkMins(distance!)} min walk'
+        ? tr('{distance} away · ~{n} min walk', args: {'distance': fmtDist(distance!), 'n': walkMins(distance!)})
         : pin.nextTime != null
-            ? 'Next show ${fmtTime(pin.nextTime!)}'
+            ? tr('Next show {time}', args: {'time': fmtTime(pin.nextTime!)})
             : (pin.subtitle ?? pin.zone ?? 'Kynren — The Storied Lands');
     final body = GestureDetector(
       onTap: onOpen,
@@ -538,7 +539,7 @@ class Callout extends StatelessWidget {
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(pin.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontWeight: FontWeight.w700, fontSize: 14.5, height: 18 / 14.5, color: ink)),
                   Padding(padding: const EdgeInsets.only(top: 2), child: Text(sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, height: 16 / 12, color: muted))),
-                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(pin.hint ?? (pin.kind == PinKind.restaurant ? 'See the menu' : 'More information'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, color: ink))),
+                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(pin.hint ?? (pin.kind == PinKind.restaurant ? tr('See the menu') : tr('More information')), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, decoration: TextDecoration.underline, color: ink))),
                 ]),
               ),
               Positioned(

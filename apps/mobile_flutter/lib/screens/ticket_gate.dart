@@ -7,6 +7,7 @@ import '../core/tickets.dart';
 import '../core/theme.dart';
 import '../ui/status_bar.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 /// Opens the full-screen "show at the gate" view: [tickets] one after another (swipe sideways), starting at [index].
 void openGateMode(BuildContext context, List<TicketItem> tickets, int index) {
@@ -82,9 +83,9 @@ class _TicketGateState extends State<TicketGate> {
                     QrImageView(data: t.code, size: qr, padding: EdgeInsets.zero, backgroundColor: Colors.white, eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black), dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black)),
                     const SizedBox(height: 22),
                     if (holder != null && holder.isNotEmpty) Text(holder, textAlign: TextAlign.center, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: _ink)),
-                    if (t.bookingRef.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Booking ${t.bookingRef}', style: const TextStyle(fontSize: 13.5, color: _soft))),
+                    if (t.bookingRef.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Booking {ref}', args: {'ref': t.bookingRef}), style: const TextStyle(fontSize: 13.5, color: _soft))),
                     // the short code, for the gate to key in if the QR will not scan
-                    if (t.shortCode != null && t.shortCode!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text('Ticket code ${t.shortCode}', style: const TextStyle(fontSize: 13.5, color: _soft))),
+                    if (t.shortCode != null && t.shortCode!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('Ticket code {code}', args: {'code': t.shortCode}), style: const TextStyle(fontSize: 13.5, color: _soft))),
                   ]),
                 );
               },
@@ -92,7 +93,7 @@ class _TicketGateState extends State<TicketGate> {
             Positioned(
               top: 6,
               left: 8,
-              child: IconButton(tooltip: 'Close', icon: const Icon(Ph.x, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
+              child: IconButton(tooltip: tr('Close'), icon: const Icon(Ph.x, color: _ink, size: 28), onPressed: () => Navigator.of(context).maybePop()),
             ),
             if (many)
               Positioned(
@@ -100,14 +101,14 @@ class _TicketGateState extends State<TicketGate> {
                 left: 0,
                 right: 0,
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('Ticket ${_at + 1} of ${widget.tickets.length}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink)),
+                  Text(tr('Ticket {n} of {total}', args: {'n': _at + 1, 'total': widget.tickets.length}), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _ink)),
                   const SizedBox(height: 8),
                   Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                     for (var i = 0; i < widget.tickets.length; i++)
                       Container(margin: const EdgeInsets.symmetric(horizontal: 3), width: i == _at ? 18 : 7, height: 7, decoration: BoxDecoration(color: i == _at ? _ink : const Color(0xFFCDD1D8), borderRadius: BorderRadius.circular(4))),
                   ]),
                   const SizedBox(height: 8),
-                  const Text('Swipe for the next ticket', style: TextStyle(fontSize: 12.5, color: _soft)),
+                  Text(tr('Swipe for the next ticket'), style: const TextStyle(fontSize: 12.5, color: _soft)),
                 ]),
               ),
           ]),

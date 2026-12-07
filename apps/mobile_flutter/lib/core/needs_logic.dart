@@ -1,14 +1,16 @@
+import '../l10n/tr.dart';
 import 'models.dart';
 
 /// What a guest or their group needs to be able to enjoy a show. Each maps to something the park lists on every attraction.
 enum Need { stepFree, audioDescription, captions, bsl }
 
-const needLabel = {
-  Need.stepFree: 'Step-free access',
-  Need.audioDescription: 'Audio description',
-  Need.captions: 'Captions',
-  Need.bsl: 'BSL interpretation',
-};
+/// Each need by name, in the guest's language.
+Map<Need, String> get needLabel => {
+      Need.stepFree: tr('Step-free access'),
+      Need.audioDescription: tr('Audio description'),
+      Need.captions: tr('Captions'),
+      Need.bsl: tr('BSL interpretation'),
+    };
 
 /// The keys the app already stores for these needs in the profile (Settings uses the same ones).
 const needKey = {

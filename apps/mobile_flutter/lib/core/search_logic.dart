@@ -1,16 +1,40 @@
+import '../l10n/tr.dart';
+
+const _accented = 'àáâãäåçèéêëìíîïñòóôõöùúûüýÿ';
+const _plain = 'aaaaaaceeeeiiiinooooouuuuyy';
+final _accents = RegExp('[$_accented]');
+
+/// Lower case with the accents taken off, so "spectacle équestre" is found without typing them. Letter for letter, so a
+/// position in the result is the same position in [text].
+String foldAccents(String text) => text.toLowerCase().replaceAllMapped(_accents, (m) => _plain[_accented.indexOf(m[0]!)]);
+
+/// Anything that is not part of a word, in any of the app's languages.
+final _betweenWords = RegExp(r'[^\p{L}0-9]+', unicode: true);
+
+/// An attraction's category (a fixed value from the server, such as EVENING_SHOW) in plain English, capitalised:
+/// "Evening show". Pass it to [tr] to show it. Empty when there is none.
+String categoryWords(String category) {
+  final words = category.replaceAll('_', ' ').toLowerCase();
+  return words.isEmpty ? '' : '${words[0].toUpperCase()}${words.substring(1)}';
+}
+
+/// The category as the line under a search result: small letters in English, as the translation writes it otherwise.
+String categoryLine(String category) => appLanguage == 'en' ? categoryWords(category).toLowerCase() : tr(categoryWords(category));
+
 /// The words of a search box: lower case, split on spaces, empties dropped.
 List<String> searchWords(String query) => [for (final w in query.toLowerCase().split(RegExp(r'\s+'))) if (w.isNotEmpty) w];
 
-bool _startsWord(String text, String w) => text.split(RegExp(r'[^a-z0-9]+')).any((t) => t.startsWith(w));
+bool _startsWord(String text, String w) => text.split(_betweenWords).any((t) => t.startsWith(w));
 
 /// How well a place answers the search, 0 when it does not: every word must appear somewhere in [haystack]
 /// (the place's title, tagline and the rest of its text). A hit in the title beats one in the subtitle, which beats
 /// one buried in the description, and a title that starts with the word beats one that merely contains it.
 int matchScore({required String title, required String subtitle, required String haystack, required List<String> words}) {
   if (words.isEmpty) return 0;
-  final t = title.toLowerCase(), s = subtitle.toLowerCase(), h = haystack.toLowerCase();
+  final t = foldAccents(title), s = foldAccents(subtitle), h = foldAccents(haystack);
+  final wanted = [for (final w in words) foldAccents(w)];
   var total = 0;
-  for (final w in words) {
+  for (final w in wanted) {
     if (t.startsWith(w)) {
       total += 100;
     } else if (_startsWord(t, w)) {
@@ -25,7 +49,7 @@ int matchScore({required String title, required String subtitle, required String
       return 0;
     }
   }
-  if (t == words.join(' ')) total += 50; // the whole title, typed out
+  if (t == wanted.join(' ')) total += 50; // the whole title, typed out
   return total;
 }
 
@@ -54,7 +78,8 @@ String? didYouMean(List<String> words, Iterable<String> vocabulary) {
   var changed = false;
   final fixed = <String>[];
   for (final w in words) {
-    if (w.length < 3 || vocab.any((v) => v.contains(w))) {
+    final plain = foldAccents(w);
+    if (w.length < 3 || vocab.any((v) => foldAccents(v).contains(plain))) {
       fixed.add(w);
       continue;
     }
@@ -62,7 +87,7 @@ String? didYouMean(List<String> words, Iterable<String> vocabulary) {
     String? best;
     var bestD = limit + 1;
     for (final v in vocab) {
-      final d = _distance(w, v, limit);
+      final d = _distance(plain, foldAccents(v), limit);
       if (d < bestD || (d == bestD && best != null && v.length < best.length)) {
         best = v;
         bestD = d;
@@ -81,15 +106,16 @@ String? didYouMean(List<String> words, Iterable<String> vocabulary) {
 /// The single words of some texts, for [didYouMean] to draw on.
 Set<String> vocabularyOf(Iterable<String> texts) => {
       for (final t in texts)
-        for (final w in t.toLowerCase().split(RegExp(r'[^a-z0-9]+')))
+        for (final w in t.toLowerCase().split(_betweenWords))
           if (w.length >= 3) w,
     };
 
 /// Where [text] matches any of [words], as [start, end) spans, merged and in order, for highlighting.
 List<(int, int)> matchSpans(String text, List<String> words) {
-  final low = text.toLowerCase();
+  final low = foldAccents(text);
   final spans = <(int, int)>[];
-  for (final w in words) {
+  for (final word in words) {
+    final w = foldAccents(word);
     var from = 0;
     while (true) {
       final i = low.indexOf(w, from);

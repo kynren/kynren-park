@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'eat_logic.dart';
 import 'models.dart';
 
@@ -25,7 +26,7 @@ class Product {
     final priced = options.where((o) => o.priceCents > 0).toList();
     if (priced.isEmpty) return null;
     if (priced.length == 1) return poundsShort(priced.first.priceCents);
-    if (priced.every((o) => (o.variant ?? '').isNotEmpty)) return priced.map((o) => '${o.variant} ${poundsShort(o.priceCents)}').join(' · ');
+    if (priced.every((o) => (o.variant ?? '').isNotEmpty)) return priced.map((o) => '${tr(o.variant!)} ${poundsShort(o.priceCents)}').join(' · ');
     return priceRangeOfCents(priced.map((o) => o.priceCents)) ?? '';
   }
 }
@@ -117,8 +118,8 @@ String shopText(Shop shop) {
   final h = parseHours(shop.openingHours);
   final products = productsOf(shop);
   return [
-    '${shop.name} at Kynren – The Storied Lands',
-    if (h != null) 'Open ${hoursText(h)}',
+    tr('{name} at Kynren – The Storied Lands', args: {'name': shop.name}),
+    if (h != null) tr('Open {hours}', args: {'hours': hoursText(h)}),
     '',
     for (final p in products) p.priceText == null ? p.name : '${p.name} · ${p.priceText}',
   ].join('\n').trim();
@@ -133,10 +134,10 @@ String savedListText(Iterable<ProductHit> hits) {
   final list = hits.toList();
   if (list.isEmpty) return '';
   return [
-    'My shopping list at Kynren – The Storied Lands',
+    tr('My shopping list at Kynren – The Storied Lands'),
     '',
     for (final h in list) '${h.product.name} · ${h.shop.name}${h.product.priceText == null ? '' : ' · ${h.product.priceText}'}',
     '',
-    'From ${poundsShort(savedFrom(list))} in all',
+    tr('From {price} in all', args: {'price': poundsShort(savedFrom(list))}),
   ].join('\n');
 }

@@ -8,6 +8,7 @@ import '../ui/managed_image.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -33,7 +34,7 @@ class _AuthScreenState extends State<AuthScreen> {
     setState(() => _error = '');
     final email = _email.text.trim();
     if (email.isEmpty || _password.text.length < 8) {
-      setState(() => _error = 'Enter an email and a password of at least 8 characters.');
+      setState(() => _error = 'Enter an email and a password of at least 8 characters.'); // translated where shown
       return;
     }
     final auth = context.read<AuthState>();
@@ -78,8 +79,8 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final c = context.ui;
     return KScreen(
-      title: _login ? 'Sign in' : 'Create account',
-      subtitle: _login ? 'Welcome back to the park' : 'Keep your tickets and plans in one place',
+      title: _login ? tr('Sign in') : tr('Create account'),
+      subtitle: _login ? tr('Welcome back to the park') : tr('Keep your tickets and plans in one place'),
       page: 'auth',
       children: [
         // The picture only takes room when the park has set one: an empty slot used to leave a blank band here.
@@ -88,29 +89,29 @@ class _AuthScreenState extends State<AuthScreen> {
           KCard(
             padding: const EdgeInsets.all(16),
             child: Column(children: [
-              _benefit(c, Ph.ticket, 'Your tickets, ready offline', 'A QR code that works at the gate without signal.'),
+              _benefit(c, Ph.ticket, tr('Your tickets, ready offline'), tr('A QR code that works at the gate without signal.')),
               const SizedBox(height: 12),
-              _benefit(c, Ph.bellRingingFill, 'Show reminders', 'A nudge before each show on your plan.'),
+              _benefit(c, Ph.bellRingingFill, tr('Show reminders'), tr('A nudge before each show on your plan.')),
               const SizedBox(height: 12),
-              _benefit(c, Ph.heartFill, 'Your plan on every visit', 'Favourites and your day, saved to your account.'),
+              _benefit(c, Ph.heartFill, tr('Your plan on every visit'), tr('Favourites and your day, saved to your account.')),
             ]),
           )
         else
-          Text('Sign in to see your tickets and save your day.', style: TextStyle(fontSize: 14.5, height: 21 / 14.5, color: c.sub)),
-        if (!_login) KTextField(label: 'Name (optional)', hint: 'Your name', controller: _name, capitalization: TextCapitalization.words),
-        KTextField(label: 'Email', hint: 'you@example.com', controller: _email, keyboardType: TextInputType.emailAddress),
+          Text(tr('Sign in to see your tickets and save your day.'), style: TextStyle(fontSize: 14.5, height: 21 / 14.5, color: c.sub)),
+        if (!_login) KTextField(label: tr('Name (optional)'), hint: tr('Your name'), controller: _name, capitalization: TextCapitalization.words),
+        KTextField(label: tr('Email'), hint: tr('you@example.com'), controller: _email, keyboardType: TextInputType.emailAddress),
         KTextField(
-          label: 'Password',
-          hint: 'At least 8 characters',
+          label: tr('Password'),
+          hint: tr('At least 8 characters'),
           controller: _password,
           obscure: !_showPw,
-          trailing: Tap(onTap: () => setState(() => _showPw = !_showPw), child: Text(_showPw ? 'Hide' : 'Show', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: c.link))),
+          trailing: Tap(onTap: () => setState(() => _showPw = !_showPw), child: Text(_showPw ? tr('Hide', ctx: 'verb') : tr('Show', ctx: 'verb'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: c.link))),
         ),
-        if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: Tokens.danger, fontSize: 13.5, fontWeight: FontWeight.w600)),
-        KButton(_login ? 'Sign in' : 'Create account', full: true, loading: _loading, onPressed: _submit),
+        if (_error.isNotEmpty) Text(tr(_error), style: const TextStyle(color: Tokens.danger, fontSize: 13.5, fontWeight: FontWeight.w600)),
+        KButton(_login ? tr('Sign in') : tr('Create account'), full: true, loading: _loading, onPressed: _submit),
         Tap(
           onTap: () => setState(() => _login = !_login),
-          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Center(child: Text(_login ? 'New here? Create an account' : 'Already have an account? Sign in', style: TextStyle(fontWeight: FontWeight.w700, color: c.link)))),
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Center(child: Text(_login ? tr('New here? Create an account') : tr('Already have an account? Sign in'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, color: c.link)))),
         ),
       ],
     );

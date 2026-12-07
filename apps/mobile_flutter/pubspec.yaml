@@ -58,6 +58,8 @@ dependencies:
   in_app_update: ^5.0.0
   # pure Dart (no native code): checks a scanned passport poster against its hash, offline
   crypto: ^3.0.8
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:

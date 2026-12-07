@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'models.dart';
 
 /// Whether guests can really order food ahead. Off until the park takes online orders: while it is off, no order button,
@@ -54,11 +55,11 @@ OpenState openState(Hours h, int nowMin) {
   if (h.isOpenAt(nowMin)) {
     final left = h.close - nowMin;
     return left <= closingSoonMins
-        ? OpenState(OpenKind.closingSoon, 'Closing soon · until ${_hhmm(h.close)}')
-        : OpenState(OpenKind.open, 'Open now · until ${_hhmm(h.close)}');
+        ? OpenState(OpenKind.closingSoon, tr('Closing soon · until {time}', args: {'time': _hhmm(h.close)}))
+        : OpenState(OpenKind.open, tr('Open now · until {time}', args: {'time': _hhmm(h.close)}));
   }
-  if (nowMin < h.open) return OpenState(OpenKind.opensLater, 'Opens at ${_hhmm(h.open)}');
-  return const OpenState(OpenKind.closed, 'Closed for today');
+  if (nowMin < h.open) return OpenState(OpenKind.opensLater, tr('Opens at {time}', args: {'time': _hhmm(h.open)}));
+  return OpenState(OpenKind.closed, tr('Closed for today'));
 }
 
 /// A restaurant's state now, or null when its hours are unknown.
@@ -73,7 +74,8 @@ const mealMinute = {'lunch': 12 * 60 + 30, 'dinner': 17 * 60};
 /// Whether a restaurant is open at [min]. Unknown hours count as open: we would rather show a place than hide it.
 bool openAtMinute(Restaurant r, int min) => parseHours(r.openingHours)?.isOpenAt(min) ?? true;
 
-/// A dietary tag as a guest reads it. Unknown tags are tidied rather than dropped.
+/// A dietary tag in its standard English form, which the filters go by; show it through tr(). Unknown tags are tidied
+/// rather than dropped.
 String dietLabel(String tag) {
   switch (tag.trim().toLowerCase()) {
     case 'veg':
@@ -148,10 +150,10 @@ String? priceRange(Iterable<MenuItem> items) => priceRangeOfCents(items.map((m) 
 String menuText(Restaurant r) {
   final h = parseHours(r.openingHours);
   return [
-    '${r.name} at Kynren – The Storied Lands',
-    if (h != null) 'Open ${hoursText(h)}',
+    tr('{name} at Kynren – The Storied Lands', args: {'name': r.name}),
+    if (h != null) tr('Open {hours}', args: {'hours': hoursText(h)}),
     '',
     for (final m in r.menuItems)
-      '${m.name}${m.priceCents > 0 ? ' · ${poundsShort(m.priceCents)}' : ''}${m.dietaryTags.isEmpty ? '' : ' (${m.dietaryTags.map(dietLabel).join(', ')})'}',
+      '${m.name}${m.priceCents > 0 ? ' · ${poundsShort(m.priceCents)}' : ''}${m.dietaryTags.isEmpty ? '' : ' (${m.dietaryTags.map((t) => tr(dietLabel(t))).join(', ')})'}',
   ].join('\n').trim();
 }

@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../core/passport.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/empty_state.dart';
 import '../ui/screen.dart';
@@ -20,11 +21,11 @@ class PassportScreen extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('For staff'),
-        content: const Text('Press “Reward given” once you have handed over the reward. The passport then shows it has been claimed.'),
+        title: Text(tr('For staff')),
+        content: Text(tr('Press “Reward given” once you have handed over the reward. The passport then shows it has been claimed.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Not yet')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reward given')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Not yet'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Reward given'))),
         ],
       ),
     );
@@ -38,10 +39,10 @@ class PassportScreen extends StatelessWidget {
     final state = context.watch<PassportState>();
 
     if (passport == null || passport.stamps.isEmpty) {
-      return const KScreen(title: 'Passport', page: 'passport', children: [
+      return KScreen(title: tr('Passport'), page: 'passport', children: [
         Padding(
-          padding: EdgeInsets.fromLTRB(20, 40, 20, 0),
-          child: EmptyState(icon: Ph.gift, title: 'No passport this season', body: 'The park has not set up a stamp trail yet. Check back on your next visit.'),
+          padding: const EdgeInsets.fromLTRB(20, 40, 20, 0),
+          child: EmptyState(icon: Ph.gift, title: tr('No passport this season'), body: tr('The park has not set up a stamp trail yet. Check back on your next visit.')),
         ),
       ]);
     }
@@ -52,7 +53,7 @@ class PassportScreen extends StatelessWidget {
 
     return KScreen(
       title: passport.title,
-      subtitle: '$count of $total stamps found',
+      subtitle: tr('{count} of {total} stamps found', args: {'count': count, 'total': total}),
       page: 'passport',
       padded: false,
       colors: featureGradient['programme'],
@@ -68,12 +69,12 @@ class PassportScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                complete ? 'You found every stamp!' : 'Find the posters around the park and scan them to collect each stamp.',
+                complete ? tr('You found every stamp!') : tr('Find the posters around the park and scan them to collect each stamp.'),
                 style: TextStyle(fontSize: 14, height: 20 / 14, fontWeight: complete ? FontWeight.w800 : FontWeight.w500, color: c.text),
               ),
               if (!complete) ...[
                 const SizedBox(height: 12),
-                KButton('Scan a stamp', small: true, icon: Ph.scan, onPressed: () => context.push('/scan')),
+                KButton(tr('Scan a stamp'), small: true, icon: Ph.scan, onPressed: () => context.push('/scan')),
               ],
             ]),
           ),
@@ -118,7 +119,11 @@ class _StampTile extends StatelessWidget {
     final found = foundAt != null;
     return Tap(
       onTap: onTap,
-      label: found ? '$name, found' : '$name, not found yet${clue != null ? '. Clue: $clue' : ''}',
+      label: found
+          ? tr('{name}, found', args: {'name': name})
+          : clue == null
+              ? tr('{name}, not found yet', args: {'name': name})
+              : tr('{name}, not found yet. Clue: {clue}', args: {'name': name, 'clue': clue}),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(
@@ -132,7 +137,7 @@ class _StampTile extends StatelessWidget {
           Text(found ? name : '?', maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: found ? c.text : c.sub)),
           const SizedBox(height: 3),
           Text(
-            found ? DateFormat('d MMM').format(foundAt!) : (clue ?? 'Not found yet'),
+            found ? DateFormat('d MMM', dateLocale).format(foundAt!) : (clue ?? tr('Not found yet')),
             maxLines: 3,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
@@ -160,16 +165,16 @@ class _Reward extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('🏆  PASSPORT COMPLETE', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Tokens.gold)),
+        Text('🏆  ${tr('PASSPORT COMPLETE')}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: Tokens.gold)),
         const SizedBox(height: 6),
-        Text(reward ?? 'Show this screen to a member of staff.', style: const TextStyle(fontFamily: Tokens.display, fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, color: Colors.white)),
+        Text(reward ?? tr('Show this screen to a member of staff.'), style: const TextStyle(fontFamily: Tokens.display, fontSize: 19, height: 1.3, fontWeight: FontWeight.w800, color: Colors.white)),
         const SizedBox(height: 10),
         claimedAt != null
-            ? Text('Reward given ${DateFormat('d MMM, HH:mm').format(claimedAt!)}', style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF)))
+            ? Text(tr('Reward given {when}', args: {'when': DateFormat('d MMM, HH:mm', dateLocale).format(claimedAt!)}), style: const TextStyle(fontSize: 13, color: Color(0xCCFFFFFF)))
             : const _LiveClock(),
         if (claimedAt == null) ...[
           const SizedBox(height: 12),
-          KButton('For staff: reward given', small: true, onPressed: onClaim),
+          KButton(tr('For staff: reward given'), small: true, onPressed: onClaim),
         ],
       ]),
     );
@@ -200,7 +205,7 @@ class _LiveClockState extends State<_LiveClock> {
 
   @override
   Widget build(BuildContext context) => Text(
-        DateFormat('EEEE d MMMM · HH:mm:ss').format(DateTime.now()),
+        DateFormat('EEEE d MMMM · HH:mm:ss', dateLocale).format(DateTime.now()),
         style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xE6FFFFFF), fontFeatures: [FontFeature.tabularFigures()]),
       );
 }

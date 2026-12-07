@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import '../screens/map/map_logic.dart' show walkMins;
 import 'location.dart';
 import 'models.dart';
@@ -36,14 +37,17 @@ void useFacilityCategories(List<FacilityCategory> categories) {
 bool facilityHidden(String type) => _categories[type]?.visible == false;
 
 /// A type as a guest reads it: the name set in the admin, "Toilets", or a tidied version of a type the app does not
-/// know ("WATER_POINT" → "Water point").
+/// know ("WATER_POINT" → "Water point"). The standard names are put into the guest's language; a name of the park's own
+/// shows as written.
 String facilityLabel(String type) {
   final set = _categories[type]?.label;
-  if (set != null && set.isNotEmpty) return set;
+  if (set != null && set.isNotEmpty) return tr(set);
   final known = _label[type];
-  if (known != null) return known;
+  if (known != null) return tr(known);
   final words = type.replaceAll('_', ' ').trim().toLowerCase();
-  return words.isEmpty ? type : '${words[0].toUpperCase()}${words.substring(1)}';
+  if (words.isEmpty) return type;
+  final tidied = '${words[0].toUpperCase()}${words.substring(1)}';
+  return tr(tidied);
 }
 
 String facilityEmoji(String type) => _categories[type]?.emoji ?? _emoji[type] ?? '📍';
@@ -67,8 +71,10 @@ class Spot {
 String? distanceLabel(double? meters) {
   final m = meters;
   if (m == null) return null;
-  if (m <= 2500) return '${walkMins(m * 1.25)} min walk';
-  return '${(m / 1000).toStringAsFixed(1)} km away';
+  if (m <= 2500) return tr('{n} min walk', args: {'n': walkMins(m * 1.25)});
+  var km = (m / 1000).toStringAsFixed(1);
+  if (appLanguage != 'en') km = km.replaceAll('.', ','); // the other four write a decimal comma
+  return tr('{n} km away', args: {'n': km});
 }
 
 /// A kind of place and the spots of it, nearest first when the guest's position is known.

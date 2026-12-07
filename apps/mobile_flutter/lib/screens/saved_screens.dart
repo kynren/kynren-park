@@ -13,6 +13,7 @@ import '../ui/managed_image.dart';
 import '../ui/screen.dart';
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 /// A list of attractions the guest has saved (favourites, or ones they have done), or its empty state.
 class AttractionListScreen extends StatelessWidget {
@@ -27,7 +28,7 @@ class AttractionListScreen extends StatelessWidget {
     final items = ids == null ? <Attraction>[] : (bundle?.attractions ?? <Attraction>[]).where((a) => ids!.contains(a.id)).toList();
     return KScreen(
       title: title,
-      subtitle: 'Shows and places you have saved',
+      subtitle: tr('Shows and places you have saved'),
       page: page,
       colors: featureGradient['programme'],
       children: [
@@ -39,7 +40,7 @@ class AttractionListScreen extends StatelessWidget {
                 leading: RowPicture(image: a.heroImage, color: featureGradient['programme']![0], icon: Ph.starFill),
                 title: a.name,
                 sub: (a.tagline ?? '').isNotEmpty ? a.tagline : null,
-                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(a.category.replaceAll('_', ' ').toLowerCase(), style: TextStyle(fontSize: 11.5, color: c.sub)))],
+                lines: [Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr(a.category.replaceAll('_', ' ').toLowerCase(), ctx: 'category'), style: TextStyle(fontSize: 11.5, color: c.sub)))],
               ),
           ])
         else
@@ -54,7 +55,7 @@ class AttractionListScreen extends StatelessWidget {
               const SizedBox(height: 6),
               Text(emptyBody, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, height: 21 / 14.5, color: c.sub)),
               const SizedBox(height: 18),
-              KButton('Discover', onPressed: () => context.push('/shows')),
+              KButton(tr('Discover'), onPressed: () => context.push('/shows')),
             ]),
           ),
       ],
@@ -67,11 +68,11 @@ class FavoritesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AttractionListScreen(
         page: 'favorites',
-        title: 'My favourites',
-        label: 'MY FAVOURITES',
+        title: tr('My favourites'),
+        label: tr('MY FAVOURITES'),
         slot: 'favorites.empty',
-        emptyHeading: 'Create your favourites list',
-        emptyBody: 'Shows, restaurants and activities appear here when you mark them as favourites.',
+        emptyHeading: tr('Create your favourites list'),
+        emptyBody: tr('Shows, restaurants and activities appear here when you mark them as favourites.'),
         ids: context.watch<FavoritesState>().ids,
       );
 }
@@ -105,11 +106,11 @@ class _SeenScreenState extends State<SeenScreen> {
     _load(context.watch<AuthState>().user);
     return AttractionListScreen(
       page: 'seen',
-      title: 'I did it',
-      label: 'I DID IT',
+      title: tr('I did it'),
+      label: tr('I DID IT'),
       slot: 'seen.empty',
-      emptyHeading: 'Write your story at Kynren',
-      emptyBody: 'Shows, restaurants and activities appear here when you mark them as done.',
+      emptyHeading: tr('Write your story at Kynren'),
+      emptyBody: tr('Shows, restaurants and activities appear here when you mark them as done.'),
       ids: _ids,
     );
   }

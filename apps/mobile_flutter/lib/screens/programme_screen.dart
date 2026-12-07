@@ -26,6 +26,10 @@ import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
+import '../ui/programme_card.dart';
+import '../ui/show_cards.dart';
+import '../l10n/tr.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 // Screen edge, then the card's own padding: the ruler and every show's timeline sit inside identical
 // cards, so their hours line up.
@@ -49,18 +53,22 @@ class ProgrammeScreen extends StatefulWidget {
 
 enum _Filter { all, soon, mine, favourites, day, evening }
 
-const _filterLabels = {
-  _Filter.all: 'All',
-  _Filter.soon: 'On now & soon',
-  _Filter.mine: 'My day',
-  _Filter.favourites: 'Favourites',
-  _Filter.day: 'Daytime',
-  _Filter.evening: 'Evening',
-};
+String _filterLabel(_Filter f) => switch (f) {
+      _Filter.all => tr('All'),
+      _Filter.soon => tr('On now & soon'),
+      _Filter.mine => tr('My day'),
+      _Filter.favourites => tr('Favourites'),
+      _Filter.day => tr('Daytime'),
+      _Filter.evening => tr('Evening'),
+    };
+
+/// Whether the guest last looked at the day as picture cards or as the time bar.
+const _viewKey = 'kynren_programme_view';
 
 class _ProgrammeScreenState extends State<ProgrammeScreen> {
   Timer? _tick;
   _Filter _filter = _Filter.all;
+  bool _timeline = false;
   /// The show times this guest (or their group) picked for today.
   Set<String> get _mine => context.read<MyDayState>().ids;
 
@@ -74,6 +82,9 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
       if (sync.date != today) sync.setDate(today);
       context.read<UnreadNotifications>().refresh();
     });
+    SharedPreferences.getInstance().then((p) {
+      if (mounted && p.getString(_viewKey) == 'timeline') setState(() => _timeline = true);
+    }).catchError((_) {});
     // Re-check which sessions have finished once a minute so a show drops off on its own.
     _tick = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
   }
@@ -84,11 +95,16 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     super.dispose();
   }
 
+  void _setView(bool timeline) {
+    setState(() => _timeline = timeline);
+    SharedPreferences.getInstance().then((p) => p.setString(_viewKey, timeline ? 'timeline' : 'cards')).catchError((_) => false);
+  }
+
   Future<void> _addToCalendar(Session s) async {
     try {
       await addSessionToCalendar(s);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t open your calendar. Try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open your calendar. Try again.'))));
     }
   }
 
@@ -103,7 +119,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t open sharing. Try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open sharing. Try again.'))));
     }
   }
 
@@ -111,7 +127,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     try {
       await addSessionsToCalendar(sessions);
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Couldn’t open your calendar. Try again.')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open your calendar. Try again.'))));
     }
   }
 
@@ -148,10 +164,52 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           },
           onShare: () {
             Navigator.pop(sheet);
-            _share('${a.name} · ${fmtTime(s.revisedStart ?? s.startTime)} today at Kynren – The Storied Lands');
+            _share(tr('{name} · {time} today at Kynren – The Storied Lands', args: {'name': a.name, 'time': fmtTime(s.revisedStart ?? s.startTime)}));
           },
         ),
       ),
+    );
+  }
+
+  /// One show as a picture card with its times as buttons.
+  Widget _showCard(Attraction a, List<Session> sessions, RunLine? line, {required bool featured, required int? walk, required bool fav, required VoidCallback onFav}) {
+    final status = _statusOf(sessions);
+    final badge = status != null
+        ? (text: status.$1, color: status.$2)
+        : line != null && (line.live || line.soon)
+            ? (text: line.text, color: line.live ? Tokens.danger : const Color(0xFFD97706))
+            : null;
+    TimeButton time(Session s) {
+      final dead = s.status == 'CANCELLED', picked = _mine.contains(s.id);
+      final at = fmtTime(s.revisedStart ?? s.startTime);
+      return TimeButton(
+        text: dead ? tr('{time} cancelled', args: {'time': at}) : '${picked ? '✓ ' : ''}$at',
+        kind: dead ? TimeKind.cancelled : picked ? TimeKind.picked : s.id == line?.session.id ? TimeKind.next : TimeKind.later,
+        label: '$at, ${picked ? tr('in your day') : tr('details')}',
+        onTap: () => _openSession(s, a, walk: walk),
+      );
+    }
+
+    return ProgrammeCard(
+      name: a.name,
+      picture: showPicture(a),
+      color: categoryColor[a.category] ?? Tokens.brand,
+      eyebrow: featured && line != null ? (line.live ? tr('ON NOW') : tr('UP NEXT')) : null,
+      badge: badge,
+      meta: [
+        if (a.sortOrder >= 90) tr('NEW'), // convention: a high sortOrder flags "new" attractions
+        tr('{n} mins', args: {'n': a.durationMins}),
+        if (walk != null) tr('{n} min walk', args: {'n': walk}),
+      ].join(' · '),
+      actions: [
+        PictureButton(icon: fav ? Ph.heartFill : Ph.heart, color: fav ? Tokens.danger : null, label: fav ? tr('Remove {name} from your favourites', args: {'name': a.name}) : tr('Add {name} to your favourites', args: {'name': a.name}), onTap: onFav),
+        PictureButton(icon: Ph.mapPin, label: tr('Show {name} on the map', args: {'name': a.name}), onTap: () => context.go('/map?focus=${a.id}')),
+      ],
+      // something running all day (a maze) has one button for its hours rather than a wall of times
+      times: sessions.length > 4
+          ? [TimeButton(text: tr('From {from} to {to}', args: {'from': fmtTime(sessions.first.startTime), 'to': fmtTime(sessions.last.endTime)}), kind: TimeKind.later, label: tr('Details for {name}', args: {'name': a.name}), onTap: () => _openSession(line?.session ?? sessions.first, a, walk: walk))]
+          : [for (final s in sessions) time(s)],
+      onOpen: () => context.push('/attraction/${a.slug}'),
     );
   }
 
@@ -234,15 +292,45 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
     final nextDay = allRows.isEmpty && next != null && next.compareTo(today) > 0 ? next : null;
 
     return KScreen(
-      title: 'Programme',
-      subtitle: nextDay != null ? 'The next shows and when they start' : 'Every show today and when it starts',
+      title: tr('Programme'),
+      subtitle: nextDay != null ? tr('The next shows and when they start') : tr('Every show today and when it starts'),
       page: 'programme',
       colors: featureGradient['programme'],
       padded: false,
       children: [
-        if (upNext != null && upAttraction != null)
+        if (allRows.isNotEmpty)
           Padding(
-            padding: const EdgeInsets.fromLTRB(_edge, 20, _edge, 0),
+            padding: const EdgeInsets.fromLTRB(_edge, 18, _edge, 0),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(tr('Today'), style: TextStyle(fontFamily: Tokens.display, fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.4, color: c.text)),
+                  const SizedBox(height: 2),
+                  Row(children: [
+                    Flexible(child: Text(longDay(today), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, color: c.sub))),
+                    const SizedBox(width: 10),
+                    Container(width: 7, height: 7, decoration: const BoxDecoration(color: Tokens.danger, shape: BoxShape.circle)),
+                    const SizedBox(width: 5),
+                    Text(tr('Now {time}', args: {'time': fmtTime(nowDt.toIso8601String())}), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sub)),
+                  ]),
+                ]),
+              ),
+              const SizedBox(width: 12),
+              Tap(
+                onTap: () => _share(programmeText(tr('Kynren – The Storied Lands · Today, {day}', args: {'day': longDay(today)}), [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
+                label: tr('Share today’s programme'),
+                child: Container(width: 42, height: 42, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Ph.export, color: c.link, size: 20)),
+              ),
+            ]),
+          ),
+        if (allRows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_edge, 14, _edge, 0),
+            child: _ViewSwitch(timeline: _timeline, onChanged: _setView),
+          ),
+        if (_timeline && upNext != null && upAttraction != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(_edge, 14, _edge, 0),
             child: _UpNextCard(
               attraction: upAttraction,
               line: upNext.line,
@@ -259,34 +347,42 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               plan: plan,
               onRemove: _toggleMine,
               onCalendar: () => _addAllToCalendar(plan.ordered),
-              onShare: () => _share(myDayText('My day at Kynren – The Storied Lands · ${longDay(today)}', plan.ordered)),
+              onShare: () => _share(myDayText(tr('My day at Kynren – The Storied Lands · {day}', args: {'day': longDay(today)}), plan.ordered)),
               onClear: _clearMine,
             ),
           ),
-        if (ruler != null)
+        if (allRows.isNotEmpty) const SizedBox(height: 14),
+        if (allRows.isNotEmpty)
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: _edge),
+              children: [
+                for (final f in _Filter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Tap(
+                      onTap: () => setState(() => _filter = f),
+                      label: _filterLabel(f),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(color: _filter == f ? c.primary : c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: _filter == f ? c.primary : c.line)),
+                        child: Text(f == _Filter.mine && plan.ordered.isNotEmpty ? tr('My day ({n})', args: {'n': plan.ordered.length}) : _filterLabel(f), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _filter == f ? Colors.white : c.text)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        if (allRows.isNotEmpty) const SizedBox(height: 14),
+        if (_timeline && ruler != null && rows.isNotEmpty)
           Padding(
-            padding: EdgeInsets.fromLTRB(_edge, upNext != null ? 14 : 20, _edge, 14),
+            padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, 14),
             child: KCard(
               padding: const EdgeInsets.all(_cardPad),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(Ph.calendarBlank, color: c.link, size: 18),
-                  const SizedBox(width: 8),
-                  Text('Today · ${shortDay(today)}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
-                  const Spacer(),
-                  if (nowMin >= ruler.start && nowMin <= ruler.end) ...[
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(color: Tokens.danger, shape: BoxShape.circle)),
-                    const SizedBox(width: 5),
-                    Text('Now ${fmtTime(nowDt.toIso8601String())}', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.sub)),
-                    const SizedBox(width: 10),
-                  ],
-                  Tap(
-                    onTap: () => _share(programmeText('Kynren – The Storied Lands · Today, ${longDay(today)}', [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
-                    label: 'Share today’s programme',
-                    child: Icon(Ph.export, color: c.link, size: 20),
-                  ),
-                ]),
-                const SizedBox(height: 6),
                 SizedBox(
                   height: _rulerH,
                   width: double.infinity,
@@ -315,31 +411,6 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               ]),
             ),
           ),
-        if (allRows.isNotEmpty)
-          SizedBox(
-            height: 40,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: _edge),
-              children: [
-                for (final f in _Filter.values)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: Tap(
-                      onTap: () => setState(() => _filter = f),
-                      label: _filterLabels[f],
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: _filter == f ? c.primary : c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: _filter == f ? c.primary : c.line)),
-                        child: Text(f == _Filter.mine && plan.ordered.isNotEmpty ? 'My day (${plan.ordered.length})' : _filterLabels[f]!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: _filter == f ? Colors.white : c.text)),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        if (allRows.isNotEmpty) const SizedBox(height: 14),
         if (bundle == null)
           const Padding(padding: EdgeInsets.all(_edge), child: Column(children: [SkeletonCard(), SizedBox(height: 20), SkeletonCard()]))
         else if (allRows.isNotEmpty && rows.isEmpty)
@@ -348,10 +419,10 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
             alignment: Alignment.center,
             child: Text(
               switch (_filter) {
-                _Filter.favourites => 'No favourites on today. Tap ♡ on a show to keep it here.',
-                _Filter.mine => 'Nothing picked yet. Tap a show time and choose “Add to my day”.',
-                _Filter.soon => 'Nothing is on or starting within the hour.',
-                _ => 'Nothing to show here today.',
+                _Filter.favourites => tr('No favourites on today. Tap ♡ on a show to keep it here.'),
+                _Filter.mine => tr('Nothing picked yet. Tap a show time and choose “Add to my day”.'),
+                _Filter.soon => tr('Nothing is on or starting within the hour.'),
+                _ => tr('Nothing to show here today.'),
               },
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, height: 21 / 15, color: c.sub),
@@ -379,13 +450,30 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               const SizedBox(height: 14),
               Text(
                 // a later day is shown above; an older bundle may still name today, which would read as wrong once the shows are over
-                next == null ? 'The programme isn’t available yet.' : 'There are no more shows today. The next programme will be available soon.',
+                next == null ? tr('The programme isn’t available yet.') : tr('There are no more shows today. The next programme will be available soon.'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, height: 23 / 16.5, color: c.text),
               ),
             ]),
           ),
-        if (bundle != null && rows.isNotEmpty)
+        if (!_timeline && bundle != null && rows.isNotEmpty)
+          for (var i = 0; i < rows.length; i++)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, 14),
+              child: Reveal(
+                index: i,
+                child: _showCard(
+                  rows[i].a,
+                  byAttraction[rows[i].a.id] ?? const [],
+                  lines[rows[i].a.id],
+                  featured: i == 0 && upNext?.attractionId == rows[i].a.id,
+                  walk: _walkTo(rows[i].a, gps, pois),
+                  fav: favs.contains(rows[i].a.id),
+                  onFav: () => user == null ? context.push('/auth') : context.read<FavoritesState>().toggle(rows[i].a.id),
+                ),
+              ),
+            ),
+        if (_timeline && bundle != null && rows.isNotEmpty)
           Padding(
             padding: const EdgeInsets.fromLTRB(_edge, 0, _edge, 14),
             child: GroupedList(indent: _cardPad, rows: [
@@ -415,6 +503,44 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
   }
 }
 
+/// Cancelled or delayed, said once for the whole show.
+(String, Color)? _statusOf(List<Session> sessions) {
+  final cancelled = sessions.where((x) => x.status == 'CANCELLED').length;
+  if (sessions.isNotEmpty && cancelled == sessions.length) return (tr('Cancelled today'), Tokens.danger);
+  if (cancelled > 0) return (tr('Some times cancelled'), Tokens.danger);
+  return sessions.any((x) => x.status == 'DELAYED') ? (tr('Delayed'), Tokens.warn) : null;
+}
+
+/// "Cards" or "Timeline".
+class _ViewSwitch extends StatelessWidget {
+  final bool timeline;
+  final ValueChanged<bool> onChanged;
+  const _ViewSwitch({required this.timeline, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ui;
+    Widget side(String text, bool on, bool value) => Expanded(
+          child: Tap(
+            onTap: () => onChanged(value),
+            label: text,
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(color: on ? c.card : Colors.transparent, borderRadius: BorderRadius.circular(999), boxShadow: on ? softShadow(context.isDark) : null),
+              child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: on ? c.text : c.sub)),
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(999)),
+      child: Row(children: [side(tr('Cards'), !timeline, false), side(tr('Timeline'), timeline, true)]),
+    );
+  }
+}
+
 class _ProgramRow extends StatelessWidget {
   final Attraction attraction;
   final List<Session> sessions;
@@ -437,14 +563,7 @@ class _ProgramRow extends StatelessWidget {
     final c = context.ui;
     final continuous = sessions.length > 4;
     final isNew = attraction.sortOrder >= 90; // convention: a high sortOrder flags "new" attractions
-    final cancelled = sessions.where((x) => x.status == 'CANCELLED').length;
-    final status = sessions.isNotEmpty && cancelled == sessions.length
-        ? ('Cancelled', Tokens.danger)
-        : cancelled > 0
-            ? ('Some times cancelled', Tokens.danger)
-            : sessions.any((x) => x.status == 'DELAYED')
-                ? ('Delayed', Tokens.warn)
-                : null;
+    final status = _statusOf(sessions);
 
     Widget timeLabel(String text, Color color) => Padding(padding: const EdgeInsets.only(bottom: 5), child: Text(text, maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color)));
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
@@ -456,7 +575,7 @@ class _ProgramRow extends StatelessWidget {
       final picked = mine.contains(s.id);
       return Tap(
         onTap: () => onTime(s),
-        label: '${fmtTime(s.revisedStart ?? s.startTime)}, ${picked ? 'in your day' : 'details'}',
+        label: '${fmtTime(s.revisedStart ?? s.startTime)}, ${picked ? tr('in your day') : tr('details')}',
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           timeLabel('${picked ? '✓ ' : ''}${fmtTime(s.revisedStart ?? s.startTime)}', dead ? Tokens.danger : c.text),
           Opacity(opacity: dead ? 0.5 : 1, child: Container(width: barW, height: 11, decoration: BoxDecoration(color: dead ? Tokens.danger : picked ? Tokens.gold : c.primary, borderRadius: BorderRadius.circular(6)))),
@@ -470,14 +589,14 @@ class _ProgramRow extends StatelessWidget {
     Widget track;
     if (continuous) {
       final a = sessions.first, b = sessions.last;
-      final text = 'From ${fmtTime(a.startTime)} to ${fmtTime(b.endTime)}';
+      final text = tr('From {from} to {to}', args: {'from': fmtTime(a.startTime), 'to': fmtTime(b.endTime)});
       final left = math.max(0.0, math.min(pos(_mins(a.revisedStart ?? a.startTime)), trackW - 150 * scale));
       final width = math.max(40.0, math.min(pos(_mins(b.endTime)), trackW) - left);
       track = Padding(
         padding: EdgeInsets.only(left: offBar ? 0 : left),
         child: Tap(
           onTap: () => onTime(line?.session ?? a),
-          label: 'Details for ${attraction.name}',
+          label: tr('Details for {name}', args: {'name': attraction.name}),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             timeLabel(text, c.text),
             Container(width: offBar ? trackW : width, height: 11, decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(6))),
@@ -523,11 +642,11 @@ class _ProgramRow extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(color: Tokens.gold, borderRadius: BorderRadius.circular(4)),
-                        child: const Text('NEW', style: TextStyle(color: Color(0xFF3A2C00), fontSize: 10, fontWeight: FontWeight.w800)),
+                        child: Text(tr('NEW'), style: const TextStyle(color: Color(0xFF3A2C00), fontSize: 10, fontWeight: FontWeight.w800)),
                       ),
                     ],
                   ]),
-                  Padding(padding: const EdgeInsets.only(top: 2), child: Text('${attraction.durationMins} mins · ${sessions.length} ${sessions.length == 1 ? 'time' : 'times'}${walk == null ? '' : ' · $walk min walk'}', style: TextStyle(fontSize: 12.5, color: c.sub))),
+                  Padding(padding: const EdgeInsets.only(top: 2), child: Text('${tr('{n} mins', args: {'n': attraction.durationMins})} · ${trn(sessions.length, '{n} time', '{n} times')}${walk == null ? '' : ' · ${tr('{n} min walk', args: {'n': walk})}'}', style: TextStyle(fontSize: 12.5, color: c.sub))),
                   if (status != null)
                     Padding(padding: const EdgeInsets.only(top: 3), child: Text(status.$1, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: status.$2)))
                   else if (line != null && (line!.live || line!.soon))
@@ -543,8 +662,8 @@ class _ProgramRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 4),
-            ListAction(icon: fav ? Ph.heartFill : Ph.heart, color: fav ? Tokens.danger : c.link, label: fav ? 'Remove ${attraction.name} from your favourites' : 'Add ${attraction.name} to your favourites', onTap: onFav),
-            ListAction(icon: Ph.mapPin, label: 'Show ${attraction.name} on the map', onTap: onMap),
+            ListAction(icon: fav ? Ph.heartFill : Ph.heart, color: fav ? Tokens.danger : c.link, label: fav ? tr('Remove {name} from your favourites', args: {'name': attraction.name}) : tr('Add {name} to your favourites', args: {'name': attraction.name}), onTap: onFav),
+            ListAction(icon: Ph.mapPin, label: tr('Show {name} on the map', args: {'name': attraction.name}), onTap: onMap),
           ]),
         ),
         // The time bar: always whole, with every time in view.
@@ -578,17 +697,17 @@ class _UpNextCard extends StatelessWidget {
             onTap: onTap,
             label: attraction.name,
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(line.live ? 'ON NOW' : 'UP NEXT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: accent)),
+              Text(line.live ? tr('ON NOW') : tr('UP NEXT'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: accent)),
               const SizedBox(height: 3),
               Text(attraction.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontFamily: Tokens.display, fontSize: 17, fontWeight: FontWeight.w700, color: c.text)),
               const SizedBox(height: 2),
-              Text('${line.live || line.soon ? line.text : '${line.text} today'}${walk == null ? '' : ' · $walk min walk'}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
+              Text('${line.live || line.soon ? line.text : tr('{what} today', args: {'what': line.text})}${walk == null ? '' : ' · ${tr('{n} min walk', args: {'n': walk})}'}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
             ]),
           ),
         ),
         const SizedBox(width: 12),
-        if (!line.live) ...[action(Ph.calendarPlus, 'Add ${attraction.name} to your calendar', onCalendar), const SizedBox(width: 8)],
-        action(Ph.mapPin, 'Show ${attraction.name} on the map', onMap),
+        if (!line.live) ...[action(Ph.calendarPlus, tr('Add {name} to your calendar', args: {'name': attraction.name}), onCalendar), const SizedBox(width: 8)],
+        action(Ph.mapPin, tr('Show {name} on the map', args: {'name': attraction.name}), onMap),
       ]),
     );
   }
@@ -625,19 +744,19 @@ class _MyDayCard extends StatelessWidget {
         Row(children: [
           const Icon(Ph.starFill, color: Tokens.gold, size: 20),
           const SizedBox(width: 8),
-          Expanded(child: Text('My day · ${plan.ordered.length} ${plan.ordered.length == 1 ? 'show' : 'shows'}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
+          Expanded(child: Text(trn(plan.ordered.length, 'My day · {n} show', 'My day · {n} shows'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
         ]),
         const SizedBox(height: 8),
         for (final s in plan.ordered) ...[
           Row(children: [
             SizedBox(width: 52, child: Text(sessionTimeText(s), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.text))),
             Expanded(child: Text(s.attractionName, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.text))),
-            Tap(onTap: () => onRemove(s), label: 'Remove ${s.attractionName} from my day', child: Padding(padding: const EdgeInsets.all(6), child: Icon(Ph.x, size: 18, color: c.sub))),
+            Tap(onTap: () => onRemove(s), label: tr('Remove {name} from my day', args: {'name': s.attractionName}), child: Padding(padding: const EdgeInsets.all(6), child: Icon(Ph.x, size: 18, color: c.sub))),
           ]),
           if (s.canOverlap)
             Padding(
               padding: const EdgeInsets.only(left: 52, bottom: 4),
-              child: Text('Runs alongside your other shows', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.sub)),
+              child: Text(tr('Runs alongside your other shows'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.sub)),
             ),
           if (noteFor[s.id] != null)
             Padding(
@@ -651,9 +770,9 @@ class _MyDayCard extends StatelessWidget {
         ],
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
-          action(Ph.calendarPlus, 'Add all to calendar', onCalendar),
-          action(Ph.export, 'Share', onShare),
-          action(Ph.trash, 'Clear', onClear),
+          action(Ph.calendarPlus, tr('Add all to calendar'), onCalendar),
+          action(Ph.export, tr('Share'), onShare),
+          action(Ph.trash, tr('Clear'), onClear),
         ]),
       ]),
     );
@@ -693,20 +812,20 @@ class _SessionSheet extends StatelessWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           Text(attraction.name, style: TextStyle(fontFamily: Tokens.display, fontSize: 20, fontWeight: FontWeight.w700, color: c.text)),
           const SizedBox(height: 4),
-          Text('${sessionTimeText(s)} – ${fmtTime(s.endTime)} · ${sessionMins(s)} mins${walk == null ? '' : ' · $walk min walk'}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sub)),
+          Text('${sessionTimeText(s)} – ${fmtTime(s.endTime)} · ${tr('{n} mins', args: {'n': sessionMins(s)})}${walk == null ? '' : ' · ${tr('{n} min walk', args: {'n': walk})}'}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.sub)),
           if (dead || moved || s.status == 'DELAYED' || (s.note ?? '').isNotEmpty) ...[
             const SizedBox(height: 8),
-            if (dead) const Text('This time is cancelled.', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.danger)),
-            if (!dead && moved) Text('Moved from ${fmtTime(s.startTime)}.', style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.warn)),
-            if (!dead && !moved && s.status == 'DELAYED') const Text('This show is delayed.', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.warn)),
+            if (dead) Text(tr('This time is cancelled.'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.danger)),
+            if (!dead && moved) Text(tr('Moved from {time}.', args: {'time': fmtTime(s.startTime)}), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.warn)),
+            if (!dead && !moved && s.status == 'DELAYED') Text(tr('This show is delayed.'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: Tokens.warn)),
             if ((s.note ?? '').isNotEmpty) Text(s.note!, style: TextStyle(fontSize: 13.5, color: c.sub)),
           ],
           const SizedBox(height: 6),
-          if (!dead) item(picked ? Ph.checkCircleFill : Ph.star, picked ? 'In my day · tap to remove' : 'Add to my day', onPick, color: picked ? Tokens.gold : null),
-          if (!dead) item(Ph.calendarPlus, 'Add to calendar', onCalendar),
-          item(Ph.mapPin, 'Find it on the map', onMap),
-          item(Ph.export, 'Share this time', onShare),
-          item(Ph.info, 'About the show', onOpen),
+          if (!dead) item(picked ? Ph.checkCircleFill : Ph.star, picked ? tr('In my day · tap to remove') : tr('Add to my day'), onPick, color: picked ? Tokens.gold : null),
+          if (!dead) item(Ph.calendarPlus, tr('Add to calendar'), onCalendar),
+          item(Ph.mapPin, tr('Find it on the map'), onMap),
+          item(Ph.export, tr('Share this time'), onShare),
+          item(Ph.info, tr('About the show'), onOpen),
         ]),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../core/eat_logic.dart';
 import '../core/models.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'controls.dart';
 import 'cover.dart';
 import 'grouped_list.dart';
@@ -58,7 +59,7 @@ class RestaurantCard extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(child: Text(state!.text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: stateColor))),
               ],
-              if (walk != null) Text('${state != null ? ' · ' : ''}$walk min walk', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
+              if (walk != null) Text('${state != null ? ' · ' : ''}${tr('{n} min walk', args: {'n': walk})}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),
             ]),
           ),
         if (diets.isNotEmpty)
@@ -69,13 +70,13 @@ class RestaurantCard extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                   decoration: BoxDecoration(color: c.soft, borderRadius: BorderRadius.circular(999)),
-                  child: Text(d, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Tokens.ok)),
+                  child: Text(tr(d), style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Tokens.ok)),
                 ),
             ]),
           ),
-        if (canOrder) Padding(padding: const EdgeInsets.only(top: 8), child: KButton('Order now', small: true, onPressed: open)),
+        if (canOrder) Padding(padding: const EdgeInsets.only(top: 8), child: KButton(tr('Order now'), small: true, onPressed: open)),
       ],
-      actions: [ListAction(icon: faved ? Ph.heartFill : Ph.heart, color: faved ? c.accent : c.link, label: faved ? 'Remove from favourites' : 'Add to favourites', onTap: onFav)],
+      actions: [ListAction(icon: faved ? Ph.heartFill : Ph.heart, color: faved ? c.accent : c.link, label: faved ? tr('Remove from favourites') : tr('Add to favourites'), onTap: onFav)],
     );
   }
 }

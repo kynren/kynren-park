@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/i18n.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/screen.dart';
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
@@ -14,11 +15,11 @@ class LanguageScreen extends StatelessWidget {
     final c = context.ui;
     final i18n = context.watch<I18nState>();
     return KScreen(
-      title: i18n.t('common.language'),
-      subtitle: 'Choose the language you read best',
+      title: tr('Language'),
+      subtitle: tr('Choose the language you read best'),
       page: 'language',
       children: [
-        Text('Every translation is built into the app and works offline.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
+        Text(tr('Every translation is built into the app and works offline.'), style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
         GroupedList(indent: symbolIndent, rows: [
           for (final l in locales)
             ListLine(

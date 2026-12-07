@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'kimage.dart';
 import 'tap.dart';
 
@@ -32,7 +33,7 @@ class DishPicture extends StatelessWidget {
           ),
         ),
       ),
-      label: 'Picture of $name',
+      label: tr('Picture of {name}', args: {'name': name}),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(width: size, height: size, child: KImage(url, fit: BoxFit.cover, cacheWidth: 240, placeholder: blank, error: blank)),

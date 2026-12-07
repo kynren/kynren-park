@@ -7,6 +7,7 @@ import '../core/passport.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 // Accepts kynren://spot/<type>/<id> (and an https .../s/<type>/<id> fallback).
 ({String type, String id})? _parseSpot(String data) {
@@ -51,7 +52,10 @@ class _ScanScreenState extends State<ScanScreen> {
     }
     final msg = ScaffoldMessenger.of(context);
     context.pushReplacement('/passport');
-    msg.showSnackBar(SnackBar(content: Text(r.result == StampResult.added ? '${r.stamp!.emoji} Stamp collected: ${r.stamp!.name}!' : 'You already have the ${r.stamp!.name} stamp.')));
+    msg.showSnackBar(SnackBar(
+        content: Text(r.result == StampResult.added
+            ? tr('{emoji} Stamp collected: {name}!', args: {'emoji': r.stamp!.emoji, 'name': r.stamp!.name})
+            : tr('You already have the {name} stamp.', args: {'name': r.stamp!.name}))));
   }
 
   void _onScanned(BarcodeCapture capture) {
@@ -102,14 +106,14 @@ class _ScanScreenState extends State<ScanScreen> {
           errorBuilder: (context, error) => Padding(
             padding: const EdgeInsets.all(28),
             child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Text('Scan Kynren codes', style: TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 19.5, fontWeight: FontWeight.w800)),
+              Text(tr('Scan Kynren codes'), textAlign: TextAlign.center, style: const TextStyle(fontFamily: Tokens.display, color: Colors.white, fontSize: 19.5, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              const Text('Allow camera access to scan a code: a spot on the map, a menu item or product, a passport stamp or a group’s plan.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCFCFCF), fontSize: 15, height: 21 / 15)),
+              Text(tr('Allow camera access to scan a code: a spot on the map, a menu item or product, a passport stamp or a group’s plan.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFFCFCFCF), fontSize: 15, height: 21 / 15)),
               const SizedBox(height: 26),
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: c.primary, padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 34), shape: const StadiumBorder()),
                 onPressed: () => _controller.start(),
-                child: const Text('Allow camera', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                child: Text(tr('Allow camera'), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
               ),
             ]),
           ),
@@ -119,7 +123,7 @@ class _ScanScreenState extends State<ScanScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 240, height: 240, decoration: BoxDecoration(borderRadius: BorderRadius.circular(28), border: Border.all(color: const Color(0xE6FFFFFF), width: 3))),
               const SizedBox(height: 22),
-              const Text('Point at a Kynren QR code', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Color(0x99000000), blurRadius: 6)])),
+              Text(tr('Point at a Kynren QR code'), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600, shadows: [Shadow(color: Color(0x99000000), blurRadius: 6)])),
             ]),
           ),
         ),
@@ -128,7 +132,7 @@ class _ScanScreenState extends State<ScanScreen> {
             bottom: MediaQuery.paddingOf(context).bottom + 96,
             left: 0,
             right: 0,
-            child: Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: const Color(0xF0D64545), borderRadius: BorderRadius.circular(10)), child: Text(_error, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
+            child: Center(child: Container(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10), decoration: BoxDecoration(color: const Color(0xF0D64545), borderRadius: BorderRadius.circular(10)), child: Text(tr(_error), textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)))),
           ),
         Positioned(
           top: top + 10,

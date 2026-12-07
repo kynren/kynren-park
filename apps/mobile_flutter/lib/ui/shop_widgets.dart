@@ -4,6 +4,7 @@ import '../core/eat_logic.dart';
 import '../core/models.dart';
 import '../core/shop_logic.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'cover.dart';
 import 'grouped_list.dart';
 import 'tap.dart';
@@ -31,7 +32,7 @@ class OpenStatus extends StatelessWidget {
         const SizedBox(width: 6),
         Flexible(child: Text(state!.text, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: color))),
       ],
-      if (walk != null) Text('${state != null ? ' · ' : ''}$walk min walk', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sub)),
+      if (walk != null) Text('${state != null ? ' · ' : ''}${tr('{n} min walk', args: {'n': walk})}', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.sub)),
     ]);
   }
 }
@@ -48,7 +49,7 @@ class SaveHeart extends StatelessWidget {
     final c = context.ui;
     return Tap(
       onTap: onTap,
-      label: saved ? 'Remove $name from saved' : 'Save $name',
+      label: saved ? tr('Remove {name} from saved', args: {'name': name}) : tr('Save {name}', args: {'name': name}),
       child: Padding(padding: const EdgeInsets.all(10), child: Icon(saved ? Ph.heartFill : Ph.heart, size: 21, color: saved ? c.accent : c.sub)),
     );
   }
@@ -90,14 +91,14 @@ class ProductRow extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
-                        child: Text('${o.variant} ${poundsShort(o.priceCents)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.link)),
+                        child: Text('${tr(o.variant!)} ${poundsShort(o.priceCents)}', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: c.link)),
                       ),
                   ]),
                 ),
               if (product.soldOut)
                 Padding(
                   padding: const EdgeInsets.only(top: 6),
-                  child: Text('Sold out', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Tokens.danger)),
+                  child: Text(tr('Sold out'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Tokens.danger)),
                 ),
             ]),
           ),
@@ -110,7 +111,7 @@ class ProductRow extends StatelessWidget {
         SaveHeart(saved: saved, name: product.name, onTap: onSave),
       ]),
     );
-    return onTap == null ? row : Tap(onTap: onTap!, label: '${product.name}${shopName != null ? ' at $shopName' : ''}', child: row);
+    return onTap == null ? row : Tap(onTap: onTap!, label: shopName == null ? product.name : tr('{name} at {place}', args: {'name': product.name, 'place': shopName}), child: row);
   }
 }
 
@@ -138,7 +139,7 @@ class ShopCard extends StatelessWidget {
     final range = shopPriceRange(shop);
     final sub = [
       if ((shop.category ?? '').isNotEmpty) shop.category!,
-      if (count > 0) '$count product${count == 1 ? '' : 's'}',
+      if (count > 0) trn(count, '{n} product', '{n} products'),
       ?range,
     ].join(' · ');
     final picture = shop.heroImage ?? (shop.images.isNotEmpty ? shop.images.first : null);
@@ -149,7 +150,7 @@ class ShopCard extends StatelessWidget {
       title: shop.name,
       sub: sub,
       lines: [if (state != null || walk != null) Padding(padding: const EdgeInsets.only(top: 4), child: OpenStatus(state: state, walk: walk))],
-      actions: [ListAction(icon: Ph.mapPin, label: 'Show ${shop.name} on the map', onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
+      actions: [ListAction(icon: Ph.mapPin, label: tr('Show {name} on the map', args: {'name': shop.name}), onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}'))],
     );
   }
 }

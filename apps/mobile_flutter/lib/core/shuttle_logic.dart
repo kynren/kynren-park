@@ -1,3 +1,5 @@
+import '../l10n/tr.dart';
+
 /// What a guest wants from a shuttle timetable: when the next bus leaves a stop, and how long that is from now.
 class NextDeparture {
   final String time;
@@ -31,8 +33,8 @@ NextDeparture? nextDeparture(List<String> times, DateTime now) {
 
 /// "in 12 min", "in 1 h 5 min", "now".
 String untilText(int minutes) {
-  if (minutes <= 0) return 'now';
-  if (minutes < 60) return 'in $minutes min';
+  if (minutes <= 0) return tr('now', ctx: 'until');
+  if (minutes < 60) return tr('in {n} min', args: {'n': minutes});
   final h = minutes ~/ 60, m = minutes % 60;
-  return m == 0 ? 'in $h h' : 'in $h h $m min';
+  return m == 0 ? tr('in {h} h', args: {'h': h}) : tr('in {h} h {m} min', args: {'h': h, 'm': m});
 }

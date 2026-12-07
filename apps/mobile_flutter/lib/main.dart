@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'l10n/tr.dart';
 import 'package:provider/provider.dart';
 import 'app/overlays.dart';
 import 'app/router.dart';
@@ -33,7 +35,7 @@ class KynrenApp extends StatefulWidget {
   State<KynrenApp> createState() => _KynrenAppState();
 }
 
-class _KynrenAppState extends State<KynrenApp> {
+class _KynrenAppState extends State<KynrenApp> with WidgetsBindingObserver {
   final _sync = SyncState();
   final _auth = AuthState();
   final _favs = FavoritesState();
@@ -71,6 +73,7 @@ class _KynrenAppState extends State<KynrenApp> {
     _restaurantFavs.load();
     _savedDishes.load();
     _i18n.load();
+    WidgetsBinding.instance.addObserver(this); // to follow the phone if its language changes
     _themePref.load();
     _location.start();
     _myDay.load();
@@ -84,14 +87,18 @@ class _KynrenAppState extends State<KynrenApp> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [Text(title, style: const TextStyle(fontWeight: FontWeight.w800)), if (body.isNotEmpty) Text(body)]),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 6),
-        action: route == null ? null : SnackBarAction(label: 'Open', onPressed: () => router.push(route)),
+        action: route == null ? null : SnackBarAction(label: tr('Open', ctx: 'verb'), onPressed: () => router.push(route)),
       ));
     };
     _push.start();
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) => _i18n.load();
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _sync.dispose();
     _auth.dispose();
     _favs.dispose();
@@ -144,6 +151,10 @@ class _KynrenAppState extends State<KynrenApp> {
             darkTheme: buildTheme(true, primary: primary, accent: accent),
             themeMode: context.watch<ThemePref>().mode,
             routerConfig: router,
+            // Flutter's own words (Back, Copy, Paste and so on) in the guest's language too
+            locale: Locale(appLanguage),
+            supportedLocales: const [Locale('en'), Locale('fr'), Locale('es'), Locale('de'), Locale('nl')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
             // The launch splash, announcements and first-time cards sit above every screen.
             builder: (context, child) => StatusBarIcons(
               light: Theme.of(context).brightness == Brightness.dark,

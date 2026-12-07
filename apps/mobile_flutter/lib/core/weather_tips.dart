@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'models.dart';
 import 'visit.dart';
 
@@ -44,11 +45,10 @@ WeatherTip? weatherTip(Map<String, dynamic>? weather, {required List<Attraction>
   final wet = soon.where((h) => (h.rain ?? 0) >= rainLikely).firstOrNull;
   if (wet != null) {
     final covered = attractions.where((a) => a.covered).toList();
-    final when = wet.at == clock ? 'now' : 'around ${_hh(wet.at)}';
     return WeatherTip(
       '🌧️',
-      'Rain likely $when',
-      covered.isNotEmpty ? 'These are under cover, so they are good to head for:' : 'The restaurants and shops are good places to shelter.',
+      wet.at == clock ? tr('Rain likely now') : tr('Rain likely around {time}', args: {'time': _hh(wet.at)}),
+      covered.isNotEmpty ? tr('These are under cover, so they are good to head for:') : tr('The restaurants and shops are good places to shelter.'),
       suggest: covered,
     );
   }
@@ -59,13 +59,13 @@ WeatherTip? weatherTip(Map<String, dynamic>? weather, {required List<Attraction>
     final at = DateTime(start.year, start.month, start.day, start.hour);
     final h = hours.where((x) => x.at == at).firstOrNull;
     if (h?.temp != null && h!.temp! <= coldEvening && sessionEnd(evening).isAfter(now)) {
-      return WeatherTip('🧣', 'About ${h.temp!.round()}°C at ${evening.attractionName}', 'The stand gets cold after dark. Bring a warm layer, and a blanket if you have one.');
+      return WeatherTip('🧣', tr('About {temp}°C at {show}', args: {'temp': h.temp!.round(), 'show': evening.attractionName}), tr('The stand gets cold after dark. Bring a warm layer, and a blanket if you have one.'));
     }
   }
 
   final hot = hours.where((x) => !x.at.isBefore(clock)).map((x) => x.temp ?? -99).fold<double>(-99, (a, b) => b > a ? b : a);
   if (hot >= hotDay) {
-    return WeatherTip('☀️', 'Warm today: up to ${hot.round()}°C', 'Bring water, sun cream and a hat. There is shade in the restaurants and shops.');
+    return WeatherTip('☀️', tr('Warm today: up to {temp}°C', args: {'temp': hot.round()}), tr('Bring water, sun cream and a hat. There is shade in the restaurants and shops.'));
   }
   return null;
 }

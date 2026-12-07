@@ -5,6 +5,7 @@ import '../core/needs_logic.dart';
 import '../core/profile.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
@@ -29,35 +30,35 @@ class SuitsMeScreen extends StatelessWidget {
     Future<void> toggle(Need n) => profile.update({needKey[n]!: !needs.contains(n)});
 
     ({Color color, IconData icon, String label}) look(AttractionFit f) => switch (f.fit) {
-          Fit.full => (color: Tokens.ok, icon: Ph.check, label: 'Meets everything you chose'),
-          Fit.partial => (color: _amber, icon: Ph.minus, label: 'Not available: ${f.missing.map((n) => needLabel[n]!.toLowerCase()).join(', ')}'),
-          Fit.none => (color: Tokens.danger, icon: Ph.x, label: 'None of what you chose is listed'),
+          Fit.full => (color: Tokens.ok, icon: Ph.check, label: tr('Meets everything you chose')),
+          Fit.partial => (color: _amber, icon: Ph.minus, label: tr('Not available: {needs}', args: {'needs': f.missing.map((n) => appLanguage == 'en' ? needLabel[n]!.toLowerCase() : tr(needLabel[n]!)).join(', ')})),
+          Fit.none => (color: Tokens.danger, icon: Ph.x, label: tr('None of what you chose is listed')),
           Fit.unknown => (color: c.sub, icon: Ph.caretRight, label: ''),
         };
 
     return KScreen(
-      title: 'What suits me',
-      subtitle: 'Tell us what your group needs',
+      title: tr('What suits me'),
+      subtitle: tr('Tell us what your group needs'),
       page: 'accessibility',
       children: [
         KCard(
           padding: const EdgeInsets.all(16),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Tap everything that applies', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+            Text(tr('Tap everything that applies'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
             const SizedBox(height: 4),
-            Text('We keep this on your phone, and use it to mark each attraction below.', style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
+            Text(tr('We keep this on your phone, and use it to mark each attraction below.'), style: TextStyle(fontSize: 13, height: 18 / 13, color: c.sub)),
             const SizedBox(height: 12),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final n in Need.values)
                 Tap(
                   onTap: () => toggle(n),
-                  label: '${needLabel[n]}, ${needs.contains(n) ? 'on' : 'off'}',
+                  label: needs.contains(n) ? tr('{need}, on', args: {'need': tr(needLabel[n]!)}) : tr('{need}, off', args: {'need': tr(needLabel[n]!)}),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(color: needs.contains(n) ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       if (needs.contains(n)) ...[const Icon(Ph.check, size: 16, color: Colors.white), const SizedBox(width: 6)],
-                      Text(needLabel[n]!, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: needs.contains(n) ? Colors.white : c.link)),
+                      Flexible(child: Text(tr(needLabel[n]!), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: needs.contains(n) ? Colors.white : c.link))),
                     ]),
                   ),
                 ),
@@ -67,9 +68,9 @@ class SuitsMeScreen extends StatelessWidget {
         if (bundle == null)
           const LinearProgressIndicator(minHeight: 2)
         else if (fits.isEmpty)
-          Text('No attractions have been added yet.', style: TextStyle(fontSize: 13.5, color: c.sub))
+          Text(tr('No attractions have been added yet.'), style: TextStyle(fontSize: 13.5, color: c.sub))
         else ...[
-          Text(needs.isEmpty ? 'ATTRACTIONS' : 'HOW THEY FIT', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
+          Text(needs.isEmpty ? tr('ATTRACTIONS') : tr('HOW THEY FIT'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub)),
           GroupedList(indent: symbolIndent, rows: [
             for (final f in fits)
               () {
@@ -83,7 +84,7 @@ class SuitsMeScreen extends StatelessWidget {
                 );
               }(),
           ]),
-          Text('Based on what the park has listed for each attraction. If something matters to you, check with a steward on the day.', style: TextStyle(fontSize: 12, height: 17 / 12, color: c.sub)),
+          Text(tr('Based on what the park has listed for each attraction. If something matters to you, check with a steward on the day.'), style: TextStyle(fontSize: 12, height: 17 / 12, color: c.sub)),
         ],
       ],
     );

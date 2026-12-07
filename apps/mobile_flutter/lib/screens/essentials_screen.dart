@@ -5,6 +5,7 @@ import '../core/essentials.dart';
 import '../core/location.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/meeting_card.dart';
 import '../ui/screen.dart';
@@ -44,8 +45,8 @@ class EssentialsScreen extends StatelessWidget {
     final urgent = [for (final t in urgentTypes) ...groups.where((g) => g.type == t)];
 
     return KScreen(
-      title: 'Park essentials',
-      subtitle: 'Toilets, first aid, parking and more',
+      title: tr('Park essentials'),
+      subtitle: tr('Toilets, first aid, parking and more'),
       page: 'essentials',
       padded: false,
       colors: featureGradient['essentials'],
@@ -59,12 +60,12 @@ class EssentialsScreen extends StatelessWidget {
                 Row(children: [
                   Icon(Ph.crosshair, size: 19, color: c.link),
                   const SizedBox(width: 8),
-                  Text('See how far each one is', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                  Flexible(child: Text(tr('See how far each one is'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text))),
                 ]),
                 const SizedBox(height: 4),
-                Text('Turn on location and the nearest comes first, with the time it takes to walk there. Your position stays on your phone.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                Text(tr('Turn on location and the nearest comes first, with the time it takes to walk there. Your position stays on your phone.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                 const SizedBox(height: 12),
-                KButton('Turn on location', small: true, onPressed: location.enable),
+                KButton(tr('Turn on location'), small: true, onPressed: location.enable),
               ]),
             ),
           ),
@@ -82,7 +83,7 @@ class EssentialsScreen extends StatelessWidget {
         if (groups.isEmpty && bundle == null)
           const Padding(padding: EdgeInsets.fromLTRB(20, 20, 20, 0), child: SkeletonCard(imageHeight: 90))
         else if (groups.isEmpty)
-          Padding(padding: const EdgeInsets.fromLTRB(20, 24, 20, 0), child: Text('No places have been added to the map yet.', textAlign: TextAlign.center, style: TextStyle(color: c.sub))),
+          Padding(padding: const EdgeInsets.fromLTRB(20, 24, 20, 0), child: Text(tr('No places have been added to the map yet.'), textAlign: TextAlign.center, style: TextStyle(color: c.sub))),
         for (final g in groups) ...[
           Padding(padding: const EdgeInsets.only(top: 22), child: SectionHeader(g.spots.length > 1 ? '${g.label} · ${g.spots.length}' : g.label)),
           Padding(
@@ -108,16 +109,17 @@ class _UrgentTile extends StatelessWidget {
     final distance = near.distanceText;
     return Tap(
       onTap: () => context.go('/map?focus=${near.poi.id}'),
-      label: '${group.label}: ${distance ?? 'show on the map'}',
+      label: distance != null ? '${group.label}: $distance' : tr('{name}: show on the map', args: {'name': group.label}),
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
         decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(18), boxShadow: softShadow(context.isDark)),
         child: Column(children: [
           Container(width: 46, height: 46, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(_iconFor(group.type), size: 23, color: c.link)),
           const SizedBox(height: 8),
-          Text(group.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.text)),
+          // three tiles share the width, so a long word shrinks rather than being cut off
+          FittedBox(fit: BoxFit.scaleDown, child: Text(group.label, maxLines: 1, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.text))),
           const SizedBox(height: 2),
-          Text(distance ?? 'See map', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: distance != null ? c.link : c.sub)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(distance ?? tr('See map'), maxLines: 1, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: distance != null ? c.link : c.sub))),
         ]),
       ),
     );
@@ -141,7 +143,7 @@ class _SpotRow extends StatelessWidget {
       leading: ListSymbol(icon: _iconFor(type)),
       title: poi.name,
       lines: [if (detail.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 1), child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: spot.distanceText != null ? c.link : c.sub)))],
-      actions: [ListAction(icon: Ph.mapPin, label: 'Show ${poi.name} on the map', onTap: () => context.go('/map?focus=${poi.id}'))],
+      actions: [ListAction(icon: Ph.mapPin, label: tr('Show {name} on the map', args: {'name': poi.name}), onTap: () => context.go('/map?focus=${poi.id}'))],
     );
   }
 }

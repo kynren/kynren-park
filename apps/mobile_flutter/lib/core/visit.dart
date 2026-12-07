@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'format.dart';
 import 'location.dart';
 import 'models.dart';
@@ -40,7 +41,7 @@ class LeaveInfo {
   final int walk, leaveIn;
   const LeaveInfo(this.walk, this.leaveIn);
   bool get now => leaveIn <= 0;
-  String get text => now ? 'Leave now' : 'Leave in ${durationText(leaveIn)}';
+  String get text => now ? tr('Leave now') : tr('Leave in {time}', args: {'time': durationText(leaveIn)});
 }
 
 /// "Leave in 6 min" for [s], from a walk of [walk] minutes; null without a walk, or once the show has started.
@@ -52,13 +53,13 @@ LeaveInfo? leaveInfo(Session s, int? walk, DateTime ukNow) {
 }
 
 /// "45 min", "1 h 05 min".
-String durationText(int mins) => mins < 60 ? '$mins min' : '${mins ~/ 60} h ${(mins % 60).toString().padLeft(2, '0')} min';
+String durationText(int mins) => mins < 60 ? tr('{n} min', args: {'n': mins}) : tr('{h} h {m} min', args: {'h': mins ~/ 60, 'm': (mins % 60).toString().padLeft(2, '0')});
 
 /// What staff on the gate say about how full a show is.
 String? crowdLabel(String? crowd) => switch (crowd) {
-      'gates-open' => 'Gates open',
-      'filling' => 'Filling up',
-      'few-left' => 'Few seats left',
+      'gates-open' => tr('Gates open'),
+      'filling' => tr('Filling up'),
+      'few-left' => tr('Few seats left'),
       _ => null,
     };
 
@@ -103,10 +104,10 @@ bool surveyDue(List<Session> sessions, Set<String> picks, DateTime ukNow) {
 /// "Car park B · 6 min walk" style text for the parked car, from where the guest is.
 String carDistance(Geo here, double lat, double lng) {
   final m = distMeters(here, Geo(lat, lng));
-  if (m < 40) return 'You are right by it';
-  if (m > 3000) return '${(m / 1000).toStringAsFixed(1)} km away';
+  if (m < 40) return tr('You are right by it');
+  if (m > 3000) return tr('{n} km away', args: {'n': (m / 1000).toStringAsFixed(1)});
   final mins = (m * 1.25 / 80).round().clamp(1, 999);
-  return '$mins min walk';
+  return tr('{n} min walk', args: {'n': mins});
 }
 
 /// Today's date, as the park counts it.

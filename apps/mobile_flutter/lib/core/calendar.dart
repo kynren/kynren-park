@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import '../l10n/tr.dart';
 import 'models.dart';
 
 String _stamp(DateTime d) {
@@ -22,11 +23,11 @@ String _event(Session s, String place, String stamp) {
     'DTEND:${_stamp(end)}',
     'SUMMARY:${_escape(s.attractionName)}',
     'LOCATION:${_escape(place)}',
-    'DESCRIPTION:${_escape('${s.attractionName} at $place.')}',
+    'DESCRIPTION:${_escape(tr('{show} at {place}.', args: {'show': s.attractionName, 'place': place}))}',
     'BEGIN:VALARM',
     'TRIGGER:-PT15M',
     'ACTION:DISPLAY',
-    'DESCRIPTION:${_escape('${s.attractionName} starts in 15 minutes')}',
+    'DESCRIPTION:${_escape(tr('{show} starts in 15 minutes', args: {'show': s.attractionName}))}',
     'END:VALARM',
     'END:VEVENT',
   ].join('\r\n');
@@ -69,4 +70,4 @@ Future<void> addSessionToCalendar(Session s, {String place = 'Kynren – The Sto
 
 /// Hands several show times to the phone's calendar in one file.
 Future<void> addSessionsToCalendar(List<Session> sessions, {String place = 'Kynren – The Storied Lands'}) =>
-    shareIcs(sessionsIcs(sessions, place: place), fileName: 'My day at Kynren', title: 'My day at Kynren');
+    shareIcs(sessionsIcs(sessions, place: place), fileName: 'My day at Kynren', title: tr('My day at Kynren'));

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../core/notifications.dart';
 import '../core/side_menu.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'tap.dart';
 import 'ph.dart';
 
@@ -22,7 +23,7 @@ class BellButton extends StatelessWidget {
     final c = context.ui;
     return Tap(
       onTap: () => context.push('/notifications'),
-      label: unread > 0 ? 'Notifications, $unread unread' : 'Notifications',
+      label: unread > 0 ? tr('Notifications, {n} unread', args: {'n': unread}) : tr('Notifications'),
       child: _RoundIcon(
         onDark: onDark,
         plain: plain,
@@ -85,7 +86,7 @@ class KTitleBar extends StatelessWidget {
         if (leading) ...[
           Tap(
             onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
-            label: back ? 'Go back' : 'Open menu',
+            label: back ? tr('Go back') : tr('Open menu'),
             child: _RoundIcon(onDark: true, plain: true, child: Icon(back ? Ph.caretLeft : Ph.list, color: Colors.white, size: 24)),
           ),
           const SizedBox(width: 6),
@@ -152,7 +153,7 @@ class KTopBar extends StatelessWidget {
             if (back || sideMenuEnabled)
               Tap(
                 onTap: onBack ?? (back ? () => (context.canPop() ? context.pop() : context.go('/')) : () => context.push('/menu')),
-                label: back ? 'Go back' : 'Open menu',
+                label: back ? tr('Go back') : tr('Open menu'),
                 child: _RoundIcon(onDark: true, child: Icon(back ? Ph.caretLeft : Ph.list, color: Colors.white, size: 23)),
               )
             else

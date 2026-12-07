@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../core/auth.dart';
 import '../core/profile.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../core/tickets.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
@@ -29,23 +30,23 @@ class MoreScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('Hello${name.isNotEmpty ? ', $name' : ''}', style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w800, color: c.text)),
+                  Text(name.isNotEmpty ? tr('Hello, {name}', args: {'name': name}) : tr('Hello'), style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w800, color: c.text)),
                   if ((user.email ?? '').isNotEmpty) Text(user.email!, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, color: c.sub)),
                 ]),
               ),
             ])
           : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Welcome', style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w800, color: c.text)),
+              Text(tr('Welcome'), style: TextStyle(fontFamily: Tokens.display, fontSize: 19, fontWeight: FontWeight.w800, color: c.text)),
               const SizedBox(height: 4),
-              Text('Sign in to see your tickets, reminders and your day.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+              Text(tr('Sign in to see your tickets, reminders and your day.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
               const SizedBox(height: 14),
-              KButton('Sign in or create account', small: true, onPressed: () => context.push('/auth')),
+              KButton(tr('Sign in or create account'), small: true, onPressed: () => context.push('/auth')),
             ]),
     );
 
     return KScreen(
-      title: 'More',
-      subtitle: 'Everything else in the park app',
+      title: tr('More'),
+      subtitle: tr('Everything else in the park app'),
       page: 'more',
       back: false,
       children: [
@@ -55,11 +56,11 @@ class MoreScreen extends StatelessWidget {
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 6, 4, 8),
-                child: Semantics(header: true, child: Text(g.title.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: c.sub))),
+                child: Semantics(header: true, child: Text(tr(g.title).toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.4, color: c.sub))),
               ),
               GroupedList(indent: symbolIndent, rows: [
                 for (final e in g.entries.where((e) => !e.personal || user != null))
-                  ListLine(onTap: () => context.push(e.to), label: e.label, leading: ListSymbol(icon: e.icon), title: e.label),
+                  ListLine(onTap: () => context.push(e.to), label: tr(e.label), leading: ListSymbol(icon: e.icon), title: tr(e.label)),
               ]),
             ]),
       ],

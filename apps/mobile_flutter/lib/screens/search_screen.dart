@@ -15,6 +15,7 @@ import '../core/restaurant_favs.dart';
 import '../core/search_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/cover.dart';
 import '../ui/thumb_row.dart';
@@ -44,9 +45,19 @@ class _Result {
 class _Page {
   final String label, hint, to;
   final IconData icon;
-  final List<String> keywords;
+
+  /// English words that find it, space separated. Translated under "keywords|…" for the other languages.
+  final String keywords;
   final bool tab; // a tab of the bottom bar is switched to, not pushed over the top
   const _Page(this.label, this.hint, this.icon, this.to, this.keywords, {this.tab = false});
+
+  /// Whether every typed word starts one of its words: the English ones always, and the guest's own language's too.
+  bool answers(List<String> words) {
+    final terms = [
+      for (final k in searchWords(appLanguage == 'en' ? keywords : '$keywords ${tr(keywords, ctx: 'keywords')} ${tr(label)}')) foldAccents(k),
+    ];
+    return words.every((w) => terms.any((k) => k.startsWith(foldAccents(w))));
+  }
 }
 
 const _recentKey = 'kynren_recent_searches';
@@ -66,8 +77,12 @@ const _facilityLabel = {
   final builtIn = _facilityLabel[type];
   if (builtIn == null) return null;
   final label = type == 'RESTROOM' ? facilityLabel(type) : builtIn;
-  return (label: label, words: label == builtIn ? label : '$label $builtIn');
+  final words = label == builtIn ? label : '$label $builtIn';
+  return (label: tr(label), words: appLanguage == 'en' ? words : '$words ${tr(label)} ${tr(builtIn)}');
 }
+
+/// More words for a place's search text in another language: the kind of place, in English and in the guest's own.
+String _kindWords(List<String> english) => appLanguage == 'en' ? '' : [for (final e in english) '$e ${tr(e)}'].join(' ');
 
 const _quick = [
   (label: 'Programme', hint: 'What is on, and when', icon: Ph.calendarBlank, to: '/shows'),
@@ -78,14 +93,14 @@ const _quick = [
 
 // What the search box can take the guest to besides places, found by the words people use for them.
 final _pages = [
-  _Page('Programme', 'What is on, and when', Ph.calendarBlank, '/shows', ['programme', 'program', 'schedule', 'timetable', 'times', 'showtimes', 'today']),
-  _Page('My tickets', 'Your QR codes', Ph.ticket, '/tickets', ['tickets', 'ticket', 'qr', 'code', 'booking', 'entry']),
-  _Page('Shuttle', 'Timetable and stops', Ph.bus, '/shuttle', ['shuttle', 'bus', 'transport', 'stops', 'travel']),
-  _Page('Accessibility', 'Step-free routes and support', Ph.wheelchair, '/accessibility', ['accessibility', 'accessible', 'wheelchair', 'disabled', 'stepfree', 'help', 'support']),
-  _Page('Plan my day', 'A route through the shows', Ph.path, '/plan', ['plan', 'itinerary', 'route', 'day', 'schedule']),
-  _Page('Park map', 'Find your way around', Ph.mapTrifoldFill, '/map', ['map', 'directions', 'navigate', 'find', 'where'], tab: true),
-  if (onlineOrderingOpen) _Page('My orders', 'Food and shop orders', Ph.receipt, '/orders', ['orders', 'order', 'receipt', 'purchase']),
-  _Page('Notifications', 'News from the park', Ph.bell, '/notifications', ['notifications', 'alerts', 'news', 'messages']),
+  _Page('Programme', 'What is on, and when', Ph.calendarBlank, '/shows', 'programme program schedule timetable times showtimes today'),
+  _Page('My tickets', 'Your QR codes', Ph.ticket, '/tickets', 'tickets ticket qr code booking entry'),
+  _Page('Shuttle', 'Timetable and stops', Ph.bus, '/shuttle', 'shuttle bus transport stops travel'),
+  _Page('Accessibility', 'Step-free routes and support', Ph.wheelchair, '/accessibility', 'accessibility accessible wheelchair disabled stepfree help support'),
+  _Page('Plan my day', 'A route through the shows', Ph.path, '/plan', 'plan itinerary route day schedule'),
+  _Page('Park map', 'Find your way around', Ph.mapTrifoldFill, '/map', 'map directions navigate find where', tab: true),
+  if (onlineOrderingOpen) _Page('My orders', 'Food and shop orders', Ph.receipt, '/orders', 'orders order receipt purchase'),
+  _Page('Notifications', 'News from the park', Ph.bell, '/notifications', 'notifications alerts news messages'),
 ];
 
 class SearchScreen extends StatefulWidget {
@@ -156,15 +171,16 @@ class _SearchScreenState extends State<SearchScreen> {
     }
     final out = <_Result>[];
     for (final a in b?.attractions ?? []) {
-      out.add(_Result('a-${a.id}', Kind.show, a.name, inSection(b, a.insidePoiId) ?? ((a.tagline ?? '').isNotEmpty ? a.tagline! : a.category.replaceAll('_', ' ').toLowerCase()), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis}',
+      final extra = appLanguage == 'en' ? '' : ' ${_kindWords([categoryWords(a.category), 'Shows'])} ${tr('Show', ctx: 'kind')}';
+      out.add(_Result('a-${a.id}', Kind.show, a.name, inSection(b, a.insidePoiId) ?? ((a.tagline ?? '').isNotEmpty ? a.tagline! : categoryLine(a.category)), a.heroImage, '/attraction/${a.slug}', '${a.name} ${a.tagline ?? ''} ${a.category} ${a.synopsis}$extra',
           focus: a.placeId == null ? null : a.id, poiId: a.placeId, saved: favs.contains(a.id), line: runLine(sessionsBy[a.id] ?? const [], now)));
     }
     for (final r in b?.restaurants ?? []) {
-      out.add(_Result('r-${r.id}', Kind.food, r.name, [(r.cuisine ?? '').isNotEmpty ? r.cuisine! : 'Restaurant', ?inSection(b, r.insidePoiId)].join(' · '), r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${inSection(b, r.insidePoiId) ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => m.name).join(' ')}',
+      out.add(_Result('r-${r.id}', Kind.food, r.name, [(r.cuisine ?? '').isNotEmpty ? r.cuisine! : tr('Restaurant'), ?inSection(b, r.insidePoiId)].join(' · '), r.heroImage, '/restaurant/${r.slug}', '${r.name} ${r.cuisine ?? ''} ${inSection(b, r.insidePoiId) ?? ''} ${r.description ?? ''} ${r.menuItems.map((m) => m.name).join(' ')} ${_kindWords(const ['Restaurant', 'Food & drink'])}',
           focus: r.placeId == null ? null : r.id, poiId: r.placeId, saved: restFavs.contains(r.id)));
     }
     for (final s in b?.shops ?? []) {
-      out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : 'Shop', ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')}', focus: s.placeId, poiId: s.placeId));
+      out.add(_Result('s-${s.id}', Kind.shop, s.name, [(s.category ?? '').isNotEmpty ? s.category! : tr('Shop'), ?inSection(b, s.insidePoiId)].join(' · '), s.heroImage, '/shop/${s.slug}', '${s.name} ${s.category ?? ''} ${s.description ?? ''} ${s.items.map((i) => i.name).join(' ')} ${_kindWords(const ['Shop', 'Shops'])}', focus: s.placeId, poiId: s.placeId));
     }
     for (final p in b?.pois ?? []) {
       final kind = facilitySearch(p.type);
@@ -235,7 +251,7 @@ class _SearchScreenState extends State<SearchScreen> {
     final results = [for (final s in scored) s.r];
     final dists = {for (final s in scored) s.r.key: s.dist};
 
-    final pages = (words.isEmpty || (filter != 'all' && filter != 'saved')) ? <_Page>[] : _pages.where((p) => words.every((w) => p.keywords.any((k) => k.startsWith(w)))).take(3).toList();
+    final pages = (words.isEmpty || (filter != 'all' && filter != 'saved')) ? <_Page>[] : _pages.where((p) => p.answers(words)).take(3).toList();
     final suggestion = q.isNotEmpty && results.isEmpty && pages.isEmpty ? didYouMean(words, vocabularyOf([for (final r in all) '${r.title} ${r.subtitle}'])) : null;
 
     // A real photo for each category tile, and how much is in it.
@@ -246,35 +262,35 @@ class _SearchScreenState extends State<SearchScreen> {
     final grouped = [for (final kind in Kind.values) (kind: kind, items: results.where((r) => r.kind == kind).toList())].where((g) => g.items.isNotEmpty);
 
     return KScreen(
-      title: 'Search',
+      title: tr('Search'),
       page: 'search',
       back: false,
       padded: false,
       pinned: SearchPill(
-        placeholder: 'Shows, food, shops and facilities',
+        placeholder: tr('Shows, food, shops and facilities'),
         controller: _controller,
         onChanged: (t) => setState(() => _query = t),
         onSubmitted: _remember,
         onFilter: _query.isEmpty ? null : _clearBox,
         filterIcon: Ph.x,
-        filterLabel: 'Clear search',
+        filterLabel: tr('Clear search'),
       ),
       children: [
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: Row(children: [
-            for (final f in _filters) Padding(padding: const EdgeInsets.only(right: 10), child: KChip(f.$2, active: filter == f.$1, onTap: () => setState(() => _chosen = f.$1))),
-            if (inPark) KChip('Nearest first', active: _nearest, onTap: () => setState(() => _nearest = !_nearest)),
+            for (final f in _filters) Padding(padding: const EdgeInsets.only(right: 10), child: KChip(tr(f.$2), active: filter == f.$1, onTap: () => setState(() => _chosen = f.$1))),
+            if (inPark) KChip(tr('Nearest first'), active: _nearest, onTap: () => setState(() => _nearest = !_nearest)),
           ]),
         ),
         if (browsing) ...[
-          Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Recent searches', action: _recent.isEmpty ? null : 'Clear', onAction: _clearRecent)),
+          Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader(tr('Recent searches'), action: _recent.isEmpty ? null : tr('Clear'), onAction: _clearRecent)),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
             child: GroupedList(indent: symbolIndent, rows: [
               if (_recent.isEmpty)
-                const ListLine(leading: ListSymbol(icon: Ph.clock), title: 'Nothing yet', sub: 'What you search for is kept here, on your phone.')
+                ListLine(leading: const ListSymbol(icon: Ph.clock), title: tr('Nothing yet'), sub: tr('What you search for is kept here, on your phone.'))
               else
                 for (final r in _recent)
                   ListLine(
@@ -285,38 +301,38 @@ class _SearchScreenState extends State<SearchScreen> {
                     chevron: false,
                     leading: const ListSymbol(icon: Ph.clock),
                     title: r,
-                    actions: [ListAction(icon: Ph.x, color: c.sub, label: 'Remove $r from recent searches', onTap: () => _forget(r))],
+                    actions: [ListAction(icon: Ph.x, color: c.sub, label: tr('Remove {search} from recent searches', args: {'search': r}), onTap: () => _forget(r))],
                   ),
             ]),
           ),
         ],
         if (browsing) ...[
-          const Padding(padding: EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader('Browse the park')),
+          Padding(padding: const EdgeInsets.only(top: 4, bottom: 12), child: SectionHeader(tr('Browse the park'))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: GroupedList(rows: [
               for (final t in tiles)
                 ThumbRow(
-                  title: _tileTitle[t.kind]!,
-                  text: '${t.count} ${t.count == 1 ? 'place' : 'places'}',
+                  title: tr(_tileTitle[t.kind]!),
+                  text: trn(t.count, '{n} place', '{n} places'),
                   image: t.image,
                   color: _kindColor[t.kind]!,
                   icon: _kindIcon[t.kind]!,
-                  label: '${_kindTitle[t.kind]}, ${t.count}',
+                  label: '${tr(_kindTitle[t.kind]!)}, ${t.count}',
                   onTap: () => setState(() => _chosen = t.kind.name),
                 ),
             ]),
           ),
-          const Padding(padding: EdgeInsets.only(top: 14, bottom: 12), child: SectionHeader('Quick links')),
+          Padding(padding: const EdgeInsets.only(top: 14, bottom: 12), child: SectionHeader(tr('Quick links'))),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: GroupedList(indent: symbolIndent, rows: [
-              for (final item in _quick) ListLine(onTap: () => context.push(item.to), leading: ListSymbol(icon: item.icon), title: item.label, sub: item.hint),
+              for (final item in _quick) ListLine(onTap: () => context.push(item.to), leading: ListSymbol(icon: item.icon), title: tr(item.label), sub: tr(item.hint)),
             ]),
           ),
         ] else ...[
           if (pages.isNotEmpty) ...[
-            const Padding(padding: EdgeInsets.only(top: 4, bottom: 10), child: SectionHeader('Go to')),
+            Padding(padding: const EdgeInsets.only(top: 4, bottom: 10), child: SectionHeader(tr('Go to', ctx: 'heading'))),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: GroupedList(indent: symbolIndent, rows: [
@@ -327,9 +343,9 @@ class _SearchScreenState extends State<SearchScreen> {
                       p.tab ? context.go(p.to) : context.push(p.to);
                     },
                     leading: ListSymbol(icon: p.icon),
-                    title: p.label,
-                    heading: _marked(p.label, words, listTitleStyle(context), c.link),
-                    sub: p.hint,
+                    title: tr(p.label),
+                    heading: _marked(tr(p.label), words, listTitleStyle(context), c.link),
+                    sub: tr(p.hint),
                   ),
               ]),
             ),
@@ -342,18 +358,18 @@ class _SearchScreenState extends State<SearchScreen> {
                 const SizedBox(height: 10),
                 Text(
                   q.isNotEmpty
-                      ? 'Nothing found for “${_query.trim()}”'
+                      ? tr('Nothing found for “{query}”', args: {'query': _query.trim()})
                       : filter == 'saved'
-                          ? 'Nothing saved yet'
-                          : 'Nothing here yet',
+                          ? tr('Nothing saved yet')
+                          : tr('Nothing here yet'),
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
                 ),
                 const SizedBox(height: 2),
-                Text(filter == 'saved' && q.isEmpty ? 'Tap ♡ on a show or restaurant to keep it here.' : 'Try a different word, or another filter.', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.sub)),
+                Text(filter == 'saved' && q.isEmpty ? tr('Tap ♡ on a show or restaurant to keep it here.') : tr('Try a different word, or another filter.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: c.sub)),
                 if (suggestion != null) ...[
                   const SizedBox(height: 14),
-                  KChip('Did you mean “$suggestion”?', active: true, onTap: () => _setQuery(suggestion)),
+                  KChip(tr('Did you mean “{word}”?', args: {'word': suggestion}), active: true, onTap: () => _setQuery(suggestion)),
                 ],
               ]),
             ),
@@ -361,7 +377,9 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
               child: Text(
-                '${results.length} ${results.length == 1 ? 'result' : 'results'}${_nearest && inPark ? ', nearest first' : ''}',
+                _nearest && inPark
+                    ? trn(results.length, '{n} result, nearest first', '{n} results, nearest first')
+                    : trn(results.length, '{n} result', '{n} results'),
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.sub),
               ),
             ),
@@ -369,7 +387,7 @@ class _SearchScreenState extends State<SearchScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 14),
               child: Column(children: [
-                SectionHeader(_kindTitle[g.kind]!),
+                SectionHeader(tr(_kindTitle[g.kind]!)),
                 const SizedBox(height: 10),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -415,7 +433,7 @@ class _SearchScreenState extends State<SearchScreen> {
         if (r.focus != null)
           ListAction(
             icon: Ph.mapPin,
-            label: 'Show ${r.title} on the map',
+            label: tr('Show {name} on the map', args: {'name': r.title}),
             onTap: () {
               _remember(_query);
               context.go('/map?focus=${r.focus}');

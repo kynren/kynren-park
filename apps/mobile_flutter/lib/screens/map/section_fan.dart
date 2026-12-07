@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../../core/models.dart';
 import '../../core/sections.dart';
 import '../../core/theme.dart';
+import '../../l10n/tr.dart';
 import '../../ui/ph.dart';
 import '../../ui/tap.dart';
 import 'map_logic.dart';
@@ -58,7 +59,7 @@ List<Pin> fanPins(Bundle bundle, Pin section, int nowMin, Map<String, String> ne
       emoji: p.emoji,
       color: p.kind == InsideKind.shop ? section.color : null,
       title: p.name,
-      subtitle: restaurant?.cuisine ?? shop?.category ?? attraction?.tagline ?? 'In ${section.title}',
+      subtitle: restaurant?.cuisine ?? shop?.category ?? attraction?.tagline ?? tr('In {name}', args: {'name': section.title}),
       nextTime: attraction == null ? null : nextBy[attraction.id],
       spread: spread,
       route: p.route,
@@ -157,23 +158,23 @@ class SectionBar extends StatelessWidget {
         Expanded(
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
-            Text(count == 1 ? '1 place inside' : '$count places inside', style: TextStyle(fontSize: 12.5, color: c.sub)),
+            Text(trn(count, '{n} place inside', '{n} places inside'), style: TextStyle(fontSize: 12.5, color: c.sub)),
           ]),
         ),
         Tap(
           onTap: onAbout,
-          label: 'About $name',
+          label: tr('About {name}', args: {'name': name}),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
             child: Row(children: [
-              Text('About', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link)),
+              Text(tr('About', ctx: 'section'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.link)),
               Icon(Ph.caretRight, size: 18, color: c.link),
             ]),
           ),
         ),
         Tap(
           onTap: onClose,
-          label: 'Close $name',
+          label: tr('Close {name}', args: {'name': name}),
           child: Container(width: 34, height: 34, decoration: BoxDecoration(color: c.soft, shape: BoxShape.circle), child: Icon(Ph.x, size: 18, color: c.text)),
         ),
       ]),

@@ -9,6 +9,7 @@ import '../core/saved_dishes.dart';
 import '../core/shop_logic.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/filter_chips.dart';
 import '../ui/minute_tick.dart';
@@ -89,35 +90,35 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
       final foundProducts = findProducts(shops, query);
       body = [
         if (foundShops.isNotEmpty) ...[
-          const Padding(padding: EdgeInsets.only(top: 18), child: SectionHeader('Shops')),
+          Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader(tr('Shops'))),
           cards(foundShops, ''),
         ],
         if (foundProducts.isNotEmpty) ...[
-          Padding(padding: const EdgeInsets.only(top: 6), child: SectionHeader(foundProducts.length == 1 ? '1 product' : '${foundProducts.length} products')),
+          Padding(padding: const EdgeInsets.only(top: 6), child: SectionHeader(trn(foundProducts.length, '{n} product', '{n} products'))),
           _hits(context, foundProducts, saved),
         ],
-        if (foundShops.isEmpty && foundProducts.isEmpty) _note(context, 'Nothing matches “$query”. Try a shorter word, like “mug” or “cap”.'),
+        if (foundShops.isEmpty && foundProducts.isEmpty) _note(context, tr('Nothing matches “{query}”. Try a shorter word, like “mug” or “cap”.', args: {'query': query})),
       ];
     } else if (_budgets.containsKey(_filter)) {
       final hits = productsUnder(shops, _budgets[_filter]!);
       body = [
-        Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader('$_filter · ${hits.length} gift${hits.length == 1 ? '' : 's'}')),
+        Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader(trn(hits.length, '{filter} · {n} gift', '{filter} · {n} gifts', args: {'filter': tr(_filter)}))),
         _hits(context, hits, saved),
       ];
     } else if (_filter == 'Saved') {
       body = [
-        const Padding(padding: EdgeInsets.only(top: 18), child: SectionHeader('Your saved products')),
+        Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader(tr('Your saved products'))),
         _padded(KCard(
           padding: const EdgeInsets.all(16),
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${savedHits.length} product${savedHits.length == 1 ? '' : 's'}', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
+                Text(trn(savedHits.length, '{n} product', '{n} products'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: c.text)),
                 const SizedBox(height: 2),
-                Text('From ${poundsShort(savedFrom(savedHits))} in all', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
+                Text(tr('From {price} in all', args: {'price': poundsShort(savedFrom(savedHits))}), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
               ]),
             ),
-            KButton('Share list', small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: 'My shopping list'))),
+            KButton(tr('Share list'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: tr('My shopping list')))),
           ]),
         )),
         _hits(context, savedHits, saved),
@@ -126,18 +127,18 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
       final shown = shops.where((s) => _filter != 'Open now' || (shopState(s, nowMin)?.isOpen ?? false)).toList();
       if (_filter == 'Nearest') shown.sort((a, b) => (walk(a) ?? 1 << 30).compareTo(walk(b) ?? 1 << 30));
       body = [
-        const Padding(padding: EdgeInsets.only(top: 18), child: SectionHeader('Our shops')),
-        cards(shown, _filter == 'Open now' ? 'No shop is open right now. Check back when the park opens.' : 'Nothing to show here yet.'),
+        Padding(padding: const EdgeInsets.only(top: 18), child: SectionHeader(tr('Our shops'))),
+        cards(shown, _filter == 'Open now' ? tr('No shop is open right now. Check back when the park opens.') : tr('Nothing to show here yet.')),
       ];
     }
 
     return KScreen(
-      title: 'Shops',
-      subtitle: anyHours ? 'Gifts, souvenirs and what is open now' : 'Gifts, souvenirs and prices',
+      title: tr('Shops'),
+      subtitle: anyHours ? tr('Gifts, souvenirs and what is open now') : tr('Gifts, souvenirs and prices'),
       page: 'shops',
       padded: false,
       colors: featureGradient['shops'],
-      below: SearchPill(placeholder: 'Find a gift, like a mug or a cap', controller: _search, onChanged: (_) => setState(() {})),
+      below: SearchPill(placeholder: tr('Find a gift, like a mug or a cap'), controller: _search, onChanged: (_) => setState(() {})),
       children: [
         if (query.isEmpty && anyHours)
           Padding(
@@ -145,7 +146,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
             child: Row(children: [
               Container(width: 8, height: 8, decoration: BoxDecoration(color: openCount > 0 ? Tokens.ok : c.sub, shape: BoxShape.circle)),
               const SizedBox(width: 8),
-              Text(openCount == 0 ? 'No shop is open right now' : openCount == 1 ? '1 shop is open now' : '$openCount shops are open now', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.text)),
+              Flexible(child: Text(openCount == 0 ? tr('No shop is open right now') : trn(openCount, '{n} shop is open now', '{n} shops are open now'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.text))),
             ]),
           ),
         if (query.isEmpty && shops.isNotEmpty) ...[

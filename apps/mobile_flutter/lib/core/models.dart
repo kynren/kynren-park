@@ -1,4 +1,5 @@
 // Bundle shape: mirrors GET /api/sync/bundle (see apps/mobile/lib/sync.tsx).
+import '../l10n/tr.dart';
 import 'park_geo.dart';
 import 'walk_grid.dart';
 
@@ -14,14 +15,19 @@ List<T> _list<T>(Object? v, T Function(Json) f) => (v as List?)?.map((e) => f(e 
 double? _d(Object? v) => (v as num?)?.toDouble();
 
 class Poi {
-  final String id, type, name;
+  final String id, type;
+  final String _name;
+
+  /// What it is called, with the park's standard facility names ("Entrance", "Toilet Facilities") in the guest's
+  /// language. Anything else, and the names of shows, restaurants and shops, show as staff wrote them.
+  String get name => const {'ATTRACTION', 'RESTAURANT', 'SHOP'}.contains(type) ? _name : tr(_name);
   final String? description, mapZone, color, icon, image, heroImage, openingHours;
   final double lat, lng;
   final List<String> images;
   Poi.fromJson(Json j)
       : id = j['id'] as String,
         type = j['type'] as String,
-        name = j['name'] as String,
+        _name = j['name'] as String,
         description = _s(j['description']),
         mapZone = _s(j['mapZone']),
         color = _s(j['color']),
@@ -503,11 +509,14 @@ class PassportStamp {
 
 /// The Storied Lands passport, when the park has it on: its stamps and what collecting them all earns.
 class Passport {
-  final String title;
+  final String _title;
+
+  /// The park's name for it; the standard one is shown in the guest's language.
+  String get title => tr(_title);
   final String? reward;
   final List<PassportStamp> stamps;
   Passport.fromJson(Json j)
-      : title = _s(j['title']) ?? 'Storied Lands passport',
+      : _title = _s(j['title']) ?? 'Storied Lands passport',
         reward = _s(j['reward']),
         stamps = _list(j['stamps'], PassportStamp.fromJson);
 }

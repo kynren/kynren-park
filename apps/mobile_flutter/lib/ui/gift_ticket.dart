@@ -6,15 +6,24 @@ import '../core/tickets.dart';
 import 'controls.dart';
 import 'grouped_list.dart';
 import 'ph.dart';
+import '../l10n/tr.dart';
 
 /// What the guest is told after confirming an email with a code: bookings found, gifts collected, or both.
 String foundText(int bookings, int gifts) {
-  final found = [
-    if (bookings > 0 || gifts == 0) bookings == 1 ? '1 booking' : '$bookings bookings',
-    if (gifts > 0) gifts == 1 ? '1 gifted ticket' : '$gifts gifted tickets',
-  ].join(' and ');
-  return 'Added $found to your account. ${bookings + gifts == 1 && gifts == 1 ? 'It’s' : 'They’re'} on your Tickets tab.';
+  if (gifts <= 0) {
+    return trn(bookings, 'Added {n} booking to your account. They’re on your Tickets tab.', 'Added {n} bookings to your account. They’re on your Tickets tab.');
+  }
+  if (bookings <= 0) {
+    return trn(gifts, 'Added {n} gifted ticket to your account. It’s on your Tickets tab.', 'Added {n} gifted tickets to your account. They’re on your Tickets tab.');
+  }
+  return tr('Added {bookings} and {gifts} to your account. They’re on your Tickets tab.', args: {
+    'bookings': trn(bookings, '{n} booking', '{n} bookings'),
+    'gifts': trn(gifts, '{n} gifted ticket', '{n} gifted tickets'),
+  });
 }
+
+/// Who a ticket came from. The server says "a friend" for a giver with no name.
+String giftedByText(String from) => from == 'a friend' ? tr('Gifted by a friend') : tr('Gifted by {name}', args: {'name': from});
 
 String _what(TicketItem t) => [ticketDay(t.date), t.priceName].where((x) => x != null && x.isNotEmpty).join(' · ');
 
@@ -51,9 +60,9 @@ class GiftWaitingCard extends StatelessWidget {
         const SizedBox(width: 14),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(count == 1 ? 'A ticket is waiting for you' : '$count tickets are waiting for you', style: listTitleStyle(context)),
+            Text(trn(count, 'A ticket is waiting for you', '{n} tickets are waiting for you'), style: listTitleStyle(context)),
             const SizedBox(height: 2),
-            Text('Confirm your email with a code to collect.', style: listSubStyle(context)),
+            Text(tr('Confirm your email with a code to collect.'), style: listSubStyle(context)),
           ]),
         ),
         const SizedBox(width: 8),
@@ -80,12 +89,12 @@ class GiftedList extends StatelessWidget {
           title: t.title,
           sub: _what(t),
           lines: [
-            Padding(padding: const EdgeInsets.only(top: 4), child: GiftLine(t.giftedTo == null ? 'Gifted' : 'Gifted to ${t.giftedTo}')),
-            if (t.giftedTo != null && !t.collected) Padding(padding: const EdgeInsets.only(top: 2), child: Text('Waiting for them to collect it', style: listSubStyle(context))),
+            Padding(padding: const EdgeInsets.only(top: 4), child: GiftLine(t.giftedTo == null ? tr('Gifted') : tr('Gifted to {name}', args: {'name': t.giftedTo}))),
+            if (t.giftedTo != null && !t.collected) Padding(padding: const EdgeInsets.only(top: 2), child: Text(tr('Waiting for them to collect it'), style: listSubStyle(context))),
             if (t.giftId != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: KButton('Take back', small: true, variant: ButtonVariant.soft, onPressed: () => confirmTakeBack(context, t, onTakeBack)),
+                child: KButton(tr('Take back'), small: true, variant: ButtonVariant.soft, onPressed: () => confirmTakeBack(context, t, onTakeBack)),
               ),
           ],
         ),
@@ -100,25 +109,27 @@ Future<void> confirmTakeBack(BuildContext context, TicketItem t, Future<void> Fu
   final yes = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Take back this ticket?'),
-      content: Text('It will leave ${t.giftedTo ?? 'their'}${t.giftedTo == null ? '' : '’s'} app and its QR code will return to yours.'),
+      title: Text(tr('Take back this ticket?')),
+      content: Text(t.giftedTo == null ? tr('It will leave their app and its QR code will return to yours.') : tr('It will leave {name}’s app and its QR code will return to yours.', args: {'name': t.giftedTo})),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-        TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Take back')),
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+        TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Take back'))),
       ],
     ),
   );
   if (yes != true) return;
   try {
     await run(t.giftId!);
-    messenger.showSnackBar(const SnackBar(content: Text('The ticket is yours again')));
+    messenger.showSnackBar(SnackBar(content: Text(tr('The ticket is yours again'))));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(giftError(e))));
   }
 }
 
 /// The server's own words where it gave them (they are written for guests), otherwise a plain apology.
-String giftError(Object e) {
+String giftError(Object e) => tr(_giftErrorEnglish(e));
+
+String _giftErrorEnglish(Object e) {
   if (e is ApiError && e.status >= 400 && e.status < 500 && e.status != 401 && e.serverMessage != null) return e.serverMessage!;
   return 'That didn’t work. Check your connection and try again.';
 }
@@ -156,7 +167,7 @@ class _GiftSheetState extends State<GiftSheet> {
   Future<void> _send() async {
     final email = _email.text.trim();
     if (!RegExp(r'^\S+@\S+\.\S+$').hasMatch(email)) {
-      setState(() => _error = 'Enter their email address.');
+      setState(() => _error = 'Enter their email address.'); // kept in English, translated where shown
       return;
     }
     setState(() {
@@ -170,7 +181,7 @@ class _GiftSheetState extends State<GiftSheet> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = giftError(e);
+          _error = _giftErrorEnglish(e);
         });
       }
     }
@@ -185,16 +196,16 @@ class _GiftSheetState extends State<GiftSheet> {
         // clear of the keyboard while the email is typed
         padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-          Text('Gift Ticket', style: TextStyle(fontFamily: Tokens.display, fontSize: 21, fontWeight: FontWeight.w800, color: c.text)),
+          Text(tr('Gift Ticket'), style: TextStyle(fontFamily: Tokens.display, fontSize: 21, fontWeight: FontWeight.w800, color: c.text)),
           const SizedBox(height: 4),
           Text([widget.ticket.title, what].where((x) => x.isNotEmpty).join(' · '), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
           const SizedBox(height: 12),
-          Text('It moves to their app, and its QR code leaves yours until you take it back. They confirm their email with a code we send them.', style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
+          Text(tr('It moves to their app, and its QR code leaves yours until you take it back. They confirm their email with a code we send them.'), style: TextStyle(fontSize: 14, height: 20 / 14, color: c.sub)),
           const SizedBox(height: 14),
-          KTextField(hint: 'Their email address', controller: _email, keyboardType: TextInputType.emailAddress),
-          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_error, style: const TextStyle(color: Tokens.danger, fontSize: 13.5, fontWeight: FontWeight.w600))),
+          KTextField(hint: tr('Their email address'), controller: _email, keyboardType: TextInputType.emailAddress),
+          if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 8), child: Text(tr(_error), style: const TextStyle(color: Tokens.danger, fontSize: 13.5, fontWeight: FontWeight.w600))),
           const SizedBox(height: 14),
-          KButton('Gift Ticket', full: true, icon: Ph.gift, loading: _busy, onPressed: _send),
+          KButton(tr('Gift Ticket'), full: true, icon: Ph.gift, loading: _busy, onPressed: _send),
         ]),
       ),
     );

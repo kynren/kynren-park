@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../core/theme.dart';
 import 'header_art.dart';
 import 'ph.dart';
+import '../l10n/tr.dart';
 
 const _notch = 22.0;
 
@@ -34,7 +35,7 @@ class PassCard extends StatelessWidget {
               Row(children: [
                 const Icon(Ph.ticket, color: Color(0xCCFFFFFF), size: 16),
                 const SizedBox(width: 8),
-                const Text('ENTRANCE TICKET', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2, color: Color(0xCCFFFFFF))),
+                Flexible(child: Text(tr('ENTRANCE TICKET'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 2, color: Color(0xCCFFFFFF)))),
               ]),
               const SizedBox(height: 10),
               Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: Tokens.display, fontSize: 24, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.5, color: Colors.white)),

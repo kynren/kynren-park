@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show Matrix4;
 import '../../core/location.dart';
 import '../../core/models.dart' show Poi, FacilityCategory;
 import '../../core/park_geo.dart';
+import '../../l10n/tr.dart';
 
 // The box the admin map editor places hotspots in, and the ground the picture covers (see core/park_geo.dart).
 export '../../core/park_geo.dart' show parkBounds, parkMetresAcross, parkMetresDown;
@@ -98,8 +99,8 @@ const sensoryMarks = {
 
 /// The words under a sensory pin: how intense it is, and when its loud moments come.
 String sensorySubtitle(String level, String? loudMoments) {
-  final label = sensoryMarks[level]?.label ?? level;
-  return loudMoments == null || loudMoments.isEmpty ? label : '$label: $loudMoments';
+  final label = tr(sensoryMarks[level]?.label ?? level);
+  return loudMoments == null || loudMoments.isEmpty ? label : tr('{label}: {moments}', args: {'label': label, 'moments': loudMoments});
 }
 
 /// Facility POI types shown under the "Facilities" filter, with default markers.

@@ -1,3 +1,4 @@
+import '../l10n/tr.dart';
 import 'models.dart';
 
 /// How far ahead a show counts as "starting soon".
@@ -25,7 +26,7 @@ RunLine? runLine(List<Session> sessions, DateTime now) {
   final open = sessions.where((s) => s.status != 'CANCELLED').toList()..sort((a, b) => _startMs(a).compareTo(_startMs(b)));
   for (final s in open) {
     if (_startMs(s) <= t && _ms(s.endTime) > t) {
-      return RunLine(session: s, live: true, soon: false, text: 'On now · until ${_hhmm(s.endTime)}');
+      return RunLine(session: s, live: true, soon: false, text: tr('On now · until {time}', args: {'time': _hhmm(s.endTime)}));
     }
   }
   for (final s in open) {
@@ -33,9 +34,9 @@ RunLine? runLine(List<Session> sessions, DateTime now) {
     if (start <= t) continue;
     final mins = ((start - t) / 60000).ceil();
     if (mins <= soonMins) {
-      return RunLine(session: s, live: false, soon: true, text: mins <= 1 ? 'Starts in a minute' : 'Starts in $mins min');
+      return RunLine(session: s, live: false, soon: true, text: mins <= 1 ? tr('Starts in a minute') : tr('Starts in {n} min', args: {'n': mins}));
     }
-    return RunLine(session: s, live: false, soon: false, text: 'Next at ${_hhmm(s.revisedStart ?? s.startTime)}');
+    return RunLine(session: s, live: false, soon: false, text: tr('Next at {time}', args: {'time': _hhmm(s.revisedStart ?? s.startTime)}));
   }
   return null;
 }
@@ -100,10 +101,10 @@ int sessionStartMs(Session s) => _startMs(s);
 
 /// "Overlaps" or "only 5 min to get there" for a note, about the second show.
 String dayNoteText(DayNote n) => n.clash
-    ? 'Overlaps ${n.first.attractionName}'
+    ? tr('Overlaps {name}', args: {'name': n.first.attractionName})
     : n.gapMins == 0
-        ? 'Starts as ${n.first.attractionName} ends'
-        : 'Only ${n.gapMins} min after ${n.first.attractionName}';
+        ? tr('Starts as {name} ends', args: {'name': n.first.attractionName})
+        : tr('Only {n} min after {name}', args: {'n': n.gapMins, 'name': n.first.attractionName});
 
 /// A show's time as the guest should read it: the revised start if it moved.
 String sessionTimeText(Session s) => _hhmm(s.revisedStart ?? s.startTime);
@@ -118,7 +119,7 @@ String programmeText(String heading, List<({String name, List<Session> sessions}
     final open = show.sessions.where((s) => s.status != 'CANCELLED').toList()..sort((a, b) => _startMs(a).compareTo(_startMs(b)));
     if (open.isEmpty) continue;
     if (open.length > 4) {
-      lines.add('${_hhmm(open.first.revisedStart ?? open.first.startTime)}–${_hhmm(open.last.endTime)}  ${show.name} (all day)');
+      lines.add('${_hhmm(open.first.revisedStart ?? open.first.startTime)}–${_hhmm(open.last.endTime)}  ${show.name} ${tr('(all day)')}');
     } else {
       lines.add('${open.map(sessionTimeText).join(', ')}  ${show.name}');
     }

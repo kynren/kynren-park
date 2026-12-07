@@ -21,6 +21,7 @@ import '../ui/screen.dart';
 import '../ui/tap.dart';
 import 'profile_screen.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -36,14 +37,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Timer? _savedTimer;
   String? _loadedFor;
   final _updater = AppUpdater();
-  String _version = '';
+  ({String version, String build})? _info;
 
   @override
   void initState() {
     super.initState();
     _updater.addListener(() => mounted ? setState(() {}) : null);
     PackageInfo.fromPlatform().then((i) {
-      if (mounted) setState(() => _version = 'Version ${i.version} (build ${i.buildNumber})');
+      if (mounted) setState(() => _info = (version: i.version, build: i.buildNumber));
     }).catchError((_) {});
     SharedPreferences.getInstance().then((p) {
       final raw = p.getString(profileKey);
@@ -71,7 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _openPlay() async {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await launchUrl(Uri.parse(playListingUrl), mode: LaunchMode.externalApplication).catchError((_) => false);
-    if (!ok) messenger.showSnackBar(const SnackBar(content: Text('Couldn’t open Google Play. Open it and search for Kynren.')));
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(tr('Couldn’t open Google Play. Open it and search for Kynren.'))));
   }
 
   /// The "Check for updates" block: what we know, and the one button that fits it.
@@ -79,28 +80,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final c = context.ui;
     final s = _updater.stage;
     final message = switch (s) {
-      UpdateStage.idle => 'See if a newer version of the app is available.',
-      UpdateStage.checking => 'Checking for updates…',
-      UpdateStage.upToDate => 'You’re up to date. This is the latest version.',
-      UpdateStage.available => 'A new version is available.',
-      UpdateStage.availableInStore => 'A new version is available on Google Play.',
-      UpdateStage.installing => 'Updating… the app will restart when it’s done.',
-      UpdateStage.declined => 'Update cancelled. You can try again any time.',
-      UpdateStage.unsupported => 'Updates for this device come through the App Store, which updates your apps automatically.',
-      UpdateStage.failed => 'Couldn’t check for updates. You can look on Google Play instead.',
+      UpdateStage.idle => tr('See if a newer version of the app is available.'),
+      UpdateStage.checking => tr('Checking for updates…'),
+      UpdateStage.upToDate => tr('You’re up to date. This is the latest version.'),
+      UpdateStage.available => tr('A new version is available.'),
+      UpdateStage.availableInStore => tr('A new version is available on Google Play.'),
+      UpdateStage.installing => tr('Updating… the app will restart when it’s done.'),
+      UpdateStage.declined => tr('Update cancelled. You can try again any time.'),
+      UpdateStage.unsupported => tr('Updates for this device come through the App Store, which updates your apps automatically.'),
+      UpdateStage.failed => tr('Couldn’t check for updates. You can look on Google Play instead.'),
     };
     final action = switch (s) {
-      UpdateStage.available => KButton('Update now', full: true, onPressed: _updater.install),
-      UpdateStage.availableInStore || UpdateStage.failed => KButton('Open Google Play', full: true, variant: ButtonVariant.soft, onPressed: _openPlay),
+      UpdateStage.available => KButton(tr('Update now'), full: true, onPressed: _updater.install),
+      UpdateStage.availableInStore || UpdateStage.failed => KButton(tr('Open Google Play'), full: true, variant: ButtonVariant.soft, onPressed: _openPlay),
       UpdateStage.unsupported || UpdateStage.upToDate || UpdateStage.installing => null,
-      _ => KButton('Check for updates', full: true, loading: s == UpdateStage.checking, variant: ButtonVariant.soft, onPressed: _updater.busy ? null : _updater.check),
+      _ => KButton(tr('Check for updates'), full: true, loading: s == UpdateStage.checking, variant: ButtonVariant.soft, onPressed: _updater.busy ? null : _updater.check),
     };
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (_version.isNotEmpty) Text(_version, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text)),
+      if (_info != null) Text(tr('Version {version} (build {build})', args: {'version': _info!.version, 'build': _info!.build}), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.text)),
       const SizedBox(height: 6),
       Semantics(liveRegion: true, child: Text(message, style: TextStyle(fontSize: 14, color: c.sub))),
       if (action != null) ...[const SizedBox(height: 12), action],
-      if (s == UpdateStage.upToDate) ...[const SizedBox(height: 4), Tap(onTap: _updater.check, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text('Check again', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.link))))],
+      if (s == UpdateStage.upToDate) ...[const SizedBox(height: 4), Tap(onTap: _updater.check, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(tr('Check again'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.link))))],
     ]);
   }
 
@@ -128,7 +129,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final f = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 800, imageQuality: 70);
       if (f != null) setState(() => _photo = f.path);
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Allow photo access to set a profile picture.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Allow photo access to set a profile picture.'))));
     }
   }
 
@@ -146,9 +147,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       final data = await api('/me/export');
-      await SharePlus.instance.share(ShareParams(text: const JsonEncoder.withIndent('  ').convert(data), title: 'My Kynren data'));
+      await SharePlus.instance.share(ShareParams(text: const JsonEncoder.withIndent('  ').convert(data), title: tr('My Kynren data')));
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Couldn’t export your data. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Couldn’t export your data. Please try again.'))));
     }
     if (mounted) setState(() => _exporting = false);
   }
@@ -157,11 +158,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text('This removes your personal details from Kynren. Your booking history is kept for accounting records but is no longer linked to you. This can’t be undone.'),
+        title: Text(tr('Delete your account?')),
+        content: Text(tr('This removes your personal details from Kynren. Your booking history is kept for accounting records but is no longer linked to you. This can’t be undone.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete account', style: TextStyle(color: Tokens.danger))),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancel'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Delete account'), style: const TextStyle(color: Tokens.danger))),
         ],
       ),
     );
@@ -175,7 +176,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await auth.logout();
       router.go('/');
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Couldn’t delete your account. Please try again.')));
+      messenger.showSnackBar(SnackBar(content: Text(tr('Couldn’t delete your account. Please try again.'))));
     }
     if (mounted) setState(() => _deleting = false);
   }
@@ -213,14 +214,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final photo = profilePhoto(_photo);
 
     return KScreen(
-      title: 'Account',
-      subtitle: 'Your details, access needs and appearance',
+      title: tr('Account'),
+      subtitle: tr('Your details, access needs and appearance'),
       page: 'settings',
       children: [
         Column(children: [
           Tap(
             onTap: _pickPhoto,
-            label: 'Change profile photo',
+            label: tr('Change profile photo'),
             child: SizedBox(
               width: 104,
               height: 104,
@@ -240,31 +241,31 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Tap(onTap: _pickPhoto, child: Text('Change photo', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: c.link))),
+          Tap(onTap: _pickPhoto, child: Text(tr('Change photo'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: c.link))),
         ]),
         const SizedBox(height: 10),
         const YourDetailsCard(labelOutside: true),
         const SizedBox(height: 10),
-        _section('Accessibility', [
-          _toggle('Step-free access needs', _wheelchair, (v) => setState(() => _wheelchair = v)),
-          _toggle('Audio description', _audioDesc, (v) => setState(() => _audioDesc = v)),
-          _toggle('Captioning', _captioning, (v) => setState(() => _captioning = v)),
-          _toggle('BSL interpretation', _bsl, (v) => setState(() => _bsl = v)),
-          KTextField(label: 'Other needs (optional)', hint: 'Other needs', controller: _notes, keyboardType: TextInputType.multiline),
+        _section(tr('Accessibility'), [
+          _toggle(tr('Step-free access needs'), _wheelchair, (v) => setState(() => _wheelchair = v)),
+          _toggle(tr('Audio description'), _audioDesc, (v) => setState(() => _audioDesc = v)),
+          _toggle(tr('Captioning'), _captioning, (v) => setState(() => _captioning = v)),
+          _toggle(tr('BSL interpretation'), _bsl, (v) => setState(() => _bsl = v)),
+          KTextField(label: tr('Other needs (optional)'), hint: tr('Other needs'), controller: _notes, keyboardType: TextInputType.multiline),
         ]),
         const SizedBox(height: 10),
-        _section('Appearance', [
+        _section(tr('Appearance'), [
           Row(children: [
             for (final m in [ThemeMode.light, ThemeMode.dark, ThemeMode.system]) ...[
               if (m != ThemeMode.light) const SizedBox(width: 8),
               Expanded(
                 child: Tap(
                   onTap: () => themePref.set(m),
-                  label: m.name,
+                  label: tr(m.name, ctx: 'theme'),
                   child: Container(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(color: themePref.mode == m ? c.primary : c.tint, borderRadius: BorderRadius.circular(999)),
-                    child: Center(child: Text(m.name[0].toUpperCase() + m.name.substring(1), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: themePref.mode == m ? Colors.white : c.link))),
+                    child: Center(child: Text(tr(m.name[0].toUpperCase() + m.name.substring(1), ctx: 'theme'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: themePref.mode == m ? Colors.white : c.link))),
                   ),
                 ),
               ),
@@ -272,17 +273,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ]),
         ]),
         const SizedBox(height: 10),
-        KButton(_saved ? '✓ Saved' : 'Save changes', full: true, onPressed: _save),
+        KButton(_saved ? tr('✓ Saved') : tr('Save changes'), full: true, onPressed: _save),
         if (user != null) ...[
           const SizedBox(height: 10),
-          _section('Privacy & data', [
-            _toggle('Marketing announcements', _marketing, _toggleConsent),
-            Tap(onTap: _exporting ? null : _export, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_exporting ? 'Preparing export…' : 'Export my data', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.link)))),
-            Tap(onTap: _deleting ? null : _delete, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_deleting ? 'Deleting…' : 'Delete my account', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.danger)))),
+          _section(tr('Privacy & data'), [
+            _toggle(tr('Marketing announcements'), _marketing, _toggleConsent),
+            Tap(onTap: _exporting ? null : _export, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_exporting ? tr('Preparing export…') : tr('Export my data'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.link)))),
+            Tap(onTap: _deleting ? null : _delete, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_deleting ? tr('Deleting…') : tr('Delete my account'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.danger)))),
           ]),
         ],
         const SizedBox(height: 10),
-        _section('About this app', [_updates()]),
+        _section(tr('About this app'), [_updates()]),
       ],
     );
   }

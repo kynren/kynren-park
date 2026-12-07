@@ -7,6 +7,7 @@ import '../core/tickets.dart';
 import 'controls.dart';
 import 'tap.dart';
 import 'ph.dart';
+import '../l10n/tr.dart';
 
 /// "Your details": the guest's name, email, phone and address, read-only until they press Edit. Signed in, the name and
 /// phone come from their bookings; whatever they save here wins over that from then on.
@@ -66,7 +67,7 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: c.sub)),
                 const SizedBox(height: 2),
-                Text(value.isEmpty ? 'Not added yet' : value, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: value.isEmpty ? c.placeholder : c.text)),
+                Text(value.isEmpty ? tr('Not added yet') : value, style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w600, color: value.isEmpty ? c.placeholder : c.text)),
               ]),
             ),
           ]),
@@ -75,22 +76,22 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
     final fullName = [d['firstName'], d['lastName']].where((x) => x != null && x.isNotEmpty).join(' ');
     final fromBookings = user != null && d['firstName']!.isNotEmpty && profile.nameIsFromBookings();
 
-    final heading = Text(widget.labelOutside ? 'YOUR DETAILS' : 'Your details',
+    final heading = Text(widget.labelOutside ? tr('YOUR DETAILS') : tr('Your details'),
         style: widget.labelOutside ? TextStyle(fontSize: 13, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.text) : TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: c.text));
     final action = _justSaved
-        ? const Text('✓ Saved', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Tokens.ok))
+        ? Text(tr('✓ Saved'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Tokens.ok))
         : _editing
             ? const SizedBox.shrink()
             : Tap(
                 onTap: () => _startEdit(d),
-                label: 'Edit your details',
+                label: tr('Edit your details'),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                   decoration: BoxDecoration(color: c.tint, borderRadius: BorderRadius.circular(999)),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     Icon(Ph.pencilSimple, size: 15, color: c.link),
                     const SizedBox(width: 6),
-                    Text('Edit', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.link)),
+                    Text(tr('Edit'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.link)),
                   ]),
                 ),
               );
@@ -103,29 +104,29 @@ class _YourDetailsCardState extends State<YourDetailsCard> {
           const SizedBox(height: 6),
         ],
         if (!_editing) ...[
-          line(Ph.user, 'Name', fullName),
-          if (user != null) line(Ph.envelope, 'Email', user.email ?? ''),
-          line(Ph.phoneFill, 'Phone', d['phone']!),
-          line(Ph.houseFill, 'Address', d['address']!),
-          if (fromBookings) Padding(padding: const EdgeInsets.only(top: 6), child: Text('Filled in from your bookings. Tap Edit to change anything.', style: TextStyle(fontSize: 12, color: c.sub))),
+          line(Ph.user, tr('Name'), fullName),
+          if (user != null) line(Ph.envelope, tr('Email'), user.email ?? ''),
+          line(Ph.phoneFill, tr('Phone'), d['phone']!),
+          line(Ph.houseFill, tr('Address'), d['address']!),
+          if (fromBookings) Padding(padding: const EdgeInsets.only(top: 6), child: Text(tr('Filled in from your bookings. Tap Edit to change anything.'), style: TextStyle(fontSize: 12, color: c.sub))),
         ] else ...[
           const SizedBox(height: 8),
-          KTextField(label: 'First name', hint: 'First name', controller: _first, capitalization: TextCapitalization.words),
+          KTextField(label: tr('First name'), hint: tr('First name'), controller: _first, capitalization: TextCapitalization.words),
           const SizedBox(height: 12),
-          KTextField(label: 'Last name', hint: 'Last name', controller: _last, capitalization: TextCapitalization.words),
+          KTextField(label: tr('Last name'), hint: tr('Last name'), controller: _last, capitalization: TextCapitalization.words),
           if (user != null) ...[
             const SizedBox(height: 4),
-            line(Ph.envelope, 'Email (your login, so it stays as it is)', user.email ?? ''),
+            line(Ph.envelope, tr('Email (your login, so it stays as it is)'), user.email ?? ''),
           ] else
             const SizedBox(height: 12),
-          KTextField(label: 'Phone', hint: 'Phone', controller: _phone, keyboardType: TextInputType.phone),
+          KTextField(label: tr('Phone'), hint: tr('Phone'), controller: _phone, keyboardType: TextInputType.phone),
           const SizedBox(height: 12),
-          KTextField(label: 'Address', hint: 'Address', controller: _address, keyboardType: TextInputType.multiline, capitalization: TextCapitalization.words),
+          KTextField(label: tr('Address'), hint: tr('Address'), controller: _address, keyboardType: TextInputType.multiline, capitalization: TextCapitalization.words),
           const SizedBox(height: 16),
           Row(children: [
-            Expanded(child: KButton('Cancel', variant: ButtonVariant.soft, onPressed: () => setState(() => _editing = false))),
+            Expanded(child: KButton(tr('Cancel'), variant: ButtonVariant.soft, onPressed: () => setState(() => _editing = false))),
             const SizedBox(width: 10),
-            Expanded(child: KButton('Save', onPressed: _save)),
+            Expanded(child: KButton(tr('Save'), onPressed: _save)),
           ]),
         ],
       ]),

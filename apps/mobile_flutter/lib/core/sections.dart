@@ -2,6 +2,7 @@
 /// attraction inside a section has no pin of its own; wherever the app needs its spot, it uses the section's.
 library;
 
+import '../l10n/tr.dart';
 import 'eat_logic.dart';
 import 'models.dart';
 import 'shop_logic.dart';
@@ -73,7 +74,7 @@ Set<String> sectionIds(Bundle bundle) => {
       for (final a in bundle.attractions) ?a.insidePoiId,
     };
 
-String _countText(int n) => n == 1 ? '1 place inside' : '$n places inside';
+String _countText(int n) => trn(n, '{n} place inside', '{n} places inside');
 
 /// "6 places inside", or null for a pin with nothing in it.
 String? insideCount(Bundle bundle, String poiId) {
@@ -87,7 +88,7 @@ String? insideCount(Bundle bundle, String poiId) {
 String? inSection(Bundle? bundle, String? insidePoiId) {
   if (bundle == null || insidePoiId == null) return null;
   for (final p in bundle.pois) {
-    if (p.id == insidePoiId) return 'In ${p.name}';
+    if (p.id == insidePoiId) return tr('In {name}', args: {'name': p.name});
   }
   return null;
 }

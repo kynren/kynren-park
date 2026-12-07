@@ -4,9 +4,9 @@ import 'package:provider/provider.dart';
 import '../core/api.dart';
 import '../core/auth.dart';
 import '../core/format.dart';
-import '../core/i18n.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/tap.dart';
@@ -83,7 +83,6 @@ class _PlanScreenState extends State<PlanScreen> {
     final c = context.ui;
     final sync = context.watch<SyncState>();
     final user = context.watch<AuthState>().user;
-    final t = context.watch<I18nState>().t;
     final bundle = sync.bundle;
     final attractions = (bundle?.attractions ?? []).where((a) => a.category != 'EVENING_SHOW').toList();
     final durationById = {for (final a in bundle?.attractions ?? []) a.id: a.durationMins};
@@ -102,22 +101,22 @@ class _PlanScreenState extends State<PlanScreen> {
           child: Column(children: [
             Text(n, style: TextStyle(fontFamily: Tokens.display, fontSize: small ? 14 : 16.5, fontWeight: FontWeight.w800, color: c.link)),
             const SizedBox(height: 2),
-            Text(label.toUpperCase(), style: TextStyle(fontSize: 11, letterSpacing: 0.4, color: c.sub)),
+            Text(label.toUpperCase(), textAlign: TextAlign.center, style: TextStyle(fontSize: 11, letterSpacing: 0.4, color: c.sub)),
           ]),
         );
 
     return KScreen(
-      title: t('plan.title'),
-      subtitle: 'Build a walkable, clash-free day',
+      title: tr('Build my perfect day'),
+      subtitle: tr('Build a walkable, clash-free day'),
       page: 'plan',
       colors: featureGradient['programme'],
       children: [
-        Text('Pick the shows you don’t want to miss and we’ll fit them into a walkable, clash-free timetable.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+        Text(tr('Pick the shows you don’t want to miss and we’ll fit them into a walkable, clash-free timetable.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
         Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Row(children: [
-              Expanded(child: Text('CHOOSE YOUR SHOWS', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub))),
+              Expanded(child: Text(tr('CHOOSE YOUR SHOWS'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, letterSpacing: 1.2, color: c.sub))),
               Tap(
                 onTap: () => setState(() {
                   if (allOn) {
@@ -126,7 +125,7 @@ class _PlanScreenState extends State<PlanScreen> {
                     _selected.addAll(attractions.map((a) => a.id));
                   }
                 }),
-                child: Text(allOn ? 'Clear all' : 'Select all', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.link)),
+                child: Text(allOn ? tr('Clear all') : tr('Select all'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: c.link)),
               ),
             ]),
           ),
@@ -139,7 +138,7 @@ class _PlanScreenState extends State<PlanScreen> {
                 chevron: false,
                 leading: Container(width: 10, height: 10, decoration: BoxDecoration(color: categoryColor[a.category] ?? c.sub, shape: BoxShape.circle)),
                 title: a.name,
-                sub: '${a.category.toLowerCase().replaceAll('_', ' ')} · ${a.durationMins} min',
+                sub: '${tr(a.category.toLowerCase().replaceAll('_', ' '), ctx: 'category')} · ${tr('{n} min', args: {'n': a.durationMins})}',
                 actions: [
                   Container(
                     width: 30,
@@ -152,10 +151,10 @@ class _PlanScreenState extends State<PlanScreen> {
               ),
           ]),
         ]),
-        KButton('${t('plan.optimise')}${_selected.isNotEmpty ? ' (${_selected.length})' : ''}', full: true, loading: _loading, variant: ButtonVariant.soft, onPressed: _selected.isEmpty ? null : () => _optimize(sync.date)),
+        KButton('${tr('Optimise my route')}${_selected.isNotEmpty ? ' (${_selected.length})' : ''}', full: true, loading: _loading, variant: ButtonVariant.soft, onPressed: _selected.isEmpty ? null : () => _optimize(sync.date)),
         if (attractions.isNotEmpty)
           KButton(
-            'Plan my evening for me',
+            tr('Plan my evening for me'),
             full: true,
             icon: Ph.sparkle,
             onPressed: _loading
@@ -169,18 +168,18 @@ class _PlanScreenState extends State<PlanScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Padding(padding: const EdgeInsets.only(bottom: 12), child: Text('Your day, planned', style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, color: c.text))),
+              Padding(padding: const EdgeInsets.only(bottom: 12), child: Text(tr('Your day, planned'), style: TextStyle(fontFamily: Tokens.display, fontSize: 16.5, fontWeight: FontWeight.w800, color: c.text))),
               if (summaryWindow != null)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: KCard(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     child: Row(children: [
-                      summaryCell('${plan.stops.length}', plan.stops.length == 1 ? 'show' : 'shows'),
+                      summaryCell('${plan.stops.length}', trn(plan.stops.length, 'show', 'shows')),
                       Container(width: 1, height: 28, color: c.line),
-                      summaryCell(summaryWindow, 'your window', small: true),
+                      summaryCell(summaryWindow, tr('your window'), small: true),
                       Container(width: 1, height: 28, color: c.line),
-                      summaryCell('${walkMins}m', 'walking'),
+                      summaryCell(tr('{n}m', args: {'n': walkMins}), tr('walking')),
                     ]),
                   ),
                 ),
@@ -188,9 +187,9 @@ class _PlanScreenState extends State<PlanScreen> {
                 KCard(
                   padding: const EdgeInsets.all(18),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Nothing could be scheduled', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: c.text)),
+                    Text(tr('Nothing could be scheduled'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5, color: c.text)),
                     const SizedBox(height: 4),
-                    Text('Try selecting fewer shows, or check you’re on an open day.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                    Text(tr('Try selecting fewer shows, or check you’re on an open day.'), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                   ]),
                 ),
               // Connected timeline
@@ -206,7 +205,7 @@ class _PlanScreenState extends State<PlanScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 4),
                         child: Row(children: [
                           const SizedBox(width: 42),
-                          Text('🚶 ${(s.walkSecondsFromPrev / 60).round()} min walk', style: TextStyle(fontSize: 12.5, color: c.sub)),
+                          Text('🚶 ${tr('{n} min walk', args: {'n': (s.walkSecondsFromPrev / 60).round()})}', style: TextStyle(fontSize: 12.5, color: c.sub)),
                         ]),
                       ),
                     IntrinsicHeight(
@@ -229,11 +228,11 @@ class _PlanScreenState extends State<PlanScreen> {
                                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                                   Row(children: [
                                     Expanded(child: Text(fmtTime(s.startTime), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: c.text))),
-                                    if (dur != null) Text('$dur min', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.sub)),
+                                    if (dur != null) Text(tr('{n} min', args: {'n': dur}), style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.sub)),
                                   ]),
                                   Padding(padding: const EdgeInsets.only(top: 4), child: Text(s.attractionName, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: c.text))),
-                                  Padding(padding: const EdgeInsets.only(top: 4), child: Text('Ends ${fmtTime(s.endTime)} · ${s.reminderMins} min reminder', style: TextStyle(fontSize: 12.5, color: c.sub))),
-                                  if (s.canOverlap) Padding(padding: const EdgeInsets.only(top: 4), child: Text('Runs alongside your other shows', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.link))),
+                                  Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Ends {time} · {n} min reminder', args: {'time': fmtTime(s.endTime), 'n': s.reminderMins}), style: TextStyle(fontSize: 12.5, color: c.sub))),
+                                  if (s.canOverlap) Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('Runs alongside your other shows'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.link))),
                                 ]),
                               ),
                             ),
@@ -250,9 +249,9 @@ class _PlanScreenState extends State<PlanScreen> {
                     color: c.tint,
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Couldn’t fit these in', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: c.text)),
+                      Text(tr('Couldn’t fit these in'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: c.text)),
                       const SizedBox(height: 4),
-                      Text('${plan.unschedulable.map((id) => nameById[id] ?? id).join(', ')} — they clash with your other picks.', style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
+                      Text(tr('{names} — they clash with your other picks.', args: {'names': plan.unschedulable.map((id) => nameById[id] ?? id).join(', ')}), style: TextStyle(fontSize: 13.5, height: 19 / 13.5, color: c.sub)),
                     ]),
                   ),
                 ),
@@ -260,8 +259,8 @@ class _PlanScreenState extends State<PlanScreen> {
                 Padding(
                   padding: const EdgeInsets.only(top: 20),
                   child: _saved
-                      ? KCard(color: c.tint, padding: const EdgeInsets.all(14), child: Center(child: Text('✓ Saved — we’ll remind you before each show starts.', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Tokens.ok))))
-                      : KButton(user != null ? 'Save my day & remind me' : 'Sign in to save & get reminders', full: true, loading: _saving, onPressed: () => _save(sync.date, user)),
+                      ? KCard(color: c.tint, padding: const EdgeInsets.all(14), child: Center(child: Text(tr('✓ Saved — we’ll remind you before each show starts.'), textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5, color: Tokens.ok))))
+                      : KButton(user != null ? tr('Save my day & remind me') : tr('Sign in to save & get reminders'), full: true, loading: _saving, onPressed: () => _save(sync.date, user)),
                 ),
             ]),
           ),

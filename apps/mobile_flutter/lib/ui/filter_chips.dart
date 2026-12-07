@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import 'tap.dart';
 
-/// A row of filter chips: the chosen one is filled.
+/// A row of filter chips: the chosen one is filled. The labels are given in English (screens compare them) and shown in
+/// the guest's language.
 class FilterChips extends StatelessWidget {
   final List<String> labels;
   final String chosen;
@@ -23,12 +25,12 @@ class FilterChips extends StatelessWidget {
               padding: const EdgeInsets.only(right: 8),
               child: Tap(
                 onTap: () => onPick(l),
-                label: l,
+                label: tr(l),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(color: chosen == l ? c.primary : c.card, borderRadius: BorderRadius.circular(999), border: Border.all(color: chosen == l ? c.primary : c.line)),
-                  child: Text(l, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: chosen == l ? Colors.white : c.text)),
+                  child: Text(tr(l), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: chosen == l ? Colors.white : c.text)),
                 ),
               ),
             ),

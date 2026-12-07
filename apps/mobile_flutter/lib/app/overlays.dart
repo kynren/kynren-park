@@ -9,6 +9,7 @@ import '../core/models.dart';
 import 'router.dart';
 import '../core/sync.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/tap.dart';
 
 // ---------------------------------------------------------------- Megaphone
@@ -55,6 +56,8 @@ class _AnnouncementMegaphoneState extends State<AnnouncementMegaphone> with Sing
   Future<void> _speak(Announcement a) async {
     try {
       await _tts.stop();
+      // announcements are staff's own words, written in English, so an English voice reads them whatever the app's language
+      await _tts.setLanguage('en-GB').catchError((_) => 0);
       setState(() => _speaking = true);
       await _tts.speak('${a.title}. ${a.body}');
     } catch (_) {
@@ -93,8 +96,8 @@ class _AnnouncementMegaphoneState extends State<AnnouncementMegaphone> with Sing
             decoration: BoxDecoration(color: c.card, borderRadius: BorderRadius.circular(16), boxShadow: const [BoxShadow(color: Color(0x38000000), blurRadius: 12, offset: Offset(0, 4))]),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Expanded(child: Text('📣 ANNOUNCEMENT', style: TextStyle(color: c.link, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.6))),
-                Tap(onTap: () => _dismiss(a), label: 'Dismiss', child: Text('✕', style: TextStyle(color: c.sub, fontSize: 15, fontWeight: FontWeight.w700))),
+                Expanded(child: Text('📣 ${tr('ANNOUNCEMENT')}', style: TextStyle(color: c.link, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.6))),
+                Tap(onTap: () => _dismiss(a), label: tr('Dismiss'), child: Text('✕', style: TextStyle(color: c.sub, fontSize: 15, fontWeight: FontWeight.w700))),
               ]),
               const SizedBox(height: 6),
               Text(a.title, style: TextStyle(color: c.text, fontWeight: FontWeight.w800, fontSize: 16)),
@@ -105,13 +108,13 @@ class _AnnouncementMegaphoneState extends State<AnnouncementMegaphone> with Sing
                 Expanded(
                   child: Tap(
                     onTap: () => _speaking ? (_tts.stop().catchError((_) => 0).then((_) => mounted ? setState(() => _speaking = false) : null)) : _speak(a),
-                    child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(10)), child: Center(child: Text(_speaking ? '■ Stop' : '🔊 Play again', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)))),
+                    child: Container(padding: const EdgeInsets.symmetric(vertical: 10), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(10)), child: Center(child: Text(_speaking ? '■ ${tr('Stop', ctx: 'audio')}' : '🔊 ${tr('Play again')}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)))),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Tap(
                   onTap: () => _dismiss(a),
-                  child: Container(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: c.line)), child: Text('Dismiss', style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 13))),
+                  child: Container(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 14), decoration: BoxDecoration(borderRadius: BorderRadius.circular(10), border: Border.all(color: c.line)), child: Text(tr('Dismiss'), style: TextStyle(color: c.text, fontWeight: FontWeight.w700, fontSize: 13))),
                 ),
               ]),
             ]),
@@ -122,7 +125,7 @@ class _AnnouncementMegaphoneState extends State<AnnouncementMegaphone> with Sing
             setState(() => _open = true);
             _speak(a);
           },
-          label: 'Announcement',
+          label: tr('Announcement'),
           child: SizedBox(
             width: 60,
             height: 60,
@@ -231,10 +234,10 @@ class _WalkthroughOverlayState extends State<WalkthroughOverlay> {
               Text(step.body, style: TextStyle(color: c.sub, fontSize: 14, height: 20 / 14)),
               const SizedBox(height: 16),
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Tap(onTap: () => _markSeen((sync.bundle?.walkthrough ?? []).map((s) => s.id)), child: Text('Skip', style: TextStyle(color: c.sub, fontWeight: FontWeight.w700, fontSize: 13))),
+                Tap(onTap: () => _markSeen((sync.bundle?.walkthrough ?? []).map((s) => s.id)), child: Text(tr('Skip'), style: TextStyle(color: c.sub, fontWeight: FontWeight.w700, fontSize: 13))),
                 Tap(
                   onTap: () => _markSeen([step.id]),
-                  child: Container(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 22), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)), child: Text(isLast ? 'Got it' : 'Next', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13))),
+                  child: Container(padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 22), decoration: BoxDecoration(color: c.primary, borderRadius: BorderRadius.circular(999)), child: Text(isLast ? tr('Got it') : tr('Next', ctx: 'button'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13))),
                 ),
               ]),
             ]),

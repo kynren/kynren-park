@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../core/theme.dart';
+import '../l10n/tr.dart';
 import '../ui/ph.dart';
 
 /// Set by the map while a place card is up: the bar slides away so the card can start from the very bottom of the screen.
@@ -132,7 +133,7 @@ class _HomeButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: 'Home',
+      label: tr('Home'),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -173,7 +174,7 @@ class _NavItem extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: label,
+      label: tr(label),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,

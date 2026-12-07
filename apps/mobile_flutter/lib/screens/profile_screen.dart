@@ -16,6 +16,7 @@ import '../ui/managed_image.dart';
 import '../ui/screen.dart';
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
+import '../l10n/tr.dart';
 
 /// The photo a guest picked, as an image provider that works on phone and web.
 ImageProvider? profilePhoto(String? uri) {
@@ -31,12 +32,12 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  String _version = '';
+  ({String version, String build})? _info;
   @override
   void initState() {
     super.initState();
     PackageInfo.fromPlatform().then((i) {
-      if (mounted) setState(() => _version = 'v${i.version} · build ${i.buildNumber}');
+      if (mounted) setState(() => _info = (version: i.version, build: i.buildNumber));
     }).catchError((_) {});
   }
 
@@ -77,8 +78,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
 
     return KScreen(
-      title: 'Profile',
-      subtitle: 'Your account and saved places',
+      title: tr('Profile'),
+      subtitle: tr('Your account and saved places'),
       page: 'profile',
       children: [
         if (user != null)
@@ -91,7 +92,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: photo == null ? Stack(alignment: Alignment.center, children: [const ManagedImage(slot: 'profile.avatar'), Icon(Ph.user, color: c.link, size: 38)]) : null,
             ),
             const SizedBox(height: 10),
-            Text('Hello${first.isNotEmpty ? ', $first' : ''}', textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.display, fontSize: 19.5, fontWeight: FontWeight.w800, color: c.text)),
+            Text(first.isNotEmpty ? tr('Hello, {name}', args: {'name': first}) : tr('Hello'), textAlign: TextAlign.center, style: TextStyle(fontFamily: Tokens.display, fontSize: 19.5, fontWeight: FontWeight.w800, color: c.text)),
             const SizedBox(height: 2),
             Text(bundle?.branding?.appName ?? 'Kynren – The Storied Lands', textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.sub)),
           ])
@@ -103,38 +104,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Padding(padding: const EdgeInsets.only(bottom: 14), child: KImage(bundle!.branding!.logoUrl!, height: 34, width: 150, fit: BoxFit.contain, alignment: Alignment.centerLeft))
               else
                 Padding(padding: const EdgeInsets.only(bottom: 14), child: Text((bundle?.branding?.appName ?? 'Kynren').toUpperCase(), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 3, color: c.link))),
-              Text('Your adventure starts here', style: TextStyle(fontFamily: Tokens.display, fontSize: 23, fontWeight: FontWeight.w800, height: 27 / 23, color: c.text)),
-              Padding(padding: const EdgeInsets.only(top: 8, bottom: 10), child: Text('Create a free account to:', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.sub))),
-              check('Hold your tickets in the app'),
+              Text(tr('Your adventure starts here'), style: TextStyle(fontFamily: Tokens.display, fontSize: 23, fontWeight: FontWeight.w800, height: 27 / 23, color: c.text)),
+              Padding(padding: const EdgeInsets.only(top: 8, bottom: 10), child: Text(tr('Create a free account to:'), style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: c.sub))),
+              check(tr('Hold your tickets in the app')),
               const SizedBox(height: 10),
-              check('Bring your bookings in by email'),
+              check(tr('Bring your bookings in by email')),
               const SizedBox(height: 10),
-              if (onlineOrderingOpen) ...[check('Order ahead and track your order'), const SizedBox(height: 10)],
-              check('Get reminders before each show'),
+              if (onlineOrderingOpen) ...[check(tr('Order ahead and track your order')), const SizedBox(height: 10)],
+              check(tr('Get reminders before each show')),
               const SizedBox(height: 20),
-              KButton('Create an account', full: true, onPressed: () => context.push('/auth')),
+              KButton(tr('Create an account'), full: true, onPressed: () => context.push('/auth')),
               const SizedBox(height: 10),
-              KButton('Log in', full: true, variant: ButtonVariant.soft, onPressed: () => context.push('/auth')),
+              KButton(tr('Log in'), full: true, variant: ButtonVariant.soft, onPressed: () => context.push('/auth')),
             ]),
           ),
         Row(children: [
-          tile(Ph.ticket, 'My tickets', () => context.push('/tickets')),
+          tile(Ph.ticket, tr('My tickets'), () => context.push('/tickets')),
           const SizedBox(width: 12),
-          tile(Ph.calendarBlank, 'My planned day', user != null ? () => context.push('/plan') : null, sub: user == null ? 'Sign in to plan your day' : null),
+          tile(Ph.calendarBlank, tr('My planned day'), user != null ? () => context.push('/plan') : null, sub: user == null ? tr('Sign in to plan your day') : null),
         ]),
         GroupedList(indent: symbolIndent, rows: [
-          row(Ph.heartFill, 'My favourites', 'Your saved shows and activities', '/favorites'),
-          row(Ph.check, 'I did it', 'Everything you\'ve marked as seen', '/seen'),
-          if (onlineOrderingOpen) row(Ph.forkKnife, 'My orders', 'Track food you\'ve ordered ahead', '/orders'),
-          if (user != null) row(Ph.slidersHorizontal, 'Account settings', 'Personal info, accessibility, theme', '/settings'),
+          row(Ph.heartFill, tr('My favourites'), tr('Your saved shows and activities'), '/favorites'),
+          row(Ph.check, tr('I did it'), tr('Everything you\'ve marked as seen'), '/seen'),
+          if (onlineOrderingOpen) row(Ph.forkKnife, tr('My orders'), tr('Track food you\'ve ordered ahead'), '/orders'),
+          if (user != null) row(Ph.slidersHorizontal, tr('Account settings'), tr('Personal info, accessibility, theme'), '/settings'),
         ]),
         if (user != null)
-          KButton('Log out', full: true, variant: ButtonVariant.soft, onPressed: () async {
+          KButton(tr('Log out'), full: true, variant: ButtonVariant.soft, onPressed: () async {
             final router = GoRouter.of(context);
             await context.read<AuthState>().logout();
             if (router.canPop()) router.pop();
           }),
-        if (_version.isNotEmpty) Center(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(_version, style: TextStyle(color: c.sub, fontSize: 11)))),
+        if (_info != null) Center(child: Padding(padding: const EdgeInsets.only(top: 4), child: Text(tr('v{version} · build {build}', args: {'version': _info!.version, 'build': _info!.build}), style: TextStyle(color: c.sub, fontSize: 11)))),
       ],
     );
   }
