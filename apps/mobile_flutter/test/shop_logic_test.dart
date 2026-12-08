@@ -168,13 +168,4 @@ void main() {
     });
   });
 
-  test('a shop\'s price list reads as plain text for sharing', () {
-    final text = shopText(_shop('k', 'Kynren Shop', _kynren, hours: '10:30-18:00'));
-    final lines = text.split('\n');
-    expect(lines.first, 'Kynren Shop at Kynren – The Storied Lands');
-    expect(lines[1], 'Open 10:30 – 18:00');
-    expect(text, contains('Kynren Hoodies · Adult £25 · Child £20'));
-    expect(text, contains('Enamel Mug · £7.50'));
-    expect(lines.last, 'Other souvenirs and gifts');
-  });
 }

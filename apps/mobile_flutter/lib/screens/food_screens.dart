@@ -92,7 +92,7 @@ class _SavedDishes extends StatelessWidget {
           const SizedBox(height: 4),
           for (final d in dishes)
             Tap(
-              onTap: () => context.push('/restaurant/${d.r.slug}'),
+              onTap: () => context.push('/restaurant/${d.r.slug}?menu=1'), // a dish: straight to the menu
               label: tr('{name} at {place}', args: {'name': d.m.name, 'place': d.r.name}),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),

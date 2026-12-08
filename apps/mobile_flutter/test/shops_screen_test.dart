@@ -88,7 +88,7 @@ void main() {
     expect(find.text('Adult £25'), findsOneWidget);
     expect(find.text('Child £20'), findsOneWidget);
     expect(find.text('Kynren Hoodies'), findsOneWidget, reason: 'one product, not one per price');
-    expect(find.text('Share prices'), findsOneWidget);
+    expect(find.text('Share'), findsOneWidget);
     expect(find.text('Also in store'), findsOneWidget);
     expect(find.text('Other souvenirs and gifts'), findsOneWidget);
     expect(find.text('More shops'), findsOneWidget);

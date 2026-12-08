@@ -76,6 +76,14 @@ void main() {
     await _settle(tester, 6);
     expect(find.text('Time Travelers Restaurant'), findsOneWidget);
 
+    // opened by pressing "Menu", the page rolls down until the menu is just under the top bar
+    final first = (bundle['restaurants'] as List).first['slug'];
+    router.go('/restaurant/$first?menu=1');
+    await _settle(tester, 16);
+    expect(tester.getTopLeft(find.text('Menu').last).dy, lessThan(300), reason: 'the menu heading is near the top');
+    router.go('/food');
+    await _settle(tester, 12);
+
     // a restaurant's page: clean hours, no ordering, a dietary filter on the menu, dishes that can be saved
     router.go('/restaurant/${(bundle['restaurants'] as List).first['slug']}');
     await _settle(tester, 20);

@@ -120,14 +120,4 @@ void main() {
     });
   });
 
-  test('a menu shares as plain text with hours, prices and dietary labels', () {
-    final r = place(hours: '11:00–17:30', menu: [dish('Loaded Fries', 650, tags: ['veg', 'gf']), dish('Pie', 1450)]);
-    expect(menuText(r).split('\n'), [
-      'Pie Shop at Kynren – The Storied Lands',
-      'Open 11:00 – 17:30',
-      '',
-      'Loaded Fries · £6.50 (Vegetarian, Gluten free)',
-      'Pie · £14.50',
-    ]);
-  });
 }

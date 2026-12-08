@@ -715,7 +715,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         }
       });
 
-      void openDetail() {
+      void openDetail({bool menu = false}) {
         final s = _selected;
         if (s == null) return;
         if (s.id == parkedCarId) {
@@ -723,11 +723,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           return;
         }
         if (s.route != null) {
-          context.push(s.route!); // an outlet inside a section
+          context.push(menu && s.route!.startsWith('/restaurant/') ? '${s.route}?menu=1' : s.route!); // an outlet inside a section
           return;
         }
         if (s.kind == PinKind.restaurant && s.slug != null) {
-          context.push('/restaurant/${s.slug}');
+          context.push('/restaurant/${s.slug}${menu ? '?menu=1' : ''}');
           return;
         }
         if ((s.kind == PinKind.show || s.kind == PinKind.evening || s.attractionId != null) && s.slug != null) {
@@ -1069,7 +1069,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   final t = Curves.easeOutCubic.transform(_popupIn.value);
                   return IgnorePointer(ignoring: _selected == null, child: Opacity(opacity: t, child: Transform.translate(offset: Offset(0, (1 - t) * 60), child: child)));
                 },
-                child: PlaceSheet(key: ValueKey(_displayPin!.id), pin: selPin!, distance: selectedDist, bottomInset: MediaQuery.paddingOf(context).bottom - 6, onClose: _dismissPopup, onOpen: openDetail, onGoTo: goToSelected),
+                child: PlaceSheet(key: ValueKey(_displayPin!.id), pin: selPin!, distance: selectedDist, bottomInset: MediaQuery.paddingOf(context).bottom - 6, onClose: _dismissPopup, onOpen: openDetail, onMenu: () => openDetail(menu: true), onGoTo: goToSelected),
               ),
             ),
           // While a section's outlets are out: its name, its own page and a way to put them away.

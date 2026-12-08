@@ -36,9 +36,12 @@ class PlaceSheet extends StatefulWidget {
   final double? distance;
   final VoidCallback onClose, onOpen, onGoTo;
 
+  /// A restaurant's page, at its menu.
+  final VoidCallback onMenu;
+
   /// Room left at the bottom for the floating tab bar, which sits over the card.
   final double bottomInset;
-  const PlaceSheet({super.key, required this.pin, required this.distance, required this.onClose, required this.onOpen, required this.onGoTo, this.bottomInset = 0});
+  const PlaceSheet({super.key, required this.pin, required this.distance, required this.onClose, required this.onOpen, required this.onMenu, required this.onGoTo, this.bottomInset = 0});
 
   @override
   State<PlaceSheet> createState() => _PlaceSheetState();
@@ -148,7 +151,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
       else if (pin.kind == PinKind.restaurant)
         _Pill(icon: favorite ? Ph.heartFill : Ph.heart, label: favorite ? tr('Favourited') : tr('Favourite'), on: favorite, onTap: () => eats.toggle(pin.id)),
       if (_isShow) _Pill(icon: Ph.check, label: seen ? tr('Done', ctx: 'seen') : tr('I did it', ctx: 'seen'), on: seen, onTap: markSeen),
-      if (pin.kind == PinKind.restaurant) _Pill(icon: Ph.forkKnife, label: tr('Menu'), onTap: widget.onOpen),
+      if (pin.kind == PinKind.restaurant) _Pill(icon: Ph.forkKnife, label: tr('Menu'), onTap: widget.onMenu),
       if (_isCar) _Pill(icon: Ph.trash, label: tr('Forget spot'), onTap: widget.onOpen),
     ];
 
@@ -224,7 +227,7 @@ class _PlaceSheetState extends State<PlaceSheet> {
                 if (!_isCar) ...[
                   const SizedBox(height: 6),
                   Tap(
-                    onTap: widget.onOpen,
+                    onTap: pin.hint == null && pin.kind == PinKind.restaurant ? widget.onMenu : widget.onOpen,
                     label: pin.hint ?? (pin.kind == PinKind.restaurant ? tr('See the menu') : tr('More information')),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),

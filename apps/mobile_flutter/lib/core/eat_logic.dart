@@ -166,15 +166,3 @@ String? priceRangeOfCents(Iterable<int> cents) {
 
 /// The same across a menu's priced dishes.
 String? priceRange(Iterable<MenuItem> items) => priceRangeOfCents(items.map((m) => m.priceCents));
-
-/// A menu as plain text for sharing.
-String menuText(Restaurant r) {
-  final h = parseHours(r.openingHours);
-  return [
-    tr('{name} at Kynren – The Storied Lands', args: {'name': r.name}),
-    if (h != null) tr('Open {hours}', args: {'hours': hoursText(h)}),
-    '',
-    for (final m in r.menuItems)
-      '${m.name}${m.priceCents > 0 ? ' · ${poundsShort(m.priceCents)}' : ''}${m.dietaryTags.isEmpty ? '' : ' (${m.dietaryTags.map((t) => tr(dietLabel(t))).join(', ')})'}',
-  ].join('\n').trim();
-}

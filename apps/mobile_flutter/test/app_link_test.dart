@@ -1,7 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:storiedlands/core/app_link.dart';
-import 'package:storiedlands/core/models.dart';
-import 'package:storiedlands/core/shop_logic.dart';
 
 String _to(String link) => appLinkTarget(Uri.parse(link));
 
@@ -18,8 +16,7 @@ void main() {
     }
   });
 
-  test('what is shared carries the link', () {
-    final shop = Shop.fromJson({'id': 's1', 'slug': 'viking', 'name': 'Viking Shop', 'items': []});
-    expect(withAppLink(shopText(shop), '/shop/${shop.slug}'), endsWith('Open in the Kynren app: https://app-park.kynren.com/l/shop/viking'));
+  test('sharing a place sends its name and the link, nothing longer', () {
+    expect(placeShare('Viking Shop', '/shop/viking'), 'Viking Shop at Kynren – The Storied Lands\nhttps://app-park.kynren.com/l/shop/viking');
   });
 }

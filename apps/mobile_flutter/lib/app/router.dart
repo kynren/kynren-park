@@ -49,7 +49,7 @@ final router = GoRouter(
     GoRoute(path: '/l', redirect: (_, state) => appLinkTarget(state.uri)),
     GoRoute(path: '/l/:rest(.*)', redirect: (_, state) => appLinkTarget(state.uri)),
     GoRoute(path: '/attraction/:slug', builder: (_, state) => AttractionScreen(slug: state.pathParameters['slug']!)),
-    GoRoute(path: '/restaurant/:slug', builder: (_, state) => RestaurantScreen(slug: state.pathParameters['slug']!)),
+    GoRoute(path: '/restaurant/:slug', builder: (_, state) => RestaurantScreen(slug: state.pathParameters['slug']!, showMenu: state.uri.queryParameters['menu'] == '1')),
     GoRoute(path: '/restaurants', builder: (_, state) => RestaurantsScreen(slot: state.uri.queryParameters['slot'])),
     GoRoute(path: '/shops', builder: (_, _) => const ShopsScreen()),
     GoRoute(path: '/essentials', builder: (_, _) => const EssentialsScreen()),

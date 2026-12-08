@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../core/sections.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -32,7 +33,10 @@ const _pickupOffsetsMin = [15, 30, 45, 60, 90];
 
 class RestaurantScreen extends StatefulWidget {
   final String slug;
-  const RestaurantScreen({super.key, required this.slug});
+
+  /// Opened by pressing "Menu": the page rolls down to the menu once it is up.
+  final bool showMenu;
+  const RestaurantScreen({super.key, required this.slug, this.showMenu = false});
   @override
   State<RestaurantScreen> createState() => _RestaurantScreenState();
 }
@@ -44,10 +48,25 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
   String _diet = ''; // the dietary filter on the menu; empty shows every dish
   bool _byPrice = false;
   final _menuKey = GlobalKey();
+  Timer? _toMenuSoon;
 
-  Future<void> _shareMenu(Restaurant r) async {
+  @override
+  void dispose() {
+    _toMenuSoon?.cancel();
+    super.dispose();
+  }
+
+  /// Rolls the page so the menu's heading sits just under the top bar.
+  void _toMenu() {
+    final menu = _menuKey.currentContext;
+    if (menu == null) return;
+    final screen = MediaQuery.of(context);
+    Scrollable.ensureVisible(menu, alignment: (screen.padding.top + 64) / screen.size.height, duration: const Duration(milliseconds: 450), curve: Curves.easeInOut);
+  }
+
+  Future<void> _share(Restaurant r) async {
     try {
-      await SharePlus.instance.share(ShareParams(text: withAppLink(menuText(r), '/restaurant/${r.slug}')));
+      await SharePlus.instance.share(ShareParams(text: placeShare(r.name, '/restaurant/${r.slug}')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open sharing. Try again.'))));
     }
@@ -62,6 +81,8 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
     final bundle = context.watch<SyncState>().bundle;
     final restaurant = bundle?.restaurants.where((r) => r.slug == widget.slug).firstOrNull;
     if (restaurant == null) return NotFound(tr('Outlet not found.'), loading: bundle == null);
+    // once, after the page has slid in, so the guest sees where they are before it moves
+    if (widget.showMenu) _toMenuSoon ??= Timer(const Duration(milliseconds: 380), _toMenu);
 
     final images = restaurant.images.isNotEmpty ? restaurant.images : (restaurant.heroImage != null ? [restaurant.heroImage!] : <String>[]);
     final canOrder = onlineOrderingOpen && restaurant.clickCollect != false && restaurant.menuItems.isNotEmpty;
@@ -182,12 +203,9 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
             final rated = canRate && context.watch<RatingsState>().isDone('restaurant', restaurant.id);
             return ActionBar(actions: [
               PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${restaurant.id}')),
-              PlaceAction(icon: Ph.forkKnife, label: tr('Menu'), onTap: () {
-                final ctx = _menuKey.currentContext;
-                if (ctx != null) Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 350), curve: Curves.easeOut);
-              }),
+              PlaceAction(icon: Ph.forkKnife, label: tr('Menu'), onTap: _toMenu),
               PlaceAction(icon: saved ? Ph.heartFill : Ph.heart, label: saved ? tr('Saved') : tr('Save'), on: saved, onTap: () => favs.toggle(restaurant.id)),
-              if (restaurant.menuItems.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share'), spoken: tr('Share menu'), onTap: () => _shareMenu(restaurant)),
+              PlaceAction(icon: Ph.export, label: tr('Share'), onTap: () => _share(restaurant)),
               if (canRate)
                 PlaceAction(
                   icon: rated ? Ph.starFill : Ph.star,

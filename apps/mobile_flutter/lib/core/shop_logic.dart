@@ -118,18 +118,6 @@ String? shopPriceRange(Shop shop) => priceRangeOfCents([for (final p in products
 /// "14 products", counting a product once however many prices it has; the unpriced "other gifts" line is not a product count.
 int productCount(Shop shop) => productsOf(shop).where((p) => p.from != null).length;
 
-/// A shop's price list as plain text for sharing.
-String shopText(Shop shop) {
-  final h = parseHours(shop.openingHours);
-  final products = productsOf(shop);
-  return [
-    tr('{name} at Kynren – The Storied Lands', args: {'name': shop.name}),
-    if (h != null) tr('Open {hours}', args: {'hours': hoursText(h)}),
-    '',
-    for (final p in products) p.priceText == null ? p.name : '${p.name} · ${p.priceText}',
-  ].join('\n').trim();
-}
-
 /// What the saved products come to at their lowest prices, in pence: a product with an adult and a child price counts as its
 /// cheaper one, so the sum is a "from" figure and never claims more than it knows.
 int savedFrom(Iterable<ProductHit> hits) => hits.fold(0, (sum, h) => sum + (h.product.from ?? 0));

@@ -119,6 +119,8 @@ services:
     container_name: kynren-admin
     restart: unless-stopped
     environment:
+      # Shared links show what they are about: read from the api inside the server, not out through the public address.
+      API_INTERNAL_URL: http://kynren-api:4000
       # The guest app's links (/l and /.well-known): all optional, set once the app can be downloaded.
       PLAY_STORE_URL: ${PLAY_STORE_URL:-}
       APP_STORE_URL: ${APP_STORE_URL:-}

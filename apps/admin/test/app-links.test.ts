@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appleAssociation, assetLinks, openInApp, storeUrl } from '../lib/app-links';
+import { appleAssociation, assetLinks, openInApp, sharedThing, storeUrl } from '../lib/app-links';
 
 describe('the guest app links', () => {
   it('claims only the /l pages for the app', () => {
@@ -23,5 +23,13 @@ describe('the guest app links', () => {
     expect(storeUrl('https://play.google.com/store/apps/details?id=x', 'play.google.com')).toContain('play.google.com');
     expect(storeUrl('https://example.com/app', 'play.google.com')).toBeNull();
     expect(storeUrl(undefined, 'apps.apple.com')).toBeNull();
+  });
+
+  it('says what a shared link is about', () => {
+    const bundle = { restaurants: [{ slug: 'waffles', name: 'Waffles', description: 'Hot waffles.', heroImage: 'https://x/w.jpg', menuItems: [{ name: 'Plain', priceCents: 450 }, { name: 'Gone', priceCents: 500, available: false }] }] };
+    expect(sharedThing(bundle, ['restaurant', 'waffles'])).toEqual({ name: 'Waffles', line: 'Hot waffles.', image: 'https://x/w.jpg', items: [{ name: 'Plain', price: '£4.50' }] });
+    expect(sharedThing(bundle, ['restaurant', 'nothing'])).toBeNull();
+    expect(sharedThing(bundle, ['group'])).toBeNull();
+    expect(sharedThing(bundle, ['constructor', 'x'])).toBeNull();
   });
 });

@@ -10,6 +10,9 @@ String appLink(String path) => '$appLinkBase$path';
 /// A shared message with the way into the app under it.
 String withAppLink(String text, String path) => '$text\n\n${tr('Open in the Kynren app:')} ${appLink(path)}';
 
+/// Sharing a place: its name and the link, no more. The link carries the picture and says the rest.
+String placeShare(String name, String path) => '${tr('{name} at Kynren – The Storied Lands', args: {'name': name})}\n${appLink(path)}';
+
 /// The pages a link may lead to.
 const _linkable = {'attraction', 'restaurant', 'restaurants', 'shop', 'shops', 'facility', 'shows', 'plan', 'map', 'group', 'tickets', 'essentials'};
 

@@ -111,7 +111,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
             PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
-            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share prices'), onTap: () => SharePlus.instance.share(ShareParams(text: withAppLink(shopText(shop), '/shop/${shop.slug}'), title: shop.name))),
+            PlaceAction(icon: Ph.export, label: tr('Share'), onTap: () => SharePlus.instance.share(ShareParams(text: placeShare(shop.name, '/shop/${shop.slug}'), title: shop.name))),
           ]),
         ),
         Padding(
