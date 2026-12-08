@@ -123,6 +123,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
 
     return DetailPage(
       images: images,
+      video: restaurant.heroVideo,
       colors: featureGradient['restaurants']!,
       title: restaurant.name,
       bottomPadding: count > 0 ? 120 : 40,

@@ -507,6 +507,7 @@ model Restaurant {
   priceRange   PriceRange       @default(MODERATE)
   openingHours String?
   heroImage    String?
+  heroVideo    String? // a short silent clip played at the top of its page; heroImage is its still
   images       String[]         @default([]) // detail-page photo carousel (heroImage shown first if not already included)
   clickCollect Boolean          @default(true)
   poi          PointOfInterest? @relation(fields: [poiId], references: [id])

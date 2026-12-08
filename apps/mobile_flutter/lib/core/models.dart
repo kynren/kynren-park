@@ -268,6 +268,9 @@ class Restaurant {
   String? get sourceCuisine => _cuisine;
   String get sourceText => '$_name ${_cuisine ?? ''} ${_description ?? ''}';
   final String? openingHours, heroImage, poiId;
+
+  /// A short clip for the top of its page; the photo is its still.
+  final String? heroVideo;
   final bool? clickCollect;
   final List<String> images;
   final List<MenuItem> menuItems;
@@ -279,6 +282,7 @@ class Restaurant {
         _description = _s(j['description']),
         openingHours = _s(j['openingHours']),
         heroImage = _s(j['heroImage']),
+        heroVideo = _s(j['heroVideo']),
         poiId = _s(j['poiId']),
         insidePoiId = _s(j['insidePoiId']),
         clickCollect = j['clickCollect'] as bool?,

@@ -94,6 +94,7 @@ export class ManageController {
         priceRange: b.priceRange ?? 'MODERATE',
         openingHours: b.openingHours ?? null,
         heroImage: b.heroImage ?? null,
+        heroVideo: b.heroVideo || null,
         images: Array.isArray(b.images) ? b.images : [],
         clickCollect: b.clickCollect ?? true,
         active: b.active ?? true,
@@ -106,6 +107,7 @@ export class ManageController {
   async updateRestaurant(@Param('id') id: string, @Body() b: any) {
     const data = pick(b, ['name', 'cuisine', 'description', 'priceRange', 'openingHours', 'heroImage', 'clickCollect', 'active']);
     if (Array.isArray(b.images)) data.images = b.images;
+    if ('heroVideo' in b) data.heroVideo = b.heroVideo || null; // removed in the admin arrives as ''
     const loc = locationChange(b);
     await checkLocation(this.prisma, loc);
     Object.assign(data, loc);

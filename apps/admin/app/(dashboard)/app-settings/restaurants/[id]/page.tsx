@@ -9,6 +9,7 @@ import { QrButton } from '../../../../../components/QrButton';
 import { GalleryEditor } from '../../../../../components/GalleryEditor';
 import { ImportCsvModal } from '../../../../../components/ImportCsvModal';
 import { ImageField } from '../../../../../components/ImageField';
+import { VideoField } from '../../../../../components/VideoField';
 import { SaveBar } from '../../../../../components/SaveBar';
 import { SectionSelect } from '../../../../../components/SectionSelect';
 import { SECTION_TYPE } from '../../../../../lib/sections';
@@ -26,12 +27,12 @@ interface Poi { id: string; name: string; type: string }
 interface MenuItem { id: string; name: string; description: string | null; priceCents: number; image: string | null; dietaryTags: string[]; available: boolean }
 interface Restaurant {
   id: string; name: string; slug: string; cuisine: string | null; description: string | null;
-  priceRange: string; openingHours: string | null; heroImage: string | null; images: string[]; clickCollect: boolean;
+  priceRange: string; openingHours: string | null; heroImage: string | null; heroVideo?: string | null; images: string[]; clickCollect: boolean;
   active: boolean; poiId: string | null; insidePoiId?: string | null; menuItems: MenuItem[];
 }
 
 /** The part of a restaurant edited on this page (menu items save on their own), used to tell whether anything changed. */
-const editable = (v: Restaurant) => JSON.stringify([v.name, v.cuisine, v.description, v.priceRange, v.openingHours, v.heroImage, v.images, v.clickCollect, v.active, v.poiId, v.insidePoiId ?? null]);
+const editable = (v: Restaurant) => JSON.stringify([v.name, v.cuisine, v.description, v.priceRange, v.openingHours, v.heroImage, v.heroVideo || null, v.images, v.clickCollect, v.active, v.poiId, v.insidePoiId ?? null]);
 
 function pounds(cents: number) { return (cents / 100).toFixed(2); }
 
@@ -61,7 +62,7 @@ export default function RestaurantDetail() {
     try {
       await apiUpload(`/admin/restaurants/${r.id}`, {
         name: r.name, cuisine: r.cuisine, description: r.description, priceRange: r.priceRange,
-        openingHours: r.openingHours, heroImage: r.heroImage, images: r.images, clickCollect: r.clickCollect,
+        openingHours: r.openingHours, heroImage: r.heroImage, heroVideo: r.heroVideo || null, images: r.images, clickCollect: r.clickCollect,
         active: r.active, poiId: r.poiId || null, insidePoiId: r.insidePoiId || null,
       }, { method: 'PATCH', onProgress: (p) => t.progress(p) });
       t.success('Restaurant saved');
@@ -126,6 +127,10 @@ export default function RestaurantDetail() {
           <div className="form-row full">
             <ImageField label="Featured image" value={r.heroImage} onChange={(u) => set('heroImage', u)} onError={setError}
               hint="Shows on the map pin, food list and detail screen." />
+          </div>
+          <div className="form-row full">
+            <VideoField label="Header video (optional)" value={r.heroVideo} onChange={(u) => set('heroVideo', u)} onError={setError}
+              hint="A short MP4 that plays silently at the top of this page in the app. The featured image shows while it loads." />
           </div>
           <div className="form-row full">
             <GalleryEditor images={r.images ?? []} onChange={(next) => set('images', next)} />

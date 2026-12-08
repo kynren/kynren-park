@@ -6,6 +6,7 @@ import '../l10n/tr.dart';
 import 'controls.dart';
 import 'flat_art.dart';
 import 'header_art.dart';
+import 'header_video.dart';
 import 'kimage.dart';
 import 'tap.dart';
 import 'screen_header.dart' show bannerHeaders;
@@ -84,7 +85,10 @@ class DetailPage extends StatefulWidget {
   final Widget? bottom;
   final double bottomPadding;
   final ScrollController? controller;
-  const DetailPage({super.key, required this.images, required this.colors, this.title = '', required this.children, this.bottom, this.bottomPadding = 40, this.controller});
+
+  /// A clip for the header, shown in place of the pictures; the first of them is its still.
+  final String? video;
+  const DetailPage({super.key, required this.images, required this.colors, this.title = '', required this.children, this.bottom, this.bottomPadding = 40, this.controller, this.video});
 
   @override
   State<DetailPage> createState() => _DetailPageState();
@@ -114,7 +118,8 @@ class _DetailPageState extends State<DetailPage> {
     final c = context.ui;
     final top = MediaQuery.paddingOf(context).top;
     final images = widget.images, colors = widget.colors;
-    final hasPhoto = images.isNotEmpty;
+    final video = widget.video;
+    final hasPhoto = images.isNotEmpty || video != null;
     final heroH = hasPhoto ? detailHeroHeight : top + 230;
     // a page with no photo has nothing to show above its name, so it gets the regular title bar
     if (!hasPhoto && !bannerHeaders) {
@@ -156,7 +161,9 @@ class _DetailPageState extends State<DetailPage> {
                     height: heroH,
                     color: colors.first,
                     child: hasPhoto
-                        ? ImageCarousel(images: images, height: detailHeroHeight)
+                        ? (video == null
+                            ? ImageCarousel(images: images, height: detailHeroHeight)
+                            : HeaderVideo(url: video, still: images.isEmpty ? ColoredBox(color: colors.first) : ImageCarousel(images: [images.first], height: detailHeroHeight)))
                         : Stack(fit: StackFit.expand, children: [
                             DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: colors))),
                             const HeaderArt(),
