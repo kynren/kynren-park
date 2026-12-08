@@ -379,4 +379,9 @@ const accountStrings = <String, List<String>>{
   'That poster is not part of this season’s passport.': ['Cette affiche ne fait pas partie du passeport de cette saison.', 'Ese cartel no forma parte del pasaporte de esta temporada.', 'Dieses Plakat gehört nicht zum Stempelpass dieser Saison.', 'Die poster hoort niet bij het paspoort van dit seizoen.'],
   '{emoji} Stamp collected: {name}!': ['{emoji} Tampon obtenu : {name} !', '{emoji} ¡Sello conseguido: {name}!', '{emoji} Stempel gesammelt: {name}!', '{emoji} Stempel verzameld: {name}!'],
   'You already have the {name} stamp.': ['Vous avez déjà le tampon {name}.', 'Ya tienes el sello {name}.', 'Den Stempel {name} haben Sie schon.', 'Je hebt de stempel {name} al.'],
+  // the profile page
+  'No visit booked in the app yet': ['Aucune visite réservée dans l’appli', 'Aún no hay ninguna visita reservada en la app', 'Noch kein Besuch in der App gebucht', 'Nog geen bezoek geboekt in de app'],
+  'Add your booking to keep your tickets here.': ['Ajoutez votre réservation pour garder vos billets ici.', 'Añade tu reserva para tener aquí tus entradas.', 'Fügen Sie Ihre Buchung hinzu, um Ihre Tickets hier zu haben.', 'Voeg je boeking toe om je tickets hier te bewaren.'],
+  '{n} ticket': ['{n} billet', '{n} entrada', '{n} Ticket', '{n} ticket'],
+  '{n} tickets': ['{n} billets', '{n} entradas', '{n} Tickets', '{n} tickets'],
 };

@@ -7,6 +7,7 @@ import '../core/profile.dart';
 import '../core/theme.dart';
 import '../l10n/tr.dart';
 import '../core/tickets.dart';
+import '../ui/account_banner.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import 'menu_screen.dart' show MenuEntry, menuGroups;
@@ -117,7 +118,7 @@ class MoreScreen extends StatelessWidget {
   }
 }
 
-/// The guest, on the park's navy: their picture and name, or the way to sign in.
+/// The guest, on the app's theme colour: their picture and name, or the way to sign in.
 class _Account extends StatelessWidget {
   final AuthUser? user;
   final String name;
@@ -128,30 +129,12 @@ class _Account extends StatelessWidget {
   Widget build(BuildContext context) {
     final signedIn = user != null;
     final email = user?.email ?? '';
-    final avatar = Container(
-      width: 56,
-      height: 56,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: 0.12),
-        border: Border.all(color: Tokens.gold, width: 2),
-        image: photo == null ? null : DecorationImage(image: photo!, fit: BoxFit.cover),
-      ),
-      child: photo != null
-          ? null
-          : (name.isNotEmpty ? Text(name.characters.first.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800)) : const Icon(Ph.user, color: Colors.white, size: 26)),
-    );
     final card = Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Tokens.bandTo, Tokens.bandFrom]),
-        borderRadius: BorderRadius.circular(Tokens.radiusCard),
-        boxShadow: softShadow(context.isDark),
-      ),
+      decoration: accountBanner(context),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          avatar,
+          GuestAvatar(photo: photo, name: name),
           const SizedBox(width: 14),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
