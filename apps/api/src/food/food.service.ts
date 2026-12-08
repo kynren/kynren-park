@@ -16,6 +16,7 @@ export class FoodService {
   listRestaurants() {
     return this.prisma.restaurant.findMany({
       where: { active: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], // the order they were added, as in the app's data
       include: { menuItems: { where: { available: true } }, poi: true },
     });
   }

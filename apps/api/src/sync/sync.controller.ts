@@ -40,6 +40,8 @@ export class SyncController {
         this.prisma.walkEdge.findMany(),
         this.prisma.restaurant.findMany({
           where: { active: true },
+          // the order they were added; without one the database moves a restaurant about each time it is edited
+          orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
           include: { menuItems: { where: { available: true } } },
         }),
         this.prisma.shop.findMany({
