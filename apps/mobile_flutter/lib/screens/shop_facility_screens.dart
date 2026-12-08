@@ -21,6 +21,7 @@ import '../ui/shop_widgets.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/ph.dart';
+import '../core/app_link.dart';
 
 /// "Today 10:30 – 18:00" when the hours can be read, else the text as it was typed.
 String _hoursLine(String hours) {
@@ -110,7 +111,7 @@ class _ShopScreenState extends State<ShopScreen> with MinuteTick {
           padding: const EdgeInsets.only(top: 18),
           child: ActionBar(actions: [
             PlaceAction(icon: Ph.navigationArrowFill, label: tr('Go to'), primary: true, onTap: () => context.go('/map?focus=${shop.placeId ?? shop.id}')),
-            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share prices'), onTap: () => SharePlus.instance.share(ShareParams(text: shopText(shop), title: shop.name))),
+            if (priced.isNotEmpty) PlaceAction(icon: Ph.export, label: tr('Share prices'), onTap: () => SharePlus.instance.share(ShareParams(text: withAppLink(shopText(shop), '/shop/${shop.slug}'), title: shop.name))),
           ]),
         ),
         Padding(

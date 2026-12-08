@@ -20,6 +20,7 @@ import '../ui/skeleton.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/grouped_list.dart';
 import '../ui/ph.dart';
+import '../core/app_link.dart';
 
 /// What a guest can spend, in pence, for the "Under £5" kind of filter.
 const _budgets = {'Under £5': 500, 'Under £10': 1000, 'Under £20': 2000};
@@ -119,7 +120,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
                 Text(tr('From {price} in all', args: {'price': poundsShort(savedFrom(savedHits))}), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.sub)),
               ]),
             ),
-            KButton(tr('Share list'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: savedListText(savedHits), title: tr('My shopping list')))),
+            KButton(tr('Share list'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: withAppLink(savedListText(savedHits), '/shops'), title: tr('My shopping list')))),
           ]),
         )),
         _hits(context, savedHits, saved),

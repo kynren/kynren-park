@@ -56,6 +56,7 @@ const commonStrings = <String, List<String>>{
   'Toilets': ['Toilettes', 'Aseos', 'Toiletten', 'Toiletten'],
   'First aid': ['Premiers secours', 'Primeros auxilios', 'Erste Hilfe', 'EHBO'],
   'Food': ['Restauration', 'Comida', 'Essen', 'Eten'],
+  'Open in the Kynren app:': ['Ouvrir dans l’appli Kynren :', 'Abrir en la app de Kynren:', 'In der Kynren-App öffnen:', 'Openen in de Kynren-app:'],
   // the park's own names for its facility pins
   'Turnstiles': ['Tourniquets', 'Tornos', 'Drehkreuze', 'Tourniquets'],
   'Changing Space': ['Espace à langer pour adultes', 'Cambiador adaptado', 'Wickelraum für Erwachsene', 'Verschoningsruimte'],

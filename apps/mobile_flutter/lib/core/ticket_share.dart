@@ -7,6 +7,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../l10n/tr.dart';
 import 'tickets.dart';
+import 'app_link.dart';
 
 /// The ticket's QR on a white square with a margin round it (a QR needs a quiet border to scan), as PNG bytes.
 Future<Uint8List> ticketQrPng(String code, {double size = 1000, double margin = 80}) async {
@@ -52,9 +53,10 @@ Future<void> shareTickets(List<TicketItem> tickets, {String? Function(TicketItem
           for (var i = 0; i < tickets.length; i++) '${i + 1}. ${[ticketDay(tickets[i].date), tickets[i].priceName, holderFor?.call(tickets[i]) ?? tickets[i].holder].where((x) => x != null && x.isNotEmpty).join(' · ')}',
           tr('Show each QR code at the gate.'),
         ].join('\n');
+  final message = withAppLink(text, '/tickets');
   final title = tickets.length == 1 ? tickets.first.title : tr('{n} Kynren tickets', args: {'n': tickets.length});
   if (kIsWeb) {
-    await SharePlus.instance.share(ShareParams(text: text, title: title));
+    await SharePlus.instance.share(ShareParams(text: message, title: title));
     return;
   }
   final dir = await getTemporaryDirectory();
@@ -64,5 +66,5 @@ Future<void> shareTickets(List<TicketItem> tickets, {String? Function(TicketItem
     await file.writeAsBytes(await ticketQrPng(t.code));
     files.add(XFile(file.path, mimeType: 'image/png'));
   }
-  await SharePlus.instance.share(ShareParams(files: files, text: text, title: title));
+  await SharePlus.instance.share(ShareParams(files: files, text: message, title: title));
 }

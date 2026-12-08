@@ -23,6 +23,7 @@ import '../ui/dish_picture.dart';
 import '../ui/tap.dart';
 import 'map/map_logic.dart' show walkMinsToPoi;
 import '../ui/ph.dart';
+import '../core/app_link.dart';
 
 // How far ahead a guest can choose to pick up their order. The API stores whatever pickupSlot it is
 // given with no server-side check against opening hours (those are a freeform admin string), so these
@@ -46,7 +47,7 @@ class _RestaurantScreenState extends State<RestaurantScreen> {
 
   Future<void> _shareMenu(Restaurant r) async {
     try {
-      await SharePlus.instance.share(ShareParams(text: menuText(r)));
+      await SharePlus.instance.share(ShareParams(text: withAppLink(menuText(r), '/restaurant/${r.slug}')));
     } catch (_) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(tr('Couldn’t open sharing. Try again.'))));
     }

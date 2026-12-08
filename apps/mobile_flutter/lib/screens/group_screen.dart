@@ -17,6 +17,7 @@ import '../core/visit.dart';
 import '../ui/controls.dart';
 import '../ui/screen.dart';
 import '../ui/ph.dart';
+import '../core/app_link.dart';
 
 /// The message sent to the rest of the group.
 String groupInvite(GroupPlan g) =>
@@ -185,7 +186,7 @@ class _GroupScreenState extends State<GroupScreen> {
             const SizedBox(height: 8),
             Text(tr('The others scan this with the app’s scanner, or type the code.'), textAlign: TextAlign.center, style: TextStyle(fontSize: 13, color: c.sub)),
             const SizedBox(height: 12),
-            KButton(tr('Share the code'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: groupInvite(g)))),
+            KButton(tr('Share the code'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: withAppLink(groupInvite(g), '/group?join=${g.code}')))),
             if (day.groupStale) ...[
               const SizedBox(height: 10),
               Text(tr('Offline: showing the plan as it last was.'), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: c.sub)),

@@ -27,6 +27,7 @@ import '../screens/suits_me_screen.dart';
 import '../screens/essentials_screen.dart';
 import '../screens/tickets_screens.dart';
 import 'shell.dart';
+import '../core/app_link.dart';
 
 /// Routes mirror the Expo Router tree in apps/mobile/app: four tabs plus pushed screens.
 final router = GoRouter(
@@ -44,6 +45,9 @@ final router = GoRouter(
         StatefulShellBranch(routes: [GoRoute(path: '/more', builder: (_, _) => const MoreScreen())]),
       ],
     ),
+    // a link shared from the app (see core/app_link.dart)
+    GoRoute(path: '/l', redirect: (_, state) => appLinkTarget(state.uri)),
+    GoRoute(path: '/l/:rest(.*)', redirect: (_, state) => appLinkTarget(state.uri)),
     GoRoute(path: '/attraction/:slug', builder: (_, state) => AttractionScreen(slug: state.pathParameters['slug']!)),
     GoRoute(path: '/restaurant/:slug', builder: (_, state) => RestaurantScreen(slug: state.pathParameters['slug']!)),
     GoRoute(path: '/restaurants', builder: (_, state) => RestaurantsScreen(slot: state.uri.queryParameters['slot'])),

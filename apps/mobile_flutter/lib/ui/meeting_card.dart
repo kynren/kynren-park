@@ -11,6 +11,7 @@ import '../l10n/tr.dart';
 import 'controls.dart';
 import 'tap.dart';
 import 'ph.dart';
+import '../core/app_link.dart';
 
 /// A meeting spot for the guest's group: stand where the group should meet, mark it, and send it as a link that opens in any
 /// maps app. The spot lives on the phone; nothing is uploaded.
@@ -73,7 +74,7 @@ class _MeetingCardState extends State<MeetingCard> {
           ),
           const SizedBox(height: 12),
           Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            KButton(tr('Send to my group'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: meetText(spot), title: tr('Meeting spot')))),
+            KButton(tr('Send to my group'), small: true, icon: Ph.export, onPressed: () => SharePlus.instance.share(ShareParams(text: withAppLink(meetText(spot), '/map'), title: tr('Meeting spot')))),
             KButton(tr('Open in Maps'), small: true, variant: ButtonVariant.soft, onPressed: () => _open(spot)),
             Tap(onTap: _clear, label: tr('Clear the meeting spot'), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8), child: Text(tr('Clear'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.sub)))),
           ]),

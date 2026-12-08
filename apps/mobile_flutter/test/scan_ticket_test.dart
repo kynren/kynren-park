@@ -68,8 +68,8 @@ void main() {
     expect(scanned, isEmpty);
 
     await tester.pumpWidget(app(true));
-    await type('bu52zrmw');
-    expect(scanned, ['BU52ZRMW']);
+    await type('  bU52zRmw ');
+    expect(scanned, ['bU52zRmw'], reason: 'sent as typed: references are case-sensitive');
     expect(find.text('Added to your tickets.'), findsOneWidget);
     await type('1234567890');
     expect(scanned.last, '1234567890');

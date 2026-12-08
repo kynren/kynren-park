@@ -134,8 +134,7 @@ class AddBookingCardState extends State<AddBookingCard> {
       _say('Sign in to add a booking.');
       return;
     }
-    // a ticket's printed number or a booking reference is read the same however it is typed
-    await _ask(scanned ? code : code.toUpperCase());
+    await _ask(code); // exactly as typed: booking references are case-sensitive
   }
 
   /// Asks the park about a code, and shows whatever it says.
@@ -293,8 +292,8 @@ class AddBookingCardState extends State<AddBookingCard> {
         const SizedBox(height: 8),
         TextField(
           controller: _ref,
-          textCapitalization: TextCapitalization.characters,
           autocorrect: false,
+          enableSuggestions: false,
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() => _message = null),
           onSubmitted: (_) {
@@ -304,7 +303,7 @@ class AddBookingCardState extends State<AddBookingCard> {
           decoration: InputDecoration(
             filled: true,
             fillColor: c.card,
-            hintText: tr('e.g. {ref}', args: {'ref': 'BU52ZRMW'}),
+            hintText: tr('e.g. {ref}', args: {'ref': 'bU52zRmw'}),
             hintStyle: TextStyle(color: c.placeholder),
             contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
             enabledBorder: border(c.line),
@@ -328,6 +327,8 @@ class AddBookingCardState extends State<AddBookingCard> {
             ),
           ),
         ),
+        const SizedBox(height: 8),
+        Text(tr('Type it exactly as shown: capital and small letters matter.'), style: TextStyle(fontSize: 12.5, color: c.sub)),
         if (_message != null)
           Padding(
             padding: const EdgeInsets.only(top: 10),

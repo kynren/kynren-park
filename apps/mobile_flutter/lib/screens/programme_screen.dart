@@ -30,6 +30,7 @@ import '../ui/programme_card.dart';
 import '../ui/show_cards.dart';
 import '../l10n/tr.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/app_link.dart';
 
 // Screen edge, then the card's own padding: the ruler and every show's timeline sit inside identical
 // cards, so their hours line up.
@@ -164,7 +165,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
           },
           onShare: () {
             Navigator.pop(sheet);
-            _share(tr('{name} · {time} today at Kynren – The Storied Lands', args: {'name': a.name, 'time': fmtTime(s.revisedStart ?? s.startTime)}));
+            _share(withAppLink(tr('{name} · {time} today at Kynren – The Storied Lands', args: {'name': a.name, 'time': fmtTime(s.revisedStart ?? s.startTime)}), '/attraction/${a.slug}'));
           },
         ),
       ),
@@ -317,7 +318,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               ),
               const SizedBox(width: 12),
               Tap(
-                onTap: () => _share(programmeText(tr('Kynren – The Storied Lands · Today, {day}', args: {'day': longDay(today)}), [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])])),
+                onTap: () => _share(withAppLink(programmeText(tr('Kynren – The Storied Lands · Today, {day}', args: {'day': longDay(today)}), [for (final r in allRows) (name: r.a.name, sessions: byAttraction[r.a.id] ?? const <Session>[])]), '/shows')),
                 label: tr('Share today’s programme'),
                 child: Container(width: 42, height: 42, decoration: BoxDecoration(color: c.tint, shape: BoxShape.circle), child: Icon(Ph.export, color: c.link, size: 20)),
               ),
@@ -347,7 +348,7 @@ class _ProgrammeScreenState extends State<ProgrammeScreen> {
               plan: plan,
               onRemove: _toggleMine,
               onCalendar: () => _addAllToCalendar(plan.ordered),
-              onShare: () => _share(myDayText(tr('My day at Kynren – The Storied Lands · {day}', args: {'day': longDay(today)}), plan.ordered)),
+              onShare: () => _share(withAppLink(myDayText(tr('My day at Kynren – The Storied Lands · {day}', args: {'day': longDay(today)}), plan.ordered), '/shows')),
               onClear: _clearMine,
             ),
           ),

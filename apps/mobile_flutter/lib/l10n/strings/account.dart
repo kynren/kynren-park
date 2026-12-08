@@ -24,6 +24,7 @@ const accountStrings = <String, List<String>>{
   'Close the camera': ['Fermer l’appareil photo', 'Cerrar la cámara', 'Kamera schließen', 'Camera sluiten'],
   'Booking reference': ['Référence de réservation', 'Referencia de reserva', 'Buchungsnummer', 'Boekingsreferentie'],
   'e.g. {ref}': ['p. ex. {ref}', 'p. ej. {ref}', 'z. B. {ref}', 'bijv. {ref}'],
+  'Type it exactly as shown: capital and small letters matter.': ['Saisissez-la exactement : majuscules et minuscules comptent.', 'Escríbela tal cual: las mayúsculas y minúsculas cuentan.', 'Genau so eingeben: Groß- und Kleinschreibung zählt.', 'Typ hem precies over: hoofdletters en kleine letters tellen.'],
   'Added to your tickets.': ['Ajouté à vos billets.', 'Añadido a tus entradas.', 'Zu Ihren Tickets hinzugefügt.', 'Aan je tickets toegevoegd.'],
   'Emails for my tickets': ['E-mails pour mes billets', 'Correos para mis entradas', 'E-Mails für meine Tickets', 'E-mailadressen voor mijn tickets'],
   'Find bookings made with an email address: we send it a code.': ['Retrouvez les réservations faites avec une adresse e-mail : nous y envoyons un code.', 'Encuentra las reservas hechas con un correo: le enviamos un código.', 'Finden Sie Buchungen zu einer E-Mail-Adresse: Wir senden ihr einen Code.', 'Vind boekingen op een e-mailadres: we sturen er een code naartoe.'],

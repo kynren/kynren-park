@@ -118,6 +118,12 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
     container_name: kynren-admin
     restart: unless-stopped
+    environment:
+      # The guest app's links (/l and /.well-known): all optional, set once the app can be downloaded.
+      PLAY_STORE_URL: ${PLAY_STORE_URL:-}
+      APP_STORE_URL: ${APP_STORE_URL:-}
+      APP_LINKS_LIVE: ${APP_LINKS_LIVE:-}
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
     depends_on: [api]
     networks: [assetnet]
     expose: ["3000"]
