@@ -19,7 +19,8 @@ class InsidePlace {
 
   /// A short line about it.
   final String? line;
-  const InsidePlace({required this.id, required this.kind, required this.name, required this.emoji, required this.route, this.state, this.line});
+  final String? openingHours;
+  const InsidePlace({required this.id, required this.kind, required this.name, required this.emoji, required this.route, this.state, this.line, this.openingHours});
 }
 
 /// A fitting symbol from what the place is called or serves.
@@ -45,19 +46,20 @@ String? firstSentence(String? text) {
   return end == null ? t : t.substring(0, end.start + (t[end.start] == '\n' ? 0 : 1)).trim();
 }
 
-/// Everything listed inside the section pin [poiId]: food first, then shops, then things to do, each by name.
+/// Everything listed inside the section pin [poiId], the open places first (see [openFirstBy]). Among those that stand
+/// alike: food in the order it was added, then shops, then things to do, each by name.
 List<InsidePlace> placesInside(Bundle bundle, String poiId, int nowMin) {
   int byName(InsidePlace a, InsidePlace b) => a.name.toLowerCase().compareTo(b.name.toLowerCase());
-  return [
+  final places = [
     ...[
       for (final r in bundle.restaurants)
         if (r.insidePoiId == poiId)
-          InsidePlace(id: r.id, kind: InsideKind.restaurant, name: r.name, emoji: insideEmoji(InsideKind.restaurant, '${r.sourceName} ${r.sourceCuisine ?? ''}'), route: '/restaurant/${r.slug}', state: restaurantState(r, nowMin), line: firstSentence(r.description) ?? r.cuisine),
-    ]..sort(byName),
+          InsidePlace(id: r.id, kind: InsideKind.restaurant, name: r.name, emoji: insideEmoji(InsideKind.restaurant, '${r.sourceName} ${r.sourceCuisine ?? ''}'), route: '/restaurant/${r.slug}', state: restaurantState(r, nowMin), line: firstSentence(r.description) ?? r.cuisine, openingHours: r.openingHours),
+    ],
     ...[
       for (final s in bundle.shops)
         if (s.insidePoiId == poiId)
-          InsidePlace(id: s.id, kind: InsideKind.shop, name: s.name, emoji: insideEmoji(InsideKind.shop, '${s.sourceName} ${s.sourceCategory ?? ''}'), route: '/shop/${s.slug}', state: shopState(s, nowMin), line: firstSentence(s.description) ?? s.category),
+          InsidePlace(id: s.id, kind: InsideKind.shop, name: s.name, emoji: insideEmoji(InsideKind.shop, '${s.sourceName} ${s.sourceCategory ?? ''}'), route: '/shop/${s.slug}', state: shopState(s, nowMin), line: firstSentence(s.description) ?? s.category, openingHours: s.openingHours),
     ]..sort(byName),
     ...[
       for (final a in bundle.attractions)
@@ -65,6 +67,7 @@ List<InsidePlace> placesInside(Bundle bundle, String poiId, int nowMin) {
           InsidePlace(id: a.id, kind: InsideKind.attraction, name: a.name, emoji: insideEmoji(InsideKind.attraction, a.sourceName), route: '/attraction/${a.slug}', line: a.tagline ?? firstSentence(a.synopsis)),
     ]..sort(byName),
   ];
+  return openFirstBy(places, nowMin, (p) => p.openingHours);
 }
 
 /// The ids of the pins that have places inside them.

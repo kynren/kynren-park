@@ -70,9 +70,12 @@ OpenState? restaurantState(Restaurant r, int nowMin) {
 
 /// The same places with the open ones first, then those opening later (soonest first), then those whose hours are not
 /// known, then those finished for the day. Within each the order given is kept.
-List<Restaurant> openFirst(List<Restaurant> restaurants, int nowMin) {
-  (int, int) rank(Restaurant r) {
-    final hours = parseHours(r.openingHours);
+List<Restaurant> openFirst(List<Restaurant> restaurants, int nowMin) => openFirstBy(restaurants, nowMin, (r) => r.openingHours);
+
+/// [openFirst] for anything with opening hours: shops, and the places inside a park section.
+List<T> openFirstBy<T>(List<T> places, int nowMin, String? Function(T) openingHours) {
+  (int, int) rank(T place) {
+    final hours = parseHours(openingHours(place));
     if (hours == null) return (2, 0);
     return switch (openState(hours, nowMin).kind) {
       OpenKind.open || OpenKind.closingSoon => (0, 0),
@@ -81,9 +84,9 @@ List<Restaurant> openFirst(List<Restaurant> restaurants, int nowMin) {
     };
   }
 
-  final keyed = [for (var i = 0; i < restaurants.length; i++) (r: restaurants[i], rank: rank(restaurants[i]), was: i)];
+  final keyed = [for (var i = 0; i < places.length; i++) (place: places[i], rank: rank(places[i]), was: i)];
   keyed.sort((a, b) => a.rank.$1 != b.rank.$1 ? a.rank.$1 - b.rank.$1 : (a.rank.$2 != b.rank.$2 ? a.rank.$2 - b.rank.$2 : a.was - b.was));
-  return [for (final k in keyed) k.r];
+  return [for (final k in keyed) k.place];
 }
 
 /// The meals the shortcuts on the Eat screen stand for, and the time of day each is judged at.

@@ -32,15 +32,27 @@ void main() {
   test('a section lists its food, shops and things to do, and counts them', () {
     final b = bundle();
     final inside = placesInside(b, 'fruma', 12 * 60);
-    expect(inside.map((p) => p.name), ['Ice cream', 'Pizza shop', 'Gift hut', 'Neolithic Play Park']);
-    expect(inside.map((p) => p.emoji), ['🍦', '🍕', '🛍️', '🛝']);
-    expect(inside[1].line, 'Wood-fired pizza.');
-    expect(inside[1].state!.isOpen, isTrue);
-    expect(inside[0].state, isNull); // hours not given: nothing is claimed
-    expect(inside[1].route, '/restaurant/pizza');
+    // the open one leads; the rest, with no hours given, keep food, shops, things to do
+    expect(inside.map((p) => p.name), ['Pizza shop', 'Ice cream', 'Gift hut', 'Neolithic Play Park']);
+    expect(inside.map((p) => p.emoji), ['🍕', '🍦', '🛍️', '🛝']);
+    expect(inside[0].line, 'Wood-fired pizza.');
+    expect(inside[0].state!.isOpen, isTrue);
+    expect(inside[1].state, isNull); // hours not given: nothing is claimed
+    expect(inside[0].route, '/restaurant/pizza');
     expect(insideCount(b, 'fruma'), '4 places inside');
     expect(insideCount(b, 'own'), isNull);
     expect(sectionIds(b), {'fruma'});
+  });
+
+  test('inside a section the open places come first, then those opening later, then those finished', () {
+    Map<String, Object?> place(String name, String hours) => {'id': name, 'slug': name, 'name': name, 'insidePoiId': 'fruma', 'openingHours': hours};
+    final b = Bundle.fromJson({
+      'date': '2026-12-08',
+      'restaurants': [place('finished', '08:00–10:00'), place('later', '13:00–18:00'), place('waffles', '10:30–18:00'), place('coffee', '10:30–18:00')],
+      'shops': [place('gifts', '10:00–18:00')],
+    });
+    // open ones keep the order they came in, food before shops, not by name
+    expect(placesInside(b, 'fruma', 12 * 60).map((p) => p.name), ['waffles', 'coffee', 'gifts', 'later', 'finished']);
   });
 
   test('a place inside a section uses the section for the map, the walk and its label', () {

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
-import '../core/eat_logic.dart' show poundsShort;
+import '../core/eat_logic.dart' show openFirstBy, poundsShort;
 import '../core/location.dart';
 import '../core/models.dart';
 import '../core/saved_dishes.dart';
@@ -79,6 +79,7 @@ class _ShopsScreenState extends State<ShopsScreen> with MinuteTick {
     Widget cards(List<Shop> list, String empty) {
       if (list.isEmpty && bundle == null) return _padded(const Column(children: [SkeletonCard(imageHeight: 132), SizedBox(height: 20), SkeletonCard(imageHeight: 132)]));
       if (list.isEmpty) return _note(context, empty);
+      list = openFirstBy(list, nowMin, (s) => s.openingHours); // as the restaurants are listed
       return _padded(GroupedList(rows: [
         for (var i = 0; i < list.length; i++) Reveal(index: i, child: ShopCard(shop: list[i], state: shopState(list[i], nowMin), walk: walk(list[i]))),
       ]));
