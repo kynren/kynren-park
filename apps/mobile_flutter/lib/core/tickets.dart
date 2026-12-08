@@ -413,6 +413,3 @@ class TicketsState extends ChangeNotifier with SafeNotify {
     api('/smeetz/refresh', method: 'POST').then((_) => _loadBookings()).catchError((_) {});
   }
 }
-
-/// Link a booking by its reference. Throws if it can't be found.
-Future<void> linkBooking(String reference) => api('/smeetz/link', method: 'POST', body: {'reference': reference});

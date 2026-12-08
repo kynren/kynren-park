@@ -26,16 +26,20 @@ Bundle _bundle() => Bundle.fromJson({
 void main() {
   tearDown(() => setAppLanguage('en-GB'));
 
-  test('the park’s names and descriptions are read in the guest’s language; anything new stays as written', () {
+  test('the park’s words are read in the guest’s language; show names and anything new stay as written', () {
     final b = _bundle();
     expect(b.attractions.single.name, 'The Lost Feather');
     setAppLanguage('fr');
     final show = b.attractions.single;
-    expect(show.name, 'La Plume Perdue');
+    expect(show.name, 'The Lost Feather');
     expect(show.sourceName, 'The Lost Feather');
     expect(show.tagline, 'De magnifiques oiseaux planent au-dessus de vous');
     expect(show.synopsis, 'Something staff wrote after the app was translated.');
-    expect(b.sessions.single.attractionName, 'La Plume Perdue');
+    expect(b.sessions.single.attractionName, 'The Lost Feather');
+    // a map pin or heading carrying a show's name keeps it too
+    for (final n in ['The Lost Feather', 'The Trusty Steed', 'Legend of the Wear', 'Land of the Vikings', 'Victorian Imaginariums', 'Kynren – An Epic Tale of England']) {
+      expect(tr(n), n);
+    }
     // what is kept on the phone and sent to the server stays English
     expect((b.sessions.single.toJson()['attraction'] as Map)['name'], 'The Lost Feather');
     expect(voiceFor(show.tagline!), 'fr-FR');

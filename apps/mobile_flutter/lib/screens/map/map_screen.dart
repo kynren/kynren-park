@@ -49,12 +49,11 @@ bool _outsideBannerDismissed = false;
 /// into areas, a callout for the chosen place and a walking route from the guest's position.
 /// The colour of each layer's badge, in keeping with the cards on the More screen.
 const _layerColour = {
-  Cat.favorites: Tokens.accent,
   Cat.soon: Tokens.warn,
   Cat.shows: Color(0xFFB8902F),
   Cat.restaurants: Color(0xFF2F76C4),
-  Cat.facilities: Color(0xFF0F8B8D),
-  Cat.calm: Tokens.ok,
+  Cat.toilets: Color(0xFF0F8B8D),
+  Cat.services: Color(0xFF6D5DF6),
 };
 
 class MapScreen extends StatefulWidget {
@@ -73,6 +72,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   final _searchCtl = TextEditingController();
 
   final Set<Cat> _cats = {Cat.shows};
+
+  /// Narrower choices: only favourite shows (the heart among the map's buttons), the sensory map (under Services).
+  bool _favsOnly = false, _calm = false;
   final Set<String> _facilityPicked = {}; // facility types chosen under Facilities; empty means all of them
   ParkedSpot? _car;
   Pin? _selected, _closing;
@@ -269,9 +271,9 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
     if (widget.focus != null) {
       final isRestaurant = b?.restaurants.any((r) => r.id == widget.focus) ?? false;
       final kinds = {for (final k in facilityKinds(b?.facilityCategories ?? const [])) k.key: k};
-      final isFacility = b?.pois.any((p) => p.id == widget.focus && kinds.containsKey(p.type)) ?? false;
+      final facility = b?.pois.where((p) => p.id == widget.focus && kinds.containsKey(p.type)).firstOrNull;
       final isShop = b?.shops.any((s) => s.id == widget.focus) ?? false;
-      _cats.add(isRestaurant ? Cat.restaurants : isFacility || isShop ? Cat.facilities : Cat.shows);
+      _show(isRestaurant ? Cat.restaurants : facility != null ? facilityGroup(facility.type) : isShop ? Cat.services : Cat.shows);
       _appliedFocus = null;
     }
     if (widget.spot != null && b != null) {
@@ -283,7 +285,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         cat = Cat.restaurants;
       } else if (type == 'shop') {
         target = b.shops.where((s) => s.id == id).firstOrNull?.placeId ?? id;
-        cat = Cat.facilities;
+        cat = Cat.services;
       } else if (type == 'attraction') {
         cat = Cat.shows;
       } else {
@@ -296,12 +298,22 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           target = b.attractions.where((a) => a.poiId == id).firstOrNull?.id ?? id;
           cat = Cat.shows;
         } else {
-          cat = Cat.facilities;
+          cat = facilityGroup(poi?.type ?? '');
         }
       }
-      _cats.add(cat);
+      _show(cat);
       _pendingSpot = target;
     }
+  }
+
+  /// Turns a group on so a place in it is on the map, whatever had been narrowed away.
+  void _show(Cat cat) {
+    _cats.add(cat);
+    if (cat == Cat.services) {
+      _facilityPicked.clear();
+      _calm = false;
+    }
+    if (cat == Cat.shows) _favsOnly = false;
   }
 
   void _measureImage(String? url) {
@@ -390,24 +402,29 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           pins.add(Pin(id: r.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: r.slug, image: markerImage(poi.image, r.heroImage), kind: PinKind.restaurant, emoji: '🍴', title: r.name, subtitle: r.cuisine, zone: poi.mapZone));
         }
       }
-      if (_cats.contains(Cat.facilities)) {
+      final calm = _calm && _cats.contains(Cat.services);
+      if (_cats.contains(Cat.toilets) || _cats.contains(Cat.services)) {
         final shopByPoi = {for (final s in bundle?.shops ?? const []) if (s.poiId != null) s.poiId!: s};
         for (final poi in pois) {
           final def = kindBy[poi.type];
           if (def == null || !def.visible) continue; // attractions and restaurants have their own filters; hidden kinds stay off the map
-          if (_facilityPicked.isNotEmpty && !_facilityPicked.contains(poi.type)) continue;
+          final group = facilityGroup(poi.type);
+          if (!_cats.contains(group)) continue;
+          // a choice in the row above narrows the services; the sensory map on its own shows none of the others
+          if (group == Cat.services && (_facilityPicked.isNotEmpty || calm) && !_facilityPicked.contains(poi.type)) continue;
           final p = toXY(poi.lat, poi.lng);
           pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, image: markerImage(poi.image, shopByPoi[poi.id]?.heroImage ?? (sections.contains(poi.id) ? poi.heroImage : null)), kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : def.emoji, color: parseHex(poi.color, Color(def.color)), title: poi.name, subtitle: (bundle == null ? null : insideCount(bundle, poi.id)) ?? tr(def.label), zone: poi.mapZone));
         }
       }
-      final showAll = _cats.contains(Cat.shows), showFavs = _cats.contains(Cat.favorites), showSoon = _cats.contains(Cat.soon);
-      bool keepShow(String id) => showAll || (showFavs && favs.contains(id)) || (showSoon && soonIds.contains(id));
-      if (showAll || showFavs || showSoon) {
+      final showAll = _cats.contains(Cat.shows), showSoon = _cats.contains(Cat.soon);
+      final favsOnly = _favsOnly && (bundle?.attractions ?? <Attraction>[]).any((a) => favs.contains(a.id));
+      bool keepShow(String id) => (showAll && (!favsOnly || favs.contains(id))) || (showSoon && soonIds.contains(id));
+      if (showAll || showSoon) {
         final day = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category != 'EVENING_SHOW').toList();
         for (final a in day) {
           if (a.poiId == null) continue;
           if (!keepShow(a.id)) continue; // favourites-only and soon-only filters
-          if (_cats.contains(Cat.calm) && a.sensoryLevel != null) continue; // drawn by the Calm layer instead
+          if (calm && a.sensoryLevel != null) continue; // drawn by the Calm layer instead
           final poi = poiById[a.poiId];
           if (poi == null) continue;
           final p = toXY(poi.lat, poi.lng);
@@ -415,7 +432,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           pins.add(Pin(id: a.id, attractionId: a.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, slug: a.slug, image: markerImage(poi.image, a.heroImage), kind: PinKind.show, title: a.name, subtitle: a.tagline, nextTime: nextBy[a.id], zone: poi.mapZone));
         }
         final evening = (bundle?.attractions ?? <Attraction>[]).where((a) => a.category == 'EVENING_SHOW').firstOrNull;
-        if (evening != null && evening.poiId != null && keepShow(evening.id) && !(_cats.contains(Cat.calm) && evening.sensoryLevel != null)) {
+        if (evening != null && evening.poiId != null && keepShow(evening.id) && !(calm && evening.sensoryLevel != null)) {
           final poi = poiById[evening.poiId];
           if (poi != null) {
             final p = toXY(poi.lat, poi.lng);
@@ -436,12 +453,11 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       }
 
       // The Calm layer (sensory map): quiet spaces, and each attraction marked calm, lively or loud.
-      if (_cats.contains(Cat.calm)) {
-        if (!_cats.contains(Cat.facilities)) {
-          for (final poi in pois.where((p) => p.type == 'QUIET_SPACE' && kindBy[p.type]?.visible != false)) {
-            final p = toXY(poi.lat, poi.lng);
-            pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : '🤫', color: parseHex(poi.color, const Color(0xFF6D5DF6)), title: poi.name, subtitle: tr('Quiet space'), zone: poi.mapZone));
-          }
+      if (calm) {
+        for (final poi in pois.where((p) => p.type == 'QUIET_SPACE' && kindBy[p.type]?.visible != false)) {
+          if (pins.any((p) => p.id == poi.id)) continue;
+          final p = toXY(poi.lat, poi.lng);
+          pins.add(Pin(id: poi.id, x: p.dx, y: p.dy, lat: poi.lat, lng: poi.lng, kind: PinKind.facility, emoji: (poi.icon ?? '').isNotEmpty ? poi.icon : '🤫', color: parseHex(poi.color, const Color(0xFF6D5DF6)), title: poi.name, subtitle: tr('Quiet space'), zone: poi.mapZone));
         }
         for (final a in bundle?.attractions ?? <Attraction>[]) {
           final mark = sensoryMarks[a.sensoryLevel];
@@ -576,8 +592,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         for (final r in bundle?.restaurants ?? <Restaurant>[]) (id: r.id, name: r.name, source: r.sourceName, kind: Cat.restaurants, sub: inSection(bundle, r.insidePoiId) ?? r.cuisine ?? tr('Restaurant')),
         // shops inside a section have no pin of their own, so they are searched by name here
         for (final s in bundle?.shops ?? <Shop>[])
-          if (s.insidePoiId != null) (id: s.id, name: s.name, source: s.sourceName, kind: Cat.facilities, sub: inSection(bundle, s.insidePoiId) ?? tr('Shop')),
-        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, source: p.sourceName, kind: Cat.facilities, sub: tr(kindBy[p.type]!.label)),
+          if (s.insidePoiId != null) (id: s.id, name: s.name, source: s.sourceName, kind: Cat.services, sub: inSection(bundle, s.insidePoiId) ?? tr('Shop')),
+        for (final p in pois) if (kindBy[p.type]?.visible ?? false) (id: p.id, name: p.name, source: p.sourceName, kind: facilityGroup(p.type), sub: tr(kindBy[p.type]!.label)),
       ];
       // found by the name as shown or as the park's signs have it, with or without accents
       final q = foldAccents(_searchCtl.text.trim());
@@ -600,8 +616,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
 
       void goToResult(String id, Cat kind) {
         setState(() {
-          _cats.add(kind);
-          if (kind == Cat.facilities) _facilityPicked.clear(); // a type chip must not hide the place just asked for
+          _show(kind);
           _pendingSelect = id;
           _searchCtl.clear();
         });
@@ -621,12 +636,49 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
         }
 
         // toilets go by the name set in the admin ("Toilet Facilities")
-        nearest(facilityLabel('RESTROOM'), '🚻', Cat.facilities, [for (final p in pois) if (p.type == 'RESTROOM') (id: p.id, poi: p)]);
-        nearest('First aid', '⛑️', Cat.facilities, [for (final p in pois) if (p.type == 'FIRST_AID') (id: p.id, poi: p)]);
+        nearest(facilityLabel('RESTROOM'), '🚻', Cat.toilets, [for (final p in pois) if (p.type == 'RESTROOM') (id: p.id, poi: p)]);
+        nearest('First aid', '⛑️', Cat.services, [for (final p in pois) if (p.type == 'FIRST_AID') (id: p.id, poi: p)]);
         nearest('Food', '🍴', Cat.restaurants, [
           for (final r in bundle?.restaurants ?? <Restaurant>[])
             if (r.placeId != null && poiById[r.placeId] != null) (id: r.id, poi: poiById[r.placeId]!),
         ]);
+      }
+
+      // one choice in the row above the groups
+      Widget narrower(String label, bool on, Color colour, Widget Function(Color) symbol, VoidCallback change) => Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: MapChip(
+              label: label,
+              on: on,
+              colour: colour,
+              symbol: symbol,
+              onTap: () {
+                setState(change);
+                _dismissPopup();
+              },
+            ),
+          );
+
+      // floats above the bottom bar instead of sliding over it
+      void say(String text) {
+        final msg = ScaffoldMessenger.of(context);
+        msg.hideCurrentSnackBar();
+        msg.showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, margin: EdgeInsets.fromLTRB(16, 0, 16, barTop + 8)));
+      }
+
+      // the heart: only the shows the guest has saved
+      final hasFavShows = (bundle?.attractions ?? <Attraction>[]).any((a) => favs.contains(a.id));
+      final favsOn = _favsOnly && hasFavShows && _cats.contains(Cat.shows);
+      void favouritesTap() {
+        if (!hasFavShows) {
+          say(tr('No favourites yet — open a show and tap ♡ to add it here.'));
+          return;
+        }
+        setState(() {
+          _favsOnly = !favsOn;
+          if (_favsOnly) _cats.add(Cat.shows);
+        });
+        _dismissPopup();
       }
 
       void parkingTap() {
@@ -635,14 +687,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           setState(() => _pendingSelect = parkedCarId);
           return;
         }
-        final msg = ScaffoldMessenger.of(context);
-        msg.hideCurrentSnackBar();
-        // floats above the bottom bar instead of sliding over it
-        void say(String text) => msg.showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, margin: EdgeInsets.fromLTRB(16, 0, 16, barTop + 8)));
-        if (!locationReal) {
-          say(tr('Turn on location while you’re in the park to save where you parked.'));
-          return;
-        }
+        if (!locationReal) return; // the button is only there in the park
         final spot = ParkedSpot(gps.lat, gps.lng, DateTime.now());
         saveParkedSpot(spot);
         setState(() => _car = spot);
@@ -903,22 +948,13 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 }),
               ),
             ),
-          if (_cats.contains(Cat.soon) && !_cats.contains(Cat.shows) && !_cats.contains(Cat.favorites) && pins.where((p) => p.id != parkedCarId).isEmpty)
+          if (_cats.contains(Cat.soon) && !_cats.contains(Cat.shows) && !pins.any((p) => p.kind == PinKind.show || p.kind == PinKind.evening))
             Positioned(
               bottom: 300,
               left: 24,
               right: 24,
               child: IgnorePointer(
                 child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: Text(tr('Nothing is on or starting within the hour.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
-              ),
-            ),
-          if (_cats.contains(Cat.favorites) && pins.isEmpty)
-            Positioned(
-              bottom: 300,
-              left: 24,
-              right: 24,
-              child: IgnorePointer(
-                child: Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: const Color(0xF7FFFFFF), borderRadius: BorderRadius.circular(12), boxShadow: const [BoxShadow(color: Color(0x2E000000), blurRadius: 8, offset: Offset(0, 3))]), child: Text(tr('No favourites yet — open a show and tap ♡ to add it here.'), textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF2B2118), fontWeight: FontWeight.w600, fontSize: 13))),
               ),
             ),
           // While a list is open, a tap anywhere outside it closes it.
@@ -1014,7 +1050,8 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           ),
           // Zoom + locate controls
           Positioned(
-            top: top + 150,
+            // higher on a short phone, so the buttons stay clear of the bar at the foot
+            top: top + (vp.height < 720 ? 76 : 150),
             right: 16,
             child: Column(children: [
               // appears once the map is turned; tap to point it north again
@@ -1037,7 +1074,12 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               const SizedBox(height: 10),
               roundBtn(Icon(Ph.crosshair, color: c.link, size: 20), tr('Centre on my location'), () => _goTo(youAreHere, 2, maxScale)),
               const SizedBox(height: 10),
-              roundBtn(Icon(Ph.car, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? tr('Take me to my car') : tr('Save where I parked'), parkingTap),
+              roundBtn(Icon(favsOn ? Ph.heartFill : Ph.heart, color: favsOn ? Tokens.accent : c.link, size: 21), tr('Favourites'), favouritesTap),
+              // saving where you parked only makes sense once you are at the park
+              if (locationReal) ...[
+                const SizedBox(height: 10),
+                roundBtn(Icon(Ph.car, color: _car != null ? const Color(0xFF1F7A5C) : c.link, size: 22), _car != null ? tr('Take me to my car') : tr('Save where I parked'), parkingTap),
+              ],
             ]),
           ),
           // "Tap the map to explore" hint, until the guest opens something
@@ -1074,16 +1116,16 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               key: const ValueKey('section-bar'),
               left: 14,
               right: 14,
-              bottom: barTop + 58,
+              bottom: barTop + 16 + mapGroupsHeight,
               child: SectionBar(name: openPin.title, count: fan.length, onAbout: () => context.push('/facility/${openPin.id}'), onClose: _closeSection),
             ),
-          // Facility types, while the Facilities layer is on: pick toilets, first aid and so on.
-          if (_cats.contains(Cat.facilities) && _displayPin == null && openPin == null)
+          // Narrowing the services: their kinds, and the sensory map.
+          if (_cats.contains(Cat.services) && _displayPin == null && openPin == null)
             Positioned(
               key: const ValueKey('facility-chips'),
               left: 0,
               right: 0,
-              bottom: barTop + 58,
+              bottom: barTop + 16 + mapGroupsHeight,
               child: SizedBox(
                 height: mapChipHeight,
                 child: ListView(
@@ -1092,32 +1134,21 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final k in kinds)
-                      if (k.visible && pois.any((p) => p.type == k.key))
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: MapChip(
-                            label: tr(k.label),
-                            on: _facilityPicked.contains(k.key),
-                            colour: Color(k.color),
-                            // the symbol the park chose for this kind of facility in the admin
-                            symbol: (_) => Text(k.emoji, style: const TextStyle(fontSize: 15)),
-                            onTap: () {
-                              setState(() => _facilityPicked.contains(k.key) ? _facilityPicked.remove(k.key) : _facilityPicked.add(k.key));
-                              _dismissPopup();
-                            },
-                          ),
-                        ),
+                      if (k.visible && facilityGroup(k.key) == Cat.services && pois.any((p) => p.type == k.key))
+                        // the symbol the park chose for this kind of facility in the admin
+                        narrower(tr(k.label), _facilityPicked.contains(k.key), Color(k.color), (_) => Text(k.emoji, style: const TextStyle(fontSize: 15)), () => _facilityPicked.contains(k.key) ? _facilityPicked.remove(k.key) : _facilityPicked.add(k.key)),
+                    narrower(tr('Calm'), _calm, Tokens.ok, (colour) => Icon(Ph.speakerLow, size: 17, color: colour), () => _calm = !_calm),
                   ],
                 ),
               ),
             ),
           // The Calm layer's key, so the marks read without guessing.
-          if (_cats.contains(Cat.calm) && !_cats.contains(Cat.facilities) && _displayPin == null)
+          if (calm && _displayPin == null)
             Positioned(
               key: const ValueKey('calm-key'),
               left: 12,
               right: 12,
-              bottom: barTop + 58,
+              bottom: barTop + 16 + mapGroupsHeight + mapChipHeight + 8,
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1126,42 +1157,34 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
                 ),
               ),
             ),
-          // Bottom: the layer filters
+          // Bottom: the marker groups
           if (_displayPin == null)
-          Positioned(
-            key: const ValueKey('layer-pills'),
-            left: 0,
-            right: 0,
-            bottom: barTop + 8,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              clipBehavior: Clip.none,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Positioned(
+              key: const ValueKey('layer-pills'),
+              left: 12,
+              right: 12,
+              bottom: barTop + 8,
+              child: MapGroups(groups: [
                 for (final p in pills)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: MapChip(
-                      label: tr(p.label),
-                      on: _cats.contains(p.key),
-                      colour: _layerColour[p.key]!,
-                      symbol: (colour) => switch (p.key) {
-                        Cat.favorites => Icon(_cats.contains(p.key) ? Ph.heartFill : Ph.heart, size: 17, color: colour),
-                        Cat.soon => Icon(Ph.clock, size: 17, color: colour),
-                        Cat.shows => ShowIcon(size: 18, color: colour),
-                        Cat.restaurants => Icon(Ph.forkKnife, size: 17, color: colour),
-                        Cat.facilities => Icon(Icons.wc_rounded, size: 18, color: colour),
-                        Cat.calm => Icon(Ph.speakerLow, size: 17, color: colour),
-                      },
-                      onTap: () {
-                        setState(() => _cats.contains(p.key) ? _cats.remove(p.key) : _cats.add(p.key));
-                        _dismissPopup();
-                      },
-                    ),
+                  (
+                    label: tr(p.label),
+                    on: _cats.contains(p.key),
+                    colour: _layerColour[p.key]!,
+                    symbol: (colour) => switch (p.key) {
+                      Cat.soon => Icon(Ph.clock, size: 20, color: colour),
+                      Cat.shows => ShowIcon(size: 21, color: colour),
+                      Cat.restaurants => Icon(Ph.forkKnife, size: 20, color: colour),
+                      Cat.toilets => Icon(Icons.wc_rounded, size: 21, color: colour),
+                      Cat.services => Icon(Ph.info, size: 20, color: colour),
+                    },
+                    onTap: () {
+                      setState(() => _cats.contains(p.key) ? _cats.remove(p.key) : _cats.add(p.key));
+                      if (!_cats.contains(Cat.shows)) _favsOnly = false;
+                      _dismissPopup();
+                    },
                   ),
               ]),
             ),
-          ),
         ]),
       );
     });

@@ -16,6 +16,7 @@ import '../core/visit.dart';
 import '../l10n/tr.dart';
 import '../ui/rating_sheet.dart';
 import '../ui/show_widgets.dart' show crowdNote, crowdColor;
+import '../ui/show_media.dart';
 import '../ui/detail_kit.dart';
 import '../ui/tap.dart';
 import '../ui/controls.dart';
@@ -76,6 +77,7 @@ class _AttractionScreenState extends State<AttractionScreen> {
       if (attraction.covered) (icon: Ph.umbrella, label: tr('Under cover')),
     ];
     final kind = categoryWords(attraction.category);
+    final media = showMedia(attraction);
 
     Future<void> markSeen() async {
       if (user == null) {
@@ -127,6 +129,10 @@ class _AttractionScreenState extends State<AttractionScreen> {
               ),
           ]),
         ),
+        if (media.isNotEmpty) ...[
+          SectionLabel(tr('Photos & videos')),
+          MediaStrip(items: media),
+        ],
         Padding(
           padding: const EdgeInsets.only(top: 12),
           child: FactCard(

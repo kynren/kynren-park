@@ -24,6 +24,8 @@ import 'profile_screen.dart';
 import '../ui/ph.dart';
 import '../l10n/tr.dart';
 
+const privacyPolicyUrl = 'https://kynren.com/privacy-policy/';
+
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
   @override
@@ -132,6 +134,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       messenger.showSnackBar(SnackBar(content: Text(tr('Allow photo access to set a profile picture.'))));
     }
+  }
+
+  Future<void> _openPrivacy() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await launchUrl(Uri.parse(privacyPolicyUrl), mode: LaunchMode.externalApplication).catchError((_) => false);
+    if (!ok) messenger.showSnackBar(const SnackBar(content: Text(privacyPolicyUrl)));
   }
 
   Future<void> _toggleConsent(bool next) async {
@@ -278,7 +286,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (user != null) ...[
           const SizedBox(height: 10),
           _section(tr('Privacy & data'), [
-            _toggle(tr('Marketing announcements'), _marketing, _toggleConsent),
+            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              _toggle(tr('Marketing announcements'), _marketing, _toggleConsent),
+              // beside the choice it belongs to, so it can be read before deciding
+              Tap(onTap: _openPrivacy, label: tr('Privacy policy'), child: Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(tr('Privacy policy'), style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: c.link, decoration: TextDecoration.underline, decorationColor: c.link)))),
+            ]),
             Tap(onTap: _exporting ? null : _export, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_exporting ? tr('Preparing export…') : tr('Export my data'), style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.link)))),
             Tap(onTap: _deleting ? null : _delete, child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Text(_deleting ? tr('Deleting…') : tr('Delete my account'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Tokens.danger)))),
           ]),

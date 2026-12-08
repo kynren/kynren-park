@@ -69,4 +69,18 @@ const programmeStrings = <String, List<String>>{
   'Starts as {name} ends': ['Commence à la fin de {name}', 'Empieza al terminar {name}', 'Beginnt, wenn {name} endet', 'Begint als {name} eindigt'],
   'Only {n} min after {name}': ['Seulement {n} min après {name}', 'Solo {n} min después de {name}', 'Nur {n} Min. nach {name}', 'Slechts {n} min na {name}'],
   '(all day)': ['(toute la journée)', '(todo el día)', '(ganztägig)', '(de hele dag)'],
+  // photos and videos on a show's page
+  'Photos & videos': ['Photos et vidéos', 'Fotos y vídeos', 'Fotos & Videos', 'Foto’s & video’s'],
+  'Play video': ['Lire la vidéo', 'Reproducir vídeo', 'Video abspielen', 'Video afspelen'],
+  'Open photo': ['Ouvrir la photo', 'Abrir foto', 'Foto öffnen', 'Foto openen'],
+  'This video needs a connection. Press to try again.': ['Cette vidéo nécessite une connexion. Touchez pour réessayer.', 'Este vídeo necesita conexión. Toca para volver a intentarlo.', 'Für dieses Video ist eine Verbindung nötig. Zum Wiederholen tippen.', 'Voor deze video is verbinding nodig. Tik om het opnieuw te proberen.'],
+  'Play': ['Lecture', 'Reproducir', 'Abspielen', 'Afspelen'],
+  'Pause': ['Pause', 'Pausa', 'Pause', 'Pauzeren'],
+  'Replay': ['Revoir', 'Ver de nuevo', 'Noch einmal', 'Opnieuw afspelen'],
+  'Back 10 seconds': ['Reculer de 10 secondes', 'Retroceder 10 segundos', '10 Sekunden zurück', '10 seconden terug'],
+  'Forward 10 seconds': ['Avancer de 10 secondes', 'Avanzar 10 segundos', '10 Sekunden vor', '10 seconden vooruit'],
+  'Mute': ['Couper le son', 'Silenciar', 'Ton aus', 'Geluid uit'],
+  'Unmute': ['Activer le son', 'Activar sonido', 'Ton an', 'Geluid aan'],
+  'Exit full screen': ['Quitter le plein écran', 'Salir de pantalla completa', 'Vollbild beenden', 'Volledig scherm sluiten'],
+  'Video position': ['Position dans la vidéo', 'Posición del vídeo', 'Videoposition', 'Positie in de video'],
 };

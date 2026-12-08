@@ -112,10 +112,21 @@ class Branding {
         seasonOpens = _s(j['seasonOpens']);
 }
 
+/// A clip on a show's page: where it is, a still from it and its caption.
+class ShowVideo {
+  final String url;
+  final String? poster, _title;
+  String? get title => _t(_title);
+  ShowVideo.fromJson(Json j)
+      : url = j['url'] as String,
+        poster = _s(j['poster']),
+        _title = _s(j['title']);
+}
+
 class Attraction {
   final String id, slug, category;
   final String _name, _synopsis;
-  String get name => tr(_name);
+  String get name => _name; // a show's name is the same in every language
   String get synopsis => tr(_synopsis);
   String get sourceName => _name;
   String get sourceText => '$_name ${_tagline ?? ''} $_synopsis';
@@ -133,6 +144,7 @@ class Attraction {
   final String? sensoryLevel;
   final int durationMins, sortOrder;
   final List<String> images;
+  final List<ShowVideo> videos;
   final bool wheelchairAccessible, hasAudioDescription, hasCaptioning, hasBSL;
   /// Under cover or indoors: still fine in the rain.
   final bool covered;
@@ -153,6 +165,7 @@ class Attraction {
         durationMins = (j['durationMins'] as num?)?.toInt() ?? 0,
         sortOrder = (j['sortOrder'] as num?)?.toInt() ?? 0,
         images = _strs(j['images']),
+        videos = [for (final v in (j['videos'] as List?) ?? const []) if (v is Map && _s(v['url']) != null) ShowVideo.fromJson(Map<String, dynamic>.from(v))],
         wheelchairAccessible = j['wheelchairAccessible'] == true,
         hasAudioDescription = j['hasAudioDescription'] == true,
         hasCaptioning = j['hasCaptioning'] == true,
@@ -165,7 +178,7 @@ class Session {
   /// How full it is, as staff on the gate see it: gates-open, filling or few-left. Null when nothing is said.
   final String? crowd;
   final String _attractionName;
-  String get attractionName => tr(_attractionName);
+  String get attractionName => _attractionName; // not translated, as Attraction.name
   final String attractionSlug, attractionCategory;
 
   /// An overlapping show: it can run alongside any other, so picking it is never a clash.

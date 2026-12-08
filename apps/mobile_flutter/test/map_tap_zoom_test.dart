@@ -51,6 +51,13 @@ void main() {
     }
 
     await settle();
+    // away from the park there is nowhere to save a car; the heart is among the map's buttons
+    expect(find.bySemanticsLabel('Save where I parked'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Favourites'));
+    await settle();
+    expect(find.textContaining('No favourites yet'), findsOneWidget);
+    ScaffoldMessenger.of(tester.element(find.byType(MapScreen))).removeCurrentSnackBar();
+    await settle();
     double zoom() => tester.widget<Anchored>(find.ancestor(of: find.byType(PinMarker), matching: find.byType(Anchored))).controller.value.getMaxScaleOnAxis();
     expect(zoom(), closeTo(1, 0.01));
     await tester.tap(find.byType(PinMarker));

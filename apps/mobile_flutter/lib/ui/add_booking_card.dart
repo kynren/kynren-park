@@ -1,7 +1,9 @@
 /// "Can't See a Booking?": type the booking reference, or tap the scan icon in the box and a camera opens in the card to
-/// read a ticket's QR code. The park finds the booking and adds it, when it was bought with one of the guest's emails.
+/// read a ticket's QR code. A booking bought with one of the guest's emails is added at once; for anybody else's, a code
+/// goes to whoever booked it and has to be entered here first.
 library;
 
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
@@ -16,17 +18,35 @@ import 'tap.dart';
 /// Whether what the camera read could be a ticket at all: a web address or a Wi-Fi code is not worth asking about.
 bool couldBeTicketCode(String text) => RegExp(r'^[A-Za-z0-9._~+=-]{5,500}$').hasMatch(text.trim()) && !text.trim().toLowerCase().startsWith('www.');
 
-/// Asks the park for the booking a code is on; true when it is newly added.
-Future<bool> scanBooking(String code) async => ((await api('/smeetz/scan', method: 'POST', body: {'code': code})) as Map)['added'] == true;
+/// What the park said to a scanned or typed code: added (or theirs already), or a code has gone to whoever booked.
+class ScanAnswer {
+  final bool added;
+
+  /// Set when a code was emailed: what to send it back with, where it went (partly hidden), and whether that is the
+  /// guest's own address.
+  final String? request, sentTo;
+  final bool own;
+  const ScanAnswer({this.added = false, this.request, this.sentTo, this.own = false});
+  factory ScanAnswer.fromJson(Map j) {
+    final c = j['confirm'] as Map?;
+    return ScanAnswer(added: j['added'] == true, request: c?['request'] as String?, sentTo: c?['sentTo'] as String?, own: c?['own'] == true);
+  }
+}
+
+Future<ScanAnswer> scanBooking(String code) async => ScanAnswer.fromJson(await api('/smeetz/scan', method: 'POST', body: {'code': code, 'canConfirm': true}) as Map);
+
+Future<void> confirmBooking(String request, String code) => api('/smeetz/scan/confirm', method: 'POST', body: {'request': request, 'code': code});
+
+const _resendAfter = 60;
 
 class AddBookingCard extends StatefulWidget {
   /// Bookings are added to an account.
   final bool signedIn;
 
-  /// How a booking is added by its reference and by a ticket's code; the park's server unless given.
-  final Future<void> Function(String reference) link;
-  final Future<bool> Function(String code) scan;
-  const AddBookingCard({super.key, required this.signedIn, this.link = linkBooking, this.scan = scanBooking});
+  /// How a booking is added by its code, and the booker's code confirmed; the park's server unless given.
+  final Future<ScanAnswer> Function(String code) scan;
+  final Future<void> Function(String request, String code) confirm;
+  const AddBookingCard({super.key, required this.signedIn, this.scan = scanBooking, this.confirm = confirmBooking});
 
   @override
   State<AddBookingCard> createState() => AddBookingCardState();
@@ -38,6 +58,12 @@ class AddBookingCardState extends State<AddBookingCard> {
   bool _busy = false, _good = false;
   String? _message;
 
+  /// Waiting for the code from the booker's email: the park's answer, and what was scanned (to ask for a new one).
+  ({ScanAnswer answer, String code})? _pending;
+  final _otp = TextEditingController();
+  int _wait = 0;
+  Timer? _timer;
+
   /// The last code read and when: the camera sees the same one many times a second.
   String? _last;
   DateTime _lastAt = DateTime.fromMillisecondsSinceEpoch(0);
@@ -46,6 +72,8 @@ class AddBookingCardState extends State<AddBookingCard> {
   void dispose() {
     _camera?.dispose();
     _ref.dispose();
+    _otp.dispose();
+    _timer?.cancel();
     super.dispose();
   }
 
@@ -106,32 +134,57 @@ class AddBookingCardState extends State<AddBookingCard> {
       _say('Sign in to add a booking.');
       return;
     }
+    // a ticket's printed number or a booking reference is read the same however it is typed
+    await _ask(scanned ? code : code.toUpperCase());
+  }
+
+  /// Asks the park about a code, and shows whatever it says.
+  Future<void> _ask(String code) async {
     final tickets = context.read<TicketsState>();
     setState(() {
       _busy = true;
       _message = null;
     });
-    try {
-      // a ticket's printed number is ten digits; anything else typed is a booking reference
-      var added = true;
-      if (scanned || RegExp(r'^\d{10}$').hasMatch(code)) {
-        added = await widget.scan(code);
-      } else {
-        await widget.link(code.toUpperCase());
-      }
-      await tickets.reload();
+    await _park(() async {
+      final answer = await widget.scan(code);
       if (!mounted) return;
       if (_camera != null) _close();
-      _ref.clear();
-      _say(added ? 'Added to your tickets.' : 'That ticket is already in your tickets.', good: true);
+      if (answer.request != null) {
+        setState(() => _pending = (answer: answer, code: code));
+        _otp.clear();
+        _startWait();
+        return;
+      }
+      await tickets.reload();
+      _done(answer.added ? 'Added to your tickets.' : 'That ticket is already in your tickets.');
+    });
+  }
+
+  Future<void> _confirm() async {
+    final pending = _pending;
+    if (pending == null || _busy) return;
+    final tickets = context.read<TicketsState>();
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    await _park(() async {
+      await widget.confirm(pending.answer.request!, _otp.text.trim());
+      await tickets.reload();
+      _done('Added to your tickets.');
+    });
+  }
+
+  /// Runs a call to the park, saying why when it fails.
+  Future<void> _park(Future<void> Function() call) async {
+    try {
+      await call();
     } on ApiError catch (e) {
       final said = e.serverMessage ?? '';
       if (e.status == 429 && said.startsWith('ThrottlerException')) {
         _say('Too many tries. Please wait a little and try again.');
-      } else if (scanned || RegExp(r'^\d{10}$').hasMatch(code)) {
-        _say(said.isEmpty ? 'That did not work. Check and try again.' : said); // the park says why
       } else {
-        _say('Couldn’t link that booking. Check the reference and try again.');
+        _say(said.isEmpty ? 'That did not work. Check and try again.' : said); // the park says why
       }
     } catch (_) {
       _say('Couldn’t reach the park. Check your connection and try again.');
@@ -139,11 +192,81 @@ class AddBookingCardState extends State<AddBookingCard> {
     if (mounted) setState(() => _busy = false);
   }
 
+  void _done(String message) {
+    if (!mounted) return;
+    _timer?.cancel();
+    setState(() => _pending = null);
+    _ref.clear();
+    _say(message, good: true);
+  }
+
+  void _startWait() {
+    _timer?.cancel();
+    setState(() => _wait = _resendAfter);
+    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
+      if (_wait <= 1) t.cancel();
+      if (mounted) setState(() => _wait = _wait > 0 ? _wait - 1 : 0);
+    });
+  }
+
+  /// In place of the reference box while a code is awaited.
+  Widget _codeStep(BuildContext context, ({ScanAnswer answer, String code}) pending) {
+    final c = context.ui;
+    final own = pending.answer.own;
+    final ready = _otp.text.trim().length == 6 && !_busy;
+    final edge = OutlineInputBorder(borderRadius: BorderRadius.circular(Tokens.radiusField), borderSide: BorderSide(color: c.line));
+    Widget link(String text, VoidCallback? onTap, {Color? color}) => Tap(
+          onTap: onTap,
+          child: Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: onTap == null ? c.placeholder : color ?? c.link))),
+        );
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(own ? tr('Check your email') : tr('Ask the person who booked'), style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: c.text)),
+      const SizedBox(height: 6),
+      Text(
+        own
+            ? tr('We’ve emailed a 6-digit code to {email}. Enter it to add your tickets.', args: {'email': pending.answer.sentTo ?? ''})
+            : tr('That ticket is on someone else’s booking. We’ve emailed a 6-digit code to the person who booked it ({email}), along with your name. Ask them for it to add the tickets.', args: {'email': pending.answer.sentTo ?? ''}),
+        style: TextStyle(fontSize: 14, height: 1.4, color: c.sub),
+      ),
+      const SizedBox(height: 14),
+      TextField(
+        controller: _otp,
+        autofocus: true,
+        maxLength: 6,
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        onChanged: (_) => setState(() => _message = null),
+        onSubmitted: (_) => _otp.text.trim().length == 6 ? _confirm() : null,
+        style: TextStyle(fontFamily: Tokens.display, fontSize: 23, letterSpacing: 8, fontWeight: FontWeight.w700, color: c.text),
+        decoration: InputDecoration(counterText: '', hintText: '••••••', filled: true, fillColor: c.card, border: edge, enabledBorder: edge),
+      ),
+      if (_message != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: Semantics(liveRegion: true, child: Text(tr(_message!), style: const TextStyle(fontSize: 13.5, height: 1.35, fontWeight: FontWeight.w700, color: Tokens.danger))),
+        ),
+      const SizedBox(height: 14),
+      KButton(tr('Add the tickets'), full: true, loading: _busy, onPressed: ready ? _confirm : null),
+      const SizedBox(height: 6),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Flexible(child: link(_wait > 0 ? tr('Send a new code in {n}s', args: {'n': _wait}) : tr('Send a new code'), _wait > 0 || _busy ? null : () => _ask(pending.code))),
+        link(tr('Cancel'), () {
+          _timer?.cancel();
+          setState(() {
+            _pending = null;
+            _message = null;
+          });
+        }, color: c.sub),
+      ]),
+    ]);
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.ui;
     final camera = _camera;
     final ready = _ref.text.trim().length >= 5 && !_busy;
+    final pending = _pending;
     OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(borderRadius: BorderRadius.circular(Tokens.radiusField), borderSide: BorderSide(color: color, width: width));
     return KCard(
       padding: const EdgeInsets.all(18),
@@ -154,7 +277,10 @@ class AddBookingCardState extends State<AddBookingCard> {
           Expanded(child: Text(tr('Can’t See a Booking?'), style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w800, color: c.text))),
         ]),
         const SizedBox(height: 10),
-        Text(tr('Type the booking reference from your confirmation email, or tap the scan icon to scan a ticket’s QR code. It’s added straight away.'), style: TextStyle(fontSize: 14, height: 1.4, color: c.sub)),
+        if (pending != null)
+          _codeStep(context, pending)
+        else ...[
+        Text(tr('Type the booking reference from your confirmation email, or tap the scan icon to scan a ticket’s QR code. If someone else booked it, we’ll email them a code first.'), style: TextStyle(fontSize: 14, height: 1.4, color: c.sub)),
         if (camera != null) ...[
           const SizedBox(height: 14),
           ClipRRect(
@@ -227,6 +353,7 @@ class AddBookingCardState extends State<AddBookingCard> {
             ),
           ),
         ),
+        ],
       ]),
     );
   }

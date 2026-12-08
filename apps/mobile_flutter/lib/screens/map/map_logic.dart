@@ -79,16 +79,19 @@ const _slotInset = 8.0;
   return (w: w.clamp(40.0, availW).toDouble(), h: h.clamp(28.0, availH).toDouble(), bleed: false);
 }
 
-enum Cat { favorites, soon, shows, restaurants, facilities, calm }
+/// The groups the markers are sorted into, one button each.
+enum Cat { soon, shows, restaurants, toilets, services }
 
 const pills = [
-  (key: Cat.favorites, label: 'Favourites', emoji: '♡'),
-  (key: Cat.soon, label: 'Soon', emoji: '⏱'),
-  (key: Cat.shows, label: 'Shows', emoji: '🎭'),
-  (key: Cat.restaurants, label: 'Restaurants', emoji: '🍴'),
-  (key: Cat.facilities, label: 'Facilities', emoji: '🚻'),
-  (key: Cat.calm, label: 'Calm', emoji: '🌿'),
+  (key: Cat.soon, label: 'Soon'),
+  (key: Cat.shows, label: 'Shows'),
+  (key: Cat.restaurants, label: 'Food'),
+  (key: Cat.toilets, label: 'Toilets'),
+  (key: Cat.services, label: 'Services'),
 ];
+
+/// The group a kind of facility sits in. Anything the park adds in the admin counts as a service.
+Cat facilityGroup(String type) => const {'RESTROOM', 'BABY_CHANGING'}.contains(type) ? Cat.toilets : Cat.services;
 
 /// The sensory map (the Calm layer): how each attraction is marked by how intense it is.
 const sensoryMarks = {

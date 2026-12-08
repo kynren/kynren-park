@@ -526,6 +526,57 @@ class Callout extends StatelessWidget {
 /// The height of a map filter, and so of the rows that hold them.
 const mapChipHeight = 40.0;
 
+/// The height of the bar of marker groups.
+const mapGroupsHeight = 62.0;
+
+/// The marker groups in one bar, all in view: each is a symbol over its name, solid in the theme colour when on.
+class MapGroups extends StatelessWidget {
+  final List<({String label, bool on, Color colour, Widget Function(Color colour) symbol, VoidCallback onTap})> groups;
+  const MapGroups({super.key, required this.groups});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ui;
+    final dark = context.isDark;
+    return Container(
+      height: mapGroupsHeight,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: c.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: c.line.withValues(alpha: dark ? 0.55 : 1)),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.35 : 0.16), blurRadius: 10, offset: const Offset(0, 3))],
+      ),
+      child: Row(children: [
+        for (final g in groups)
+          Expanded(
+            child: Semantics(
+              selected: g.on,
+              child: Tap(
+                onTap: g.onTap,
+                label: g.label,
+                child: ExcludeSemantics(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 160),
+                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    decoration: BoxDecoration(color: g.on ? c.primary : Colors.transparent, borderRadius: BorderRadius.circular(17)),
+                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      SizedBox(height: 22, child: Center(child: g.symbol(g.on ? Colors.white : (dark ? Color.lerp(g.colour, Colors.white, 0.35)! : g.colour)))),
+                      const SizedBox(height: 3),
+                      // a long word in another language is made smaller rather than cut off
+                      FittedBox(fit: BoxFit.scaleDown, child: Text(g.label, maxLines: 1, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5, color: g.on ? Colors.white : c.text))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
+}
+
 /// One of the filters floating over the map: its symbol in a small round badge, then its name. Solid in the theme colour
 /// when on. The shadow is kept small: these sit in rows that scroll, and a wide one is cut off by the row into a grey band.
 class MapChip extends StatelessWidget {
