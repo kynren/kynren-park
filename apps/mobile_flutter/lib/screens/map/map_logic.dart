@@ -10,10 +10,11 @@ import '../../l10n/tr.dart';
 // The box the admin map editor places hotspots in, and the ground the picture covers (see core/park_geo.dart).
 export '../../core/park_geo.dart' show parkBounds, parkMetresAcross, parkMetresDown;
 
-/// Whether nearby pins merge into count and area bubbles as the map zooms out. Off: every pin always stays on its own
-/// spot at the same size, so nothing moves, appears or disappears when the guest zooms.
-const groupPins = false;
-const areaOpenPx = 90.0; // an area stays grouped until its pins span more than this on screen
+/// Two markers whose spots are closer than this on screen cover each other, and are gathered under a number.
+const overlapPx = 36.0;
+
+/// Zoomed in this far, nothing is gathered: every marker shows.
+const declusterScale = 5.0;
 const halfMileM = 804.672; // only show the location beacon within this distance of the park
 const minScale = 1.0;
 const maxScaleCeiling = 12.0; // absolute ceiling; the effective max comes from the admin map config
@@ -216,14 +217,62 @@ class Pin {
   });
 }
 
-/// A rendered map marker: one or many loose pins (a count bubble) or a whole area grouped by its mapZone.
+/// One thing drawn on the map: a marker on its own, or several covering each other, shown as their number.
 class Cluster {
   double x, y;
   final List<Pin> pins;
-  final String? zone;
-  final double? r;
-  Cluster(this.x, this.y, this.pins, {this.zone, this.r});
+  Cluster(this.x, this.y, this.pins);
 }
+
+/// The markers that would cover each other at [scale] (closer than [within] on screen), gathered into groups: the closest
+/// two join first, until what is left stands clear. Those named in [alone] are never gathered.
+List<Cluster> clusterPins(List<Pin> pins, double scale, {Set<String> alone = const {}, double within = overlapPx}) {
+  final groups = [for (final p in pins) Cluster(p.x, p.y, [p])];
+  final reach = within / math.max(scale, 0.001);
+  bool free(Cluster c) => !alone.contains(c.pins.first.id);
+  while (true) {
+    var best = reach * reach;
+    int? a, b;
+    for (var i = 0; i < groups.length; i++) {
+      if (!free(groups[i])) continue;
+      for (var j = i + 1; j < groups.length; j++) {
+        final dx = groups[i].x - groups[j].x, dy = groups[i].y - groups[j].y;
+        if (dx * dx + dy * dy < best && free(groups[j])) {
+          best = dx * dx + dy * dy;
+          a = i;
+          b = j;
+        }
+      }
+    }
+    if (a == null) return groups;
+    final into = groups[a], from = groups.removeAt(b!);
+    final n = into.pins.length + from.pins.length;
+    into.x = (into.x * into.pins.length + from.x * from.pins.length) / n;
+    into.y = (into.y * into.pins.length + from.y * from.pins.length) / n;
+    into.pins.addAll(from.pins);
+  }
+}
+
+/// How close the map must come for the markers of [group] to stand clear of each other, never past [most].
+double declusterZoom(Cluster group, double now, double most) {
+  var nearest = double.infinity;
+  for (var i = 0; i < group.pins.length; i++) {
+    for (var j = i + 1; j < group.pins.length; j++) {
+      final dx = group.pins[i].x - group.pins[j].x, dy = group.pins[i].y - group.pins[j].y;
+      nearest = math.min(nearest, math.sqrt(dx * dx + dy * dy));
+    }
+  }
+  final need = nearest <= 0 ? most : overlapPx * 1.15 / nearest;
+  return math.min(most, math.max(need, now * 1.25));
+}
+
+/// Once zoomed right in, markers on (nearly) the same spot are stood side by side so that each can still be pressed:
+/// how far across the screen to move each one that needs it.
+Map<String, double> sideBySide(List<Pin> pins, double scale) => {
+      for (final group in clusterPins(pins, scale, within: 22))
+        if (group.pins.length > 1)
+          for (final (i, p) in ([...group.pins]..sort((a, b) => a.x.compareTo(b.x))).indexed) p.id: (i - (group.pins.length - 1) / 2) * 34,
+    };
 
 /// The picture a map pin shows: the one an admin set on the pin itself, otherwise the featured picture of the attraction,
 /// restaurant or shop it stands for, otherwise none (the pin draws its number or emoji).

@@ -137,7 +137,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
   }
 
   void _onView() {
-    final z = (_scale * 2).round() / 2;
+    final z = (_scale * 4).round() / 4;
     final turned = _angle.abs() > 0.005;
     if (z != _zoom || turned != _rotated) {
       setState(() {
@@ -485,55 +485,16 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
       final dp = _displayPin;
       final selPin = dp == null ? null : ([...pins, ...fan].where((p) => p.id == dp.id).firstOrNull ?? dp);
 
-      // ---- clustering: pins group into their area (mapZone) and open into single pins as the guest zooms in.
-      final zones = <String, List<Pin>>{};
-      final loose = <Pin>[];
-      for (final p in pins) {
-        if (groupPins && p.zone != null && p.zone!.isNotEmpty && p.id != dp?.id) {
-          (zones[p.zone!] ??= []).add(p);
-        } else {
-          loose.add(p);
-        }
-      }
-      final clusters = <Cluster>[];
-      for (final e in zones.entries) {
-        final zp = e.value;
-        if (zp.length < 2) {
-          loose.addAll(zp);
-          continue;
-        }
-        final cx = zp.fold(0.0, (s, p) => s + p.x) / zp.length, cy = zp.fold(0.0, (s, p) => s + p.y) / zp.length;
-        final r = zp.map((p) => math.sqrt(math.pow(p.x - cx, 2) + math.pow(p.y - cy, 2))).reduce(math.max);
-        if (r * _zoom <= areaOpenPx) {
-          clusters.add(Cluster(cx, cy, zp, zone: e.key, r: r)); // closed: an area bubble
-        } else {
-          loose.addAll(zp); // opened: individual pins
-        }
-      }
-      final thr = 44 / math.max(_zoom, 0.001);
-      for (final p in loose) {
-        var placed = false;
-        if (groupPins && p.id != dp?.id) {
-          for (final cl in clusters) {
-            if (cl.zone != null || (cl.pins.length == 1 && cl.pins.first.id == dp?.id)) continue;
-            final dx = cl.x - p.x, dy = cl.y - p.y;
-            if (dx * dx + dy * dy <= thr * thr) {
-              cl.pins.add(p);
-              cl.x += (p.x - cl.x) / cl.pins.length;
-              cl.y += (p.y - cl.y) / cl.pins.length;
-              placed = true;
-              break;
-            }
-          }
-        }
-        if (!placed) clusters.add(Cluster(p.x, p.y, [p]));
-      }
+      // ---- clustering: markers covering each other gather under their number, and part as the guest zooms in.
+      // The chosen place, an opened section and the parked car are always shown as themselves.
+      final apart = math.min(declusterScale, maxScale);
+      final grouping = _zoom < apart;
+      final clusters = grouping ? clusterPins(pins, _zoom, alone: {?dp?.id, ?openPin?.id, parkedCarId}) : [for (final p in pins) Cluster(p.x, p.y, [p])];
+      final nudge = grouping ? const <String, double>{} : sideBySide(pins, _zoom);
 
       void zoomToCluster(Cluster cl) {
         HapticFeedback.selectionClick();
-        final need = cl.r != null ? (areaOpenPx / cl.r!) * 1.15 : 0.0;
-        final s = math.min(maxScale, math.max(math.max(_zoom * 1.9, 2.4), need));
-        _goTo(Offset(cl.x, cl.y), s, maxScale);
+        _goTo(Offset(cl.x, cl.y), declusterZoom(cl, _scale, apart), maxScale, ms: 380);
       }
 
       // ---- location
@@ -820,16 +781,17 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
           open(pin);
         }
 
+        Widget dimmed(Widget child) => openPin == null ? child : Opacity(opacity: 0.3, child: child);
         for (final cl in clusters) {
-          if (cl.zone != null) {
-            items.add(Anchored(controller: _view, x: cl.x, y: cl.y, width: 130, height: 76, anchorX: 65, anchorY: 23, child: Align(alignment: Alignment.topCenter, child: AreaBubble(count: cl.pins.length, zone: cl.zone!, onTap: () => zoomToCluster(cl)))));
-          } else if (cl.pins.length == 1) {
+          if (cl.pins.length == 1) {
             final pin = cl.pins.first;
             if (pin.id == openPin?.id) continue; // drawn last, on top
-            final marker = PinMarker(pin: pin, selected: _selected?.id == pin.id, onTap: () => press(pin));
-            items.add(Anchored(key: ValueKey('pin-${pin.id}'), controller: _view, x: pin.x, y: pin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: openPin == null ? marker : Opacity(opacity: 0.3, child: marker)));
+            Widget marker = PinMarker(pin: pin, selected: _selected?.id == pin.id, onTap: () => press(pin));
+            final across = nudge[pin.id];
+            if (across != null) marker = Transform.translate(offset: Offset(across, 0), child: marker);
+            items.add(Anchored(key: ValueKey('pin-${pin.id}'), controller: _view, x: pin.x, y: pin.y, width: 60, height: 66, anchorX: 30, anchorY: 44, child: dimmed(marker)));
           } else {
-            items.add(Anchored(controller: _view, x: cl.x, y: cl.y, width: 40, height: 40, anchorX: 20, anchorY: 20, child: CountBubble(count: cl.pins.length, onTap: () => zoomToCluster(cl))));
+            items.add(Anchored(key: ValueKey('group-${cl.pins.first.id}'), controller: _view, x: cl.x, y: cl.y, width: 50, height: 50, anchorX: 25, anchorY: 25, child: dimmed(CountBubble(count: cl.pins.length, onTap: () => zoomToCluster(cl)))));
           }
         }
         if (openPin != null) {

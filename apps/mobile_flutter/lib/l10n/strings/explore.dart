@@ -33,6 +33,8 @@ const exploreStrings = <String, List<String>>{
   'Keep it': ['La garder', 'Conservar', 'Behalten', 'Bewaren'],
   'Forget': ['Oublier', 'Olvidar', 'Vergessen', 'Vergeten'],
   'Services': ['Services', 'Servicios', 'Services', 'Diensten'],
+  'Show {n} place': ['Afficher {n} lieu', 'Mostrar {n} lugar', '{n} Ort anzeigen', '{n} plek tonen'],
+  'Show {n} places': ['Afficher {n} lieux', 'Mostrar {n} lugares', '{n} Orte anzeigen', '{n} plekken tonen'],
   'No favourites yet — open a show and tap ♡ to add it here.': ['Pas encore de favoris — ouvrez un spectacle et touchez ♡ pour l’ajouter ici.', 'Aún no hay favoritos: abre un espectáculo y toca ♡ para añadirlo aquí.', 'Noch keine Favoriten – öffnen Sie eine Show und tippen Sie auf ♡, um sie hier zu sehen.', 'Nog geen favorieten — open een show en tik op ♡ om hem hier te zetten.'],
   'Close the list': ['Fermer la liste', 'Cerrar la lista', 'Liste schließen', 'Lijst sluiten'],
   'Open menu': ['Ouvrir le menu', 'Abrir el menú', 'Menü öffnen', 'Menu openen'],

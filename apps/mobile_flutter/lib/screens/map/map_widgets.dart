@@ -157,46 +157,32 @@ class MiniPin extends StatelessWidget {
   }
 }
 
+/// Markers covering each other, as their number in the theme colour. Pressing it brings the map in until they part.
 class CountBubble extends StatelessWidget {
   final int count;
   final VoidCallback onTap;
   const CountBubble({super.key, required this.count, required this.onTap});
   @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
+  Widget build(BuildContext context) {
+    final colour = context.ui.primary;
+    return Tap(
+      onTap: onTap,
+      scaleTo: 0.9,
+      label: trn(count, 'Show {n} place', 'Show {n} places'),
+      child: ExcludeSemantics(
         child: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: Tokens.brand, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.5), boxShadow: const [BoxShadow(color: Color(0x4D000000), blurRadius: 3, offset: Offset(0, 2))]),
-          child: Center(child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15))),
+          width: 50,
+          height: 50,
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(shape: BoxShape.circle, color: colour.withValues(alpha: 0.35)),
+          child: Container(
+            decoration: BoxDecoration(color: colour, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 2.5), boxShadow: const [BoxShadow(color: Color(0x4D000000), blurRadius: 4, offset: Offset(0, 2))]),
+            child: Center(child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16))),
+          ),
         ),
-      );
-}
-
-class AreaBubble extends StatelessWidget {
-  final int count;
-  final String zone;
-  final VoidCallback onTap;
-  const AreaBubble({super.key, required this.count, required this.zone, required this.onTap});
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-        onTap: onTap,
-        child: Column(children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(color: Tokens.brand, shape: BoxShape.circle, border: Border.all(color: Colors.white, width: 3), boxShadow: const [BoxShadow(color: Color(0x59000000), blurRadius: 4, offset: Offset(0, 2))]),
-            child: Center(child: Text('$count', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 17))),
-          ),
-          const SizedBox(height: 4),
-          Container(
-            constraints: const BoxConstraints(maxWidth: 130),
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-            decoration: BoxDecoration(color: const Color(0xD1141414), borderRadius: BorderRadius.circular(999)),
-            child: Text(zone, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11, letterSpacing: 0.2)),
-          ),
-        ]),
-      );
+      ),
+    );
+  }
 }
 
 /// "You are here": a glowing, pulsing location beacon.
