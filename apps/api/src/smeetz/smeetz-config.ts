@@ -85,6 +85,17 @@ export function failureForStatus(status: number, retryAfter: string | null = nul
   return { kind: 'server', status };
 }
 
+/**
+ * Smeetz can also refuse inside a 200: {errors: [{status: 401, ...}]} and no data. Read as an answer it looks like "nothing
+ * new", and the order mirror moves on past orders it never saw. The error's wording is not kept: it can repeat the key.
+ */
+export function failureInBody(body: unknown): SmeetzFailure | null {
+  const b = body as { data?: unknown; errors?: unknown } | null;
+  if (!b || b.data != null || !Array.isArray(b.errors) || b.errors.length === 0) return null;
+  const status = Number((b.errors[0] as { status?: unknown } | null)?.status);
+  return failureForStatus(Number.isFinite(status) && status >= 300 ? status : 500);
+}
+
 /** A date as the UTC calendar day Smeetz expects: a full timestamp makes its order list return nothing at all. */
 export function smeetzDate(value: string | Date | undefined | null): string | undefined {
   if (value === undefined || value === null || value === '') return undefined;

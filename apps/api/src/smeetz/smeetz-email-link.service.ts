@@ -237,7 +237,7 @@ export class SmeetzEmailLinkService {
 
     for (const email of await this.verifiedEmails(userId)) {
       const orders = await this.groups.ordersForEmail(email);
-      const order = orders.find((o) => o.reference.toLowerCase() === code.toLowerCase() || o.lines.some((l) => l.tickets.some((t) => t.barcode === code || t.qr === code)));
+      const order = orders.find((o) => o.reference === code || o.lines.some((l) => l.tickets.some((t) => t.barcode === code || t.qr === code)));
       if (!order) continue;
       const had = await this.prisma.smeetzLinkedOrder.findUnique({ where: { userId_orderReference: { userId, orderReference: order.reference } } });
       await this.store(userId, email, [order]);

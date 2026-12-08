@@ -107,7 +107,7 @@ export class SmeetzOrderDirectory {
   /** The order a scanned or typed code is on: its reference, or one of its tickets' barcodes or QR values. */
   async findByCode(code: string): Promise<{ id: string; reference: string } | null> {
     const named = await this.prisma.smeetzOrder.findFirst({
-      where: { reference: { in: [code, code.toUpperCase()] } },
+      where: { reference: code }, // references are case-sensitive: two bookings may differ only in a letter's case
       orderBy: { smeetzCreatedAt: 'desc' },
       select: { id: true, reference: true },
     });

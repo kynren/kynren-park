@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // The compiled code: run `nest build` first (the npm script does).
 import { flattenLines, parseOrderDetail, toGuestOrder, normaliseEmail, slotStartsFrom } from '../dist/smeetz/order-shape.js';
-import { backoffMs, failureForStatus, filterLooksBroken, parseRetryAfter, shouldRetry, smeetzDate, smeetzEnvironment, baseUrlFor } from '../dist/smeetz/smeetz-config.js';
+import { backoffMs, failureForStatus, failureInBody, filterLooksBroken, parseRetryAfter, shouldRetry, smeetzDate, smeetzEnvironment, baseUrlFor } from '../dist/smeetz/smeetz-config.js';
 
 test('every kind of unit becomes a flat line, and a surprising type costs a value rather than the order', () => {
   const lines = flattenLines({
@@ -167,4 +167,12 @@ test("Smeetz's order report gives each booked slot's start, past or future, and 
   assert.equal(starts.get('59537281')?.toISOString(), '2026-09-12T18:45:00.000Z');
   assert.equal(slotStartsFrom(null).size, 0);
   assert.equal(slotStartsFrom({ data: null, error: { code: 400 } }).size, 0);
+});
+
+test('a refusal wrapped in a 200 is a refusal, not an empty answer', () => {
+  assert.deepEqual(failureInBody({ errors: [{ status: 401, title: 'Unauthorized' }] }), { kind: 'unauthorised', status: 401 });
+  assert.deepEqual(failureInBody({ errors: [{}] }), { kind: 'server', status: 500 });
+  assert.equal(failureInBody({ data: { orders: [] } }), null);
+  assert.equal(failureInBody({ data: { orders: [] }, errors: [] }), null);
+  assert.equal(failureInBody(null), null);
 });

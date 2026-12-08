@@ -4,6 +4,7 @@ import {
   baseUrlFor,
   describeFailure,
   failureForStatus,
+  failureInBody,
   shouldRetry,
   smeetzEnvironment,
   type SmeetzFailure,
@@ -61,7 +62,9 @@ export class SmeetzReadClient {
       const failure = failureForStatus(res.status, res.headers.get('retry-after'));
       if (failure) return { ok: false, failure };
       try {
-        return { ok: true, data: (await res.json()) as T };
+        const body = (await res.json()) as T;
+        const refused = failureInBody(body);
+        return refused ? { ok: false, failure: refused } : { ok: true, data: body };
       } catch (e) {
         return { ok: false, failure: { kind: 'badResponse', message: (e as Error).message } };
       }

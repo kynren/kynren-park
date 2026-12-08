@@ -99,16 +99,18 @@ export class SmeetzOrderSync implements OnModuleInit, OnModuleDestroy {
 
   // ----------------------------------------------------------------- 1. the order list
 
-  /** Where to start reading from: the last run's start, else just before the newest order we already hold, else a month back. */
+  /**
+   * Where to start reading from: the last run, or the newest order we hold if that is older - so that if Smeetz said
+   * "nothing" for a while when it should not have, the whole gap is read again. A month back with neither.
+   */
   private async startDate(): Promise<string> {
-    const mark = await this.prisma.smeetzSyncState.findUnique({ where: { key: WATERMARK } });
-    if (mark) {
-      const at = new Date(mark.value);
-      if (!Number.isNaN(at.getTime())) return smeetzDate(new Date(at.getTime() - OVERLAP_MS))!;
-    }
-    const newest = await this.prisma.smeetzOrder.findFirst({ orderBy: { smeetzCreatedAt: 'desc' }, select: { smeetzCreatedAt: true } });
-    if (newest) return smeetzDate(new Date(newest.smeetzCreatedAt.getTime() - OVERLAP_MS))!;
-    return smeetzDate(new Date(Date.now() - 30 * 24 * 60 * 60_000))!;
+    const [mark, newest] = await Promise.all([
+      this.prisma.smeetzSyncState.findUnique({ where: { key: WATERMARK } }),
+      this.prisma.smeetzOrder.findFirst({ orderBy: { smeetzCreatedAt: 'desc' }, select: { smeetzCreatedAt: true } }),
+    ]);
+    const known = [mark ? new Date(mark.value).getTime() : NaN, newest?.smeetzCreatedAt.getTime() ?? NaN].filter((t) => !Number.isNaN(t));
+    if (known.length === 0) return smeetzDate(new Date(Date.now() - 30 * 24 * 60 * 60_000))!;
+    return smeetzDate(new Date(Math.min(...known) - OVERLAP_MS))!;
   }
 
   async syncOrders(options: { startDate?: string; maxPages?: number } = {}): Promise<SyncResult> {

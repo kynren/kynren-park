@@ -201,6 +201,14 @@ test('an order sync that is refused stops and says why, leaving the watermark wh
   assert.equal(await prisma.smeetzSyncState.findUnique({ where: { key: 'ordersSyncedThrough' } }), null);
 });
 
+test('after a spell of wrongly empty answers, the sync reads again from the newest order it holds', { skip }, async () => {
+  await sync.upsertOrder(order(1, { createdAt: '2026-10-11T10:00:00Z' }));
+  await prisma.smeetzSyncState.create({ data: { key: 'ordersSyncedThrough', value: '2026-10-20T08:00:00.000Z' } }); // moved on regardless
+  script = () => ({ ok: true, data: { data: { orders: [order(2, { createdAt: '2026-10-15T10:00:00Z' })] } } });
+  await sync.syncOrders();
+  assert.equal(calls[0].query.startDate, '2026-10-10');
+});
+
 test('an upcoming ticket gets its night from the availability look-up', { skip }, async () => {
   await sync.upsertOrder(order(1)); // availabilityId 555, no night yet
   const when = new Date(Date.now() + 5 * 86_400_000);

@@ -49,7 +49,7 @@ export class SmeetzService {
       // Non-JSON response — fall through with json left undefined.
     }
     if (!res.ok) {
-      this.logger.error(`Smeetz ${init.method ?? 'GET'} ${path} → ${res.status}: ${text.slice(0, 500)}`);
+      this.logger.error(`Smeetz ${init.method ?? 'GET'} ${path} → ${res.status}: ${(this.apiKey ? text.split(this.apiKey).join('[key]') : text).slice(0, 500)}`);
       throw new Error(`Smeetz request failed (${res.status})`);
     }
     return json as T;

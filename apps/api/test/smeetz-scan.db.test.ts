@@ -72,7 +72,9 @@ test('a ticket of your own booking, by barcode, QR code or reference, adds the b
   assert.deepEqual(await scanner.addByScan(ids.booker, ` ${code('B')} `), { added: true });
   assert.deepEqual(await linked(ids.booker), [[REF, 'email']]);
   assert.deepEqual(await scanner.addByScan(ids.booker, code('qr-a')), { added: false });
-  assert.deepEqual(await scanner.addByScan(ids.booker, REF.toLowerCase()), { added: false });
+  assert.deepEqual(await scanner.addByScan(ids.booker, REF), { added: false });
+  assert.notEqual(REF.toLowerCase(), REF);
+  assert.match(await reason(ids.booker, REF.toLowerCase()), /can’t find/, 'references are case-sensitive');
 });
 
 const sentCode = () => mails.at(-1)!.html.match(/>(\d{6})</)![1]!;
