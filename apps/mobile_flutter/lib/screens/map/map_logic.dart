@@ -10,8 +10,9 @@ import '../../l10n/tr.dart';
 // The box the admin map editor places hotspots in, and the ground the picture covers (see core/park_geo.dart).
 export '../../core/park_geo.dart' show parkBounds, parkMetresAcross, parkMetresDown;
 
-/// Two markers whose spots are closer than this on screen cover each other, and are gathered under a number.
-const overlapPx = 36.0;
+/// Markers whose spots are closer than this on screen are gathered under a number: those covering each other, and those
+/// crowding each other (a marker is 38 across).
+const overlapPx = 60.0;
 
 /// Zoomed in this far, nothing is gathered: every marker shows.
 const declusterScale = 5.0;

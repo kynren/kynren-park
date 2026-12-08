@@ -13,8 +13,8 @@ void main() {
       ['a', 'b', 'c'],
       ['d'],
     ]);
-    // at four times the size, a and b are 40 apart on screen: clear of each other
-    expect(ids(clusterPins(pins, 4)), [
+    // at seven times the size, a and b are 70 apart on screen: clear of each other
+    expect(ids(clusterPins(pins, 7)), [
       ['a'],
       ['b'],
       ['c'],
@@ -44,9 +44,11 @@ void main() {
 
   test('pressing a number brings the map close enough to part them all', () {
     final group = clusterPins(pins, 1).firstWhere((g) => g.pins.length == 3);
-    final zoom = declusterZoom(group, 1, declusterScale);
+    final zoom = declusterZoom(group, 1, 12);
     expect(zoom, closeTo(overlapPx * 1.15 / 10, 0.001));
     expect(clusterPins(group.pins, zoom), hasLength(3));
+    // never past the zoom where grouping stops
+    expect(declusterZoom(group, 1, declusterScale), declusterScale);
     // two on the very same spot: as close as grouping goes, where each is shown
     expect(declusterZoom(Cluster(0, 0, [pin('x', 5), pin('y', 5)]), 1, declusterScale), declusterScale);
   });
