@@ -522,3 +522,55 @@ class Callout extends StatelessWidget {
     return Column(mainAxisSize: MainAxisSize.min, children: flipDown ? [arrow, body] : [body, arrow]);
   }
 }
+
+/// The height of a map filter, and so of the rows that hold them.
+const mapChipHeight = 40.0;
+
+/// One of the filters floating over the map: its symbol in a small round badge, then its name. Solid in the theme colour
+/// when on. The shadow is kept small: these sit in rows that scroll, and a wide one is cut off by the row into a grey band.
+class MapChip extends StatelessWidget {
+  final String label;
+  final bool on;
+
+  /// Draws the symbol in the colour that suits the badge.
+  final Widget Function(Color colour) symbol;
+
+  /// The badge's colour while the filter is off.
+  final Color colour;
+  final VoidCallback onTap;
+  const MapChip({super.key, required this.label, required this.on, required this.symbol, required this.colour, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ui;
+    final dark = context.isDark;
+    // mid tones are lifted on the night theme, where they would sink into the card
+    final ink = dark ? Color.lerp(colour, Colors.white, 0.35)! : colour;
+    return Tap(
+      onTap: onTap,
+      label: label,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: mapChipHeight,
+        padding: const EdgeInsets.fromLTRB(5, 0, 15, 0),
+        decoration: BoxDecoration(
+          color: on ? c.primary : c.card,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: on ? Colors.white.withValues(alpha: 0.35) : c.line.withValues(alpha: dark ? 0.55 : 1)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: dark ? 0.35 : 0.16), blurRadius: 6, offset: const Offset(0, 2))],
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: on ? Colors.white.withValues(alpha: 0.2) : colour.withValues(alpha: dark ? 0.28 : 0.13)),
+            child: ExcludeSemantics(child: symbol(on ? Colors.white : ink)),
+          ),
+          const SizedBox(width: 8),
+          Text(label, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: on ? Colors.white : c.text)),
+        ]),
+      ),
+    );
+  }
+}

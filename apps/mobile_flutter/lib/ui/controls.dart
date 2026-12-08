@@ -18,10 +18,10 @@ class KCard extends StatelessWidget {
     final box = Container(
       padding: padding,
       clipBehavior: Clip.antiAlias,
+      foregroundDecoration: cardEdge(context),
       decoration: BoxDecoration(
         color: color ?? c.card,
         borderRadius: BorderRadius.circular(Tokens.radiusCard),
-        border: Border.all(color: c.line.withValues(alpha: context.isDark ? 0.8 : 0.6)),
         boxShadow: softShadow(context.isDark),
       ),
       child: child,

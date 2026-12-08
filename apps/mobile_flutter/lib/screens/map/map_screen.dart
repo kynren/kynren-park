@@ -47,6 +47,16 @@ bool _outsideBannerDismissed = false;
 
 /// The park map: a pan/zoom/rotate basemap with category filters, search, a "near you" list, shield markers that group
 /// into areas, a callout for the chosen place and a walking route from the guest's position.
+/// The colour of each layer's badge, in keeping with the cards on the More screen.
+const _layerColour = {
+  Cat.favorites: Tokens.accent,
+  Cat.soon: Tokens.warn,
+  Cat.shows: Color(0xFFB8902F),
+  Cat.restaurants: Color(0xFF2F76C4),
+  Cat.facilities: Color(0xFF0F8B8D),
+  Cat.calm: Tokens.ok,
+};
+
 class MapScreen extends StatefulWidget {
   /// Deep links: focus a place by id ("Go to"), or a scanned spot as `type:id`.
   final String? focus, spot;
@@ -1064,7 +1074,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               key: const ValueKey('section-bar'),
               left: 14,
               right: 14,
-              bottom: barTop + 56,
+              bottom: barTop + 58,
               child: SectionBar(name: openPin.title, count: fan.length, onAbout: () => context.push('/facility/${openPin.id}'), onClose: _closeSection),
             ),
           // Facility types, while the Facilities layer is on: pick toilets, first aid and so on.
@@ -1073,29 +1083,28 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               key: const ValueKey('facility-chips'),
               left: 0,
               right: 0,
-              bottom: barTop + 56,
+              bottom: barTop + 58,
               child: SizedBox(
-                height: 38,
+                height: mapChipHeight,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  clipBehavior: Clip.none,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final k in kinds)
                       if (k.visible && pois.any((p) => p.type == k.key))
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 4),
-                          child: Tap(
+                          child: MapChip(
+                            label: tr(k.label),
+                            on: _facilityPicked.contains(k.key),
+                            colour: Color(k.color),
+                            // the symbol the park chose for this kind of facility in the admin
+                            symbol: (_) => Text(k.emoji, style: const TextStyle(fontSize: 15)),
                             onTap: () {
                               setState(() => _facilityPicked.contains(k.key) ? _facilityPicked.remove(k.key) : _facilityPicked.add(k.key));
                               _dismissPopup();
                             },
-                            label: tr(k.label),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 13),
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(color: _facilityPicked.contains(k.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
-                              child: Text('${k.emoji} ${tr(k.label)}', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: _facilityPicked.contains(k.key) ? Colors.white : c.text)),
-                            ),
                           ),
                         ),
                   ],
@@ -1108,7 +1117,7 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
               key: const ValueKey('calm-key'),
               left: 12,
               right: 12,
-              bottom: barTop + 56,
+              bottom: barTop + 58,
               child: Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1126,27 +1135,28 @@ class _MapScreenState extends State<MapScreen> with TickerProviderStateMixin {
             bottom: barTop + 8,
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
+              clipBehavior: Clip.none,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 for (final p in pills)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Tap(
+                    child: MapChip(
+                      label: tr(p.label),
+                      on: _cats.contains(p.key),
+                      colour: _layerColour[p.key]!,
+                      symbol: (colour) => switch (p.key) {
+                        Cat.favorites => Icon(_cats.contains(p.key) ? Ph.heartFill : Ph.heart, size: 17, color: colour),
+                        Cat.soon => Icon(Ph.clock, size: 17, color: colour),
+                        Cat.shows => ShowIcon(size: 18, color: colour),
+                        Cat.restaurants => Icon(Ph.forkKnife, size: 17, color: colour),
+                        Cat.facilities => Icon(Icons.wc_rounded, size: 18, color: colour),
+                        Cat.calm => Icon(Ph.speakerLow, size: 17, color: colour),
+                      },
                       onTap: () {
-                        HapticFeedback.selectionClick();
                         setState(() => _cats.contains(p.key) ? _cats.remove(p.key) : _cats.add(p.key));
                         _dismissPopup();
                       },
-                      label: tr(p.label),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 16),
-                        decoration: BoxDecoration(color: _cats.contains(p.key) ? (dark ? Tokens.accent : c.primary) : c.card, borderRadius: BorderRadius.circular(999), boxShadow: softShadow(dark)),
-                        child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (p.key == Cat.shows) ShowIcon(size: 18, color: _cats.contains(p.key) ? Colors.white : c.text) else Text(p.emoji, style: TextStyle(fontSize: 15, color: _cats.contains(p.key) ? Colors.white : c.text)),
-                          const SizedBox(width: 6),
-                          Text(tr(p.label), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: _cats.contains(p.key) ? Colors.white : c.text)),
-                        ]),
-                      ),
                     ),
                   ),
               ]),

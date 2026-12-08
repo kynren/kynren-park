@@ -146,6 +146,13 @@ ThemeData buildTheme(bool dark, {Color primary = Tokens.brand, Color accent = To
   );
 }
 
+/// A card's hairline edge, for [Container.foregroundDecoration]: drawn over what the card holds. Drawn underneath, a
+/// picture that fills the card paints over the line where it rounds the corners.
+BoxDecoration cardEdge(BuildContext context) => BoxDecoration(
+      borderRadius: BorderRadius.circular(Tokens.radiusCard),
+      border: Border.all(color: context.ui.line.withValues(alpha: context.isDark ? 0.8 : 0.6)),
+    );
+
 /// Soft, low shadows: cards sit just above the page rather than floating high over it.
 List<BoxShadow> softShadow(bool dark, {int level = 1, bool up = false}) {
   final lift = level == 2 ? 12.0 : 6.0;

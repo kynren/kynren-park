@@ -49,20 +49,22 @@ class _RestaurantList extends StatelessWidget {
       child: Column(children: [
         if (restaurants.isEmpty && loading) const Column(children: [SkeletonCard(imageHeight: 176), SizedBox(height: 20), SkeletonCard(imageHeight: 176)])
         else if (restaurants.isEmpty) Padding(padding: const EdgeInsets.only(top: 20), child: Text(emptyText, textAlign: TextAlign.center, style: TextStyle(color: context.ui.sub))),
-        if (restaurants.isNotEmpty)
-          GroupedList(rows: [
-            for (var i = 0; i < restaurants.length; i++)
-              Reveal(
-                index: i,
-                child: RestaurantCard(
+        for (var i = 0; i < restaurants.length; i++)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+            child: Reveal(
+              index: i,
+              child: GroupedList(rows: [
+                RestaurantCard(
                   r: restaurants[i],
                   faved: favs.ids.contains(restaurants[i].id),
                   onFav: () => favs.toggle(restaurants[i].id),
                   state: restaurantState(restaurants[i], nowMin),
                   walk: walkMinsToPoi(gps, restaurants[i].placeId, pois),
                 ),
-              ),
-          ]),
+              ]),
+            ),
+          ),
       ]),
     );
   }

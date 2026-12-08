@@ -248,7 +248,8 @@ class _HomeScreenState extends State<HomeScreen> {
               label: startsIn <= 0 ? tr('{name}, on now', args: {'name': next.attractionName}) : tr('{name}, in {time}', args: {'name': next.attractionName, 'time': countdown}),
               child: Container(
                 clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(Tokens.radiusCard), border: context.isDark ? Border.all(color: c.line) : null),
+                foregroundDecoration: context.isDark ? cardEdge(context) : null,
+                decoration: BoxDecoration(color: Tokens.brand, borderRadius: BorderRadius.circular(Tokens.radiusCard)),
                 child: Column(children: [
                   ShowArt(url: attraction == null ? null : showPicture(attraction), color: categoryColor[next.attractionCategory] ?? Tokens.brand, height: 160),
                   Padding(

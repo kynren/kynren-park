@@ -23,10 +23,10 @@ class GroupedList extends StatelessWidget {
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
+      foregroundDecoration: cardEdge(context),
       decoration: BoxDecoration(
         color: c.card,
         borderRadius: BorderRadius.circular(Tokens.radiusCard),
-        border: Border.all(color: c.line.withValues(alpha: context.isDark ? 0.8 : 0.6)),
         boxShadow: softShadow(context.isDark),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
