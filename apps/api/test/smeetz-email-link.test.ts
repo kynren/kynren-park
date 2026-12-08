@@ -27,7 +27,7 @@ function fakePrisma() {
       count: async ({ where }: any) => verifications.filter((r) => matches(r, where)).length,
       aggregate: async ({ where }: any) => ({ _sum: { attempts: verifications.filter((r) => matches(r, where)).reduce((n, r) => n + r.attempts, 0) } }),
       create: async ({ data }: any) => {
-        const row: Row = { attempts: 0, consumedAt: null, createdAt: new Date(), ...data };
+        const row: Row = { attempts: 0, consumedAt: null, orderReference: null, createdAt: new Date(), ...data };
         verifications.push(row);
         return row;
       },
@@ -45,6 +45,7 @@ function fakePrisma() {
       },
     },
     smeetzLinkedOrder: {
+      findMany: async ({ where }: any) => linked.filter((l) => l.userId === where.userId && l.source === where.source),
       upsert: async ({ where, create, update }: any) => {
         const key = where.userId_orderReference;
         const have = linked.find((l) => l.userId === key.userId && l.orderReference === key.orderReference);

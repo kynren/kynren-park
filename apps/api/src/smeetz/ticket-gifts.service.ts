@@ -78,7 +78,7 @@ export class TicketGiftService {
     if (problem) throw new BadRequestException(problem);
 
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, name: true } });
-    const own = await this.prisma.emailVerification.findFirst({ where: { userId, email, consumedAt: { not: null } } });
+    const own = await this.prisma.emailVerification.findFirst({ where: { userId, email, orderReference: null, consumedAt: { not: null } } });
     if (own || normaliseEmail(me?.email) === email) throw new BadRequestException('That is your own email address.');
 
     const key = { orderReference_barcode: { orderReference: reference, barcode } };
@@ -90,7 +90,7 @@ export class TicketGiftService {
 
     // Someone who has already proved this address gets the ticket straight away.
     const proved = await this.prisma.emailVerification.findFirst({
-      where: { email, consumedAt: { not: null }, userId: { not: userId } },
+      where: { email, orderReference: null, consumedAt: { not: null }, userId: { not: userId } },
       orderBy: { consumedAt: 'desc' },
       select: { userId: true },
     });
@@ -138,7 +138,7 @@ export class TicketGiftService {
     const me = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
     const email = normaliseEmail(me?.email);
     if (!email) return { waiting: 0, email: null };
-    const proved = await this.prisma.emailVerification.findFirst({ where: { userId, email, consumedAt: { not: null } } });
+    const proved = await this.prisma.emailVerification.findFirst({ where: { userId, email, orderReference: null, consumedAt: { not: null } } });
     if (proved) {
       await this.claim(userId, email);
       return { waiting: 0, email };
@@ -154,9 +154,9 @@ export class TicketGiftService {
         reference: l.orderReference,
         source: l.source,
         linkedAt: l.linkedAt,
-        // Orders linked by a verified email carry what the customer index held when they were last looked up;
+        // Orders linked by a verified email, or shared by the booker, carry what the index held when last looked up;
         // ones linked by reference are read from Smeetz as before.
-        order: l.source === 'email' ? l.snapshot : await this.smeetz.getOrderByReference(l.orderReference).catch(() => null),
+        order: l.source !== 'reference' ? l.snapshot : await this.smeetz.getOrderByReference(l.orderReference).catch(() => null),
       })),
     );
     const mine = new Set(linked.map((l) => l.orderReference));

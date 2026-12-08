@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SmeetzReadClient } from './smeetz-read.client.js';
 import { GONE, SMEETZ_ORDER_ID } from './smeetz-config.js';
@@ -67,10 +67,11 @@ export class SmeetzOrderDirectory {
    */
   private async fillQrCodes(
     rows: { id: string; lines: { id: string; kind: string; unitId: string | null; itemStatus: string | null; showDate: Date | null; qrCode: string | null }[] }[],
-  ): Promise<void> {
+    most = MAX_QR_FILLS,
+  ): Promise<number> {
     const since = new Date(Date.now() - 36 * 3600 * 1000); // a night that ended last night may still be scanned at the gate
     const needs = (l: (typeof rows)[number]['lines'][number]) => l.kind === 'TICKET' && Boolean(l.unitId) && l.qrCode === null && !GONE.test(l.itemStatus ?? '') && (!l.showDate || l.showDate >= since);
-    const todo = rows.filter((r) => SMEETZ_ORDER_ID.test(r.id) && r.lines.some(needs)).slice(0, MAX_QR_FILLS);
+    const todo = rows.filter((r) => SMEETZ_ORDER_ID.test(r.id) && r.lines.some(needs)).slice(0, most);
     for (let i = 0; i < todo.length; i += 4) {
       await Promise.all(
         todo.slice(i, i + 4).map(async (order) => {
@@ -88,6 +89,56 @@ export class SmeetzOrderDirectory {
         }),
       );
     }
+    return todo.length;
+  }
+
+  /** Keeps every upcoming ticket's QR value on file, a few orders at a time, so that scanning one finds its booking. */
+  async fillUpcomingQr(most = 40): Promise<number> {
+    const since = new Date(Date.now() - 36 * 3600 * 1000);
+    const rows = await this.prisma.smeetzOrder.findMany({
+      where: { lines: { some: { kind: 'TICKET', qrCode: null, unitId: { not: null }, OR: [{ showDate: null }, { showDate: { gte: since } }] } } },
+      include: { lines: true },
+      orderBy: { smeetzCreatedAt: 'desc' },
+      take: 2000,
+    });
+    return this.fillQrCodes(rows, most);
+  }
+
+  /** The order a scanned or typed code is on: its reference, or one of its tickets' barcodes or QR values. */
+  async findByCode(code: string): Promise<{ id: string; reference: string } | null> {
+    const named = await this.prisma.smeetzOrder.findFirst({
+      where: { reference: { in: [code, code.toUpperCase()] } },
+      orderBy: { smeetzCreatedAt: 'desc' },
+      select: { id: true, reference: true },
+    });
+    if (named) return named;
+    const line = await this.prisma.smeetzOrderLine.findFirst({
+      where: { kind: 'TICKET', OR: [{ barcode: code }, { qrCode: code }] },
+      orderBy: { order: { smeetzCreatedAt: 'desc' } },
+      select: { order: { select: { id: true, reference: true } } },
+    });
+    return line?.order ?? null;
+  }
+
+  /** The address an order was bought with. Read from Smeetz the once, if the buyer index has not reached it yet. */
+  async buyerEmail(orderId: string): Promise<string | null> {
+    const row = await this.prisma.smeetzBuyer.findUnique({ where: { orderId } });
+    if (row) return normaliseEmail(row.email) || null;
+    if (!SMEETZ_ORDER_ID.test(orderId)) return null;
+    const result = await this.smeetz.get<unknown>('api', `/v1/order/${orderId}`, { locale: 'en' });
+    if (!result.ok) throw new ServiceUnavailableException('The booking system isn’t answering. Try again in a few minutes.');
+    const detail = parseOrderDetail(result.data);
+    if (!detail) return null;
+    await this.rememberBuyer(orderId, detail.customer);
+    return normaliseEmail(detail.customer.email) || null;
+  }
+
+  /** One booking, as a guest may see it. */
+  async guestOrder(reference: string): Promise<GuestOrder | null> {
+    const row = await this.prisma.smeetzOrder.findFirst({ where: { reference }, include: { lines: true }, orderBy: { smeetzCreatedAt: 'desc' } });
+    if (!row) return null;
+    await this.fillQrCodes([row]);
+    return toGuestOrder(row, { seasonEndedAt: await this.seasonEndedAt() });
   }
 
   async ordersForEmail(email: string): Promise<GuestOrder[]> {

@@ -1,8 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Param, Post } from '@nestjs/common';
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { PrismaService } from '../prisma/prisma.service.js';
-import { SmeetzService } from './smeetz.service.js';
 import { SmeetzEmailLinkService } from './smeetz-email-link.service.js';
 import { TicketGiftService } from './ticket-gifts.service.js';
 import { CurrentUser } from '../common/decorators.js';
@@ -22,30 +20,18 @@ function guestId(user: AuthPrincipal): string {
 @Controller('smeetz')
 export class SmeetzController {
   constructor(
-    private readonly prisma: PrismaService,
-    private readonly smeetz: SmeetzService,
     private readonly emailLink: SmeetzEmailLinkService,
     private readonly gifts: TicketGiftService,
   ) {}
 
+  /**
+   * Add by booking reference, as older copies of the app do it: only the guest's own bookings, since those copies cannot
+   * take the booker's code. (It used to add any booking whose reference was typed.)
+   */
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('link')
   async link(@CurrentUser() user: AuthPrincipal, @Body() body: { reference?: string }) {
-    const userId = guestId(user);
-    const reference = body?.reference?.trim();
-    if (!reference) throw new BadRequestException('reference is required');
-
-    // Verify the reference actually resolves to a real Smeetz order before
-    // saving it — no point linking a typo.
-    const order = await this.smeetz.getOrderByReference(reference).catch(() => null);
-    if (!order) throw new BadRequestException('No Smeetz order found for that reference');
-
-    await this.prisma.smeetzLinkedOrder.upsert({
-      where: { userId_orderReference: { userId, orderReference: reference } },
-      create: { userId, orderReference: reference },
-      update: {},
-    });
-    const [shown] = await this.gifts.hideGifted(userId, [{ reference, order: order as unknown }]);
-    return shown.order;
+    return this.emailLink.addByScan(guestId(user), body?.reference, { offer: false });
   }
 
   /** Asks for a code to be emailed. Answers the same way whether or not the address has any bookings. */
@@ -71,11 +57,18 @@ export class SmeetzController {
     return this.emailLink.refresh(guestId(user));
   }
 
-  /** A scanned ticket adds its booking, when it was bought with one of the guest's proved addresses. */
+  /** A scanned or typed code adds its booking at once if the guest's own; else a code goes to whoever booked. */
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @Post('scan')
-  async scan(@CurrentUser() user: AuthPrincipal, @Body() body: { code?: string }) {
-    return this.emailLink.addByScan(guestId(user), body?.code);
+  async scan(@CurrentUser() user: AuthPrincipal, @Body() body: { code?: string; canConfirm?: boolean }) {
+    // only an app that can take the booker's code is offered one; older copies are answered as before
+    return this.emailLink.addByScan(guestId(user), body?.code, { offer: body?.canConfirm === true });
+  }
+
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('scan/confirm')
+  async confirmScan(@CurrentUser() user: AuthPrincipal, @Body() body: { request?: string; code?: string }) {
+    return this.emailLink.confirmShare(guestId(user), body?.request, body?.code);
   }
 
   /** Who the booking system says this guest is (name, phone, address), for the addresses they have proved they own. */

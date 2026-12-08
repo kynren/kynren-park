@@ -11,6 +11,7 @@ import { ukTodayStr } from '../common/uk-date.js';
 import { ScheduleService } from '../schedule/schedule.service.js';
 import { PLACE_TYPES, resolvePinType } from './facility-category.util.js';
 import { SECTION_TYPE, checkLocation, locationChange, retireOwnPin } from './inside.util.js';
+import { showVideos } from './show-videos.util.js';
 
 function slugify(s: string): string {
   return (s || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'item';
@@ -352,6 +353,7 @@ export class ManageController {
         durationMins: Number(b.durationMins ?? 30),
         heroImage: b.heroImage ?? null,
         images: Array.isArray(b.images) ? b.images : [],
+        videos: showVideos(b.videos) as unknown as Prisma.InputJsonValue,
         wheelchairAccessible: b.wheelchairAccessible ?? true,
         hasAudioDescription: b.hasAudioDescription ?? false,
         hasCaptioning: b.hasCaptioning ?? false,
@@ -386,6 +388,7 @@ export class ManageController {
     if (b.loudMoments !== undefined) data.loudMoments = textOrNull(b.loudMoments);
     if (b.covered !== undefined) data.covered = b.covered === true;
     if (b.canOverlap !== undefined) data.canOverlap = b.canOverlap === true;
+    if (b.videos !== undefined) data.videos = showVideos(b.videos);
     const before = 'heroImage' in data ? await this.prisma.attraction.findUnique({ where: { id }, select: { heroImage: true, poiId: true } }) : null;
     const saved = await this.prisma.attraction.update({ where: { id }, data });
     await this.releaseCopiedMarker(before, saved.heroImage);

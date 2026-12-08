@@ -84,7 +84,10 @@ export class SmeetzOrderSync implements OnModuleInit, OnModuleDestroy {
     };
     every(ORDER_SYNC_EVERY_MS, 2 * 60_000, 'orders', () => this.syncOrders());
     every(BUYER_PASS_EVERY_MS, 90_000, 'buyers', () => this.indexBuyers());
-    every(SHOW_DATES_EVERY_MS, 10 * 60_000, 'nights', () => this.resolveShowDates());
+    every(SHOW_DATES_EVERY_MS, 10 * 60_000, 'nights', async () => {
+      await this.resolveShowDates();
+      await this.directory.fillUpcomingQr();
+    });
   }
 
   onModuleDestroy() {

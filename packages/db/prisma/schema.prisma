@@ -187,6 +187,7 @@ model Attraction {
   heroImage            String?
   images               String[]           @default([]) // detail-page photo carousel (heroImage shown first if not already included)
   media                String[] // additional image / video URLs
+  videos               Json               @default("[]") // [{url, poster?, title?}] shown on the show's page
   // Accessibility flags surfaced in the app.
   wheelchairAccessible Boolean            @default(true)
   hasAudioDescription  Boolean            @default(false)
@@ -487,6 +488,9 @@ model EmailVerification {
   email      String
   codeHash   String
   attempts   Int       @default(0)
+  // Set for a code that lets this guest add one booking made with somebody else's address. It proves nothing about the
+  // address: only codes without it count as the guest's own.
+  orderReference String?
   expiresAt  DateTime
   consumedAt DateTime?
   createdAt  DateTime  @default(now())
@@ -921,6 +925,8 @@ model SmeetzOrderLine {
   @@index([orderId])
   @@index([kind])
   @@index([optionId, availabilityId])
+  @@index([barcode])
+  @@index([qrCode])
 }
 
 // Who bought an order, read from Smeetz's one-order call - kept so no order is read twice.
