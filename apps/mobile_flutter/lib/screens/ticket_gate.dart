@@ -6,6 +6,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../core/tickets.dart';
 import '../core/theme.dart';
 import '../ui/status_bar.dart';
+import '../ui/bright_screen.dart';
 import '../ui/ph.dart';
 import '../l10n/tr.dart';
 
@@ -46,7 +47,8 @@ class _TicketGateState extends State<TicketGate> {
     final many = widget.tickets.length > 1;
     final size = MediaQuery.sizeOf(context);
     final qr = math.min(size.width - 56, size.height * 0.5);
-    return StatusBarIcons(
+    return BrightScreen(
+      child: StatusBarIcons(
       light: false,
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -113,6 +115,7 @@ class _TicketGateState extends State<TicketGate> {
               ),
           ]),
         ),
+      ),
       ),
     );
   }

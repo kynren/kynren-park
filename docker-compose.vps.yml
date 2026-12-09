@@ -125,7 +125,9 @@ services:
       PLAY_STORE_URL: ${PLAY_STORE_URL:-}
       APP_STORE_URL: ${APP_STORE_URL:-}
       APP_LINKS_LIVE: ${APP_LINKS_LIVE:-}
-      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-}
+      # Public certificate fingerprints from Play Console > App signing: the app signing key (classical, then
+      # post-quantum) and the upload key (builds installed by hand).
+      ANDROID_CERT_SHA256: ${ANDROID_CERT_SHA256:-15:28:75:20:C2:ED:61:E9:1F:EC:DE:CB:3F:D4:1B:7A:73:6A:A1:AB:3C:0C:5E:16:DB:B5:C1:F4:1B:9C:E2:49,A9:0B:01:BE:48:2E:EA:10:BE:17:04:C8:60:28:A2:49:E0:25:E9:76:00:84:B7:A2:C3:24:BF:83:20:9C:CE:D0,F3:0E:99:8A:2C:3A:BA:72:76:1D:FE:4C:53:43:0F:84:F3:EA:D8:97:1C:74:57:6D:62:A9:20:45:5D:C9:BF:C1}
     depends_on: [api]
     networks: [assetnet]
     expose: ["3000"]

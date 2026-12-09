@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../core/theme.dart';
+import 'bright_screen.dart';
 import 'header_art.dart';
 import 'ph.dart';
 import '../l10n/tr.dart';
@@ -54,17 +55,19 @@ class PassCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 22),
           child: Column(children: [
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.line)),
-              child: QrImageView(
-                data: code,
-                size: qrSize,
-                padding: EdgeInsets.zero,
-                backgroundColor: Colors.white,
-                // square modules: the most reliable thing for a gate scanner to read
-                eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
-                dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+            BrightScreen(
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(22), border: Border.all(color: c.line)),
+                child: QrImageView(
+                  data: code,
+                  size: qrSize,
+                  padding: EdgeInsets.zero,
+                  backgroundColor: Colors.white,
+                  // square modules: the most reliable thing for a gate scanner to read
+                  eyeStyle: const QrEyeStyle(eyeShape: QrEyeShape.square, color: Colors.black),
+                  dataModuleStyle: const QrDataModuleStyle(dataModuleShape: QrDataModuleShape.square, color: Colors.black),
+                ),
               ),
             ),
             if (footer != null) Padding(padding: const EdgeInsets.only(top: 14), child: Text(footer!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.text))),

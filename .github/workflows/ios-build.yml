@@ -50,6 +50,11 @@ jobs:
           SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
         run: yes | shorebird release ios --no-codesign --flutter-version=3.47.1
 
+      # The archive is unsigned, so it carries no entitlements and the export below would sign the app without them (a
+      # shared link would open the browser, not the app). A local signature puts them in; cloud signing replaces it.
+      - name: Put the app's entitlements into the archive
+        run: codesign --force --sign - --entitlements ios/Runner/Runner.entitlements build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
+
       - name: Put the App Store Connect key in place
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
