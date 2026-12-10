@@ -15,8 +15,8 @@ void main() {
     }
   });
 
-  testWidgets('all five fit across a small phone, long words included', (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
+  Future<List<String>> pumpBar(WidgetTester tester, double width, List<String> labels) async {
+    tester.view.physicalSize = Size(width, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final pressed = <String>[];
@@ -24,17 +24,29 @@ void main() {
       theme: buildTheme(false),
       home: Scaffold(
         body: MapGroups(groups: [
-          for (final label in ['Bientôt', 'Spectacles', 'Restauration', 'Toilettes', 'Services'])
-            (label: label, on: label == 'Spectacles', colour: Colors.teal, symbol: (colour) => Icon(Icons.wc_rounded, color: colour), onTap: () => pressed.add(label)),
+          for (final label in labels)
+            (label: label, on: label == labels[1], colour: Colors.teal, symbol: (colour) => Icon(Icons.wc_rounded, color: colour), onTap: () => pressed.add(label)),
         ]),
       ),
     ));
     expect(tester.takeException(), isNull);
-    for (final label in ['Bientôt', 'Restauration', 'Services']) {
-      final box = tester.getRect(find.text(label));
-      expect(box.left, greaterThanOrEqualTo(0));
-      expect(box.right, lessThanOrEqualTo(320));
-    }
+    return pressed;
+  }
+
+  testWidgets('each symbol sits to the left of its name, and the five share a wide bar', (tester) async {
+    await pumpBar(tester, 900, ['Soon', 'Shows', 'Food', 'Toilets', 'Services']);
+    final icon = tester.getRect(find.byIcon(Icons.wc_rounded).first);
+    final name = tester.getRect(find.text('Soon'));
+    expect(icon.right, lessThan(name.left));
+    expect((icon.center.dy - name.center.dy).abs(), lessThan(2));
+    expect(tester.getRect(find.text('Services')).right, greaterThan(850));
+  });
+
+  testWidgets('on a small phone with long words the bar slides to the last one', (tester) async {
+    final pressed = await pumpBar(tester, 320, ['Bientôt', 'Spectacles', 'Restauration', 'Toilettes', 'Services']);
+    await tester.ensureVisible(find.text('Services'));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text('Services')).right, lessThanOrEqualTo(320));
     await tester.tap(find.text('Services'));
     expect(pressed, ['Services']);
   });
